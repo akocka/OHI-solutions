@@ -1,6 +1,6 @@
 /* OHI live page: hero + waiting list.
-   Colours: main #FF6B1A (orange: buttons, the logo dot)  ·  secondary #0B0F1C navy-black (background) with #F1EEF7 text
-   ·  focus #B86BFF mystical violet (one thing at a time: the second hero line, active field, the live dot) */
+   Colours: background #FF6B1A orange with #0B0F1C navy-black (text, form card, footer)
+   ·  buttons and focus #A83CE8 violet-pink (main button, chosen option, active field, the dots) */
 .vk-new{display:inline-flex;align-items:center;gap:10px;margin:0 0 18px;padding:6px 14px 6px 6px;border-radius:999px;font:600 13px/1.2 Inter,system-ui,sans-serif;color:#F1EEF7;text-decoration:none;
   background:#0B0F1C;box-shadow:inset 0 0 0 1px rgba(241,238,247,.18);transition:box-shadow .2s}
 .vk-new b{padding:4px 10px;border-radius:999px;background:#FF6B1A;color:#0B0F1C;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase}
@@ -67,12 +67,36 @@
 .pl-ft span:last-child{display:flex;gap:18px}.pl-ft a{text-decoration:none}.pl-ft a:hover{color:#F1EEF7}
 @media(max-width:600px){.pl-hd{padding:16px}.pl-ft{padding:18px 16px;flex-direction:column;align-items:flex-start}.pl-logo svg{height:28px}}
 
-/* hero headline: first line big and bold, second line smaller, serif, in the focus violet */
-.pl-page .vk-plat h1{margin:18px 0 18px;font-size:inherit;line-height:1;letter-spacing:0}
-.pl-page .vk-plat h1 .h-a{display:block;font-size:clamp(42px,6vw,84px);line-height:.98;letter-spacing:-.045em;font-weight:800;color:#F1EEF7;text-wrap:balance}
-.pl-page .vk-plat h1 .h-b{display:block;margin-top:clamp(14px,1.6vw,22px);font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;font-size:clamp(24px,2.6vw,36px);line-height:1.15;letter-spacing:-.01em;color:#B86BFF;text-wrap:balance}
-/* one quiet violet light behind the headline, nothing else glows */
-.pl-page .vk-plat{overflow:hidden}
-.pl-page .vk-plat::before{content:"";position:absolute;left:-10%;top:-30%;width:70%;height:120%;background:radial-gradient(closest-side,rgba(184,107,255,.16),rgba(184,107,255,0));pointer-events:none}
-.pl-page .vk-plw{z-index:1}
-@media (prefers-reduced-motion:no-preference){.pl-page .vk-plat h1 .h-b{animation:hb 1s .25s cubic-bezier(.16,1,.3,1) both}@keyframes hb{from{opacity:0;transform:translateY(10px)}}}
+
+/* ===== orange page, navy-black type and card, violet-pink buttons and focus ===== */
+.pl-page{background:#FF6B1A;color:#0B0F1C}
+.pl-page .vk-plat{background:#FF6B1A;color:#0B0F1C}
+.pl-logo{color:#0B0F1C}.pl-logo circle{fill:#A83CE8}
+.pl-tel{box-shadow:inset 0 0 0 1.5px rgba(11,15,28,.35)}.pl-tel:hover{box-shadow:inset 0 0 0 1.5px #0B0F1C}
+.pl-page .vk-plat .vk-offer{box-shadow:inset 0 0 0 1.5px rgba(11,15,28,.3);color:#0B0F1C}
+.pl-page .vk-plat .vk-offer i{background:#A83CE8;box-shadow:0 0 0 4px rgba(168,60,232,.22)}
+.pl-page .vk-plat h1{margin:18px 0 20px;font-size:inherit;line-height:1;letter-spacing:0;color:#0B0F1C}
+.pl-page .vk-plat h1 .h-a{display:block;font-size:clamp(42px,6vw,84px);line-height:.98;letter-spacing:-.045em;font-weight:800;color:#0B0F1C;text-wrap:balance}
+.pl-page .vk-plat h1 .h-b{display:inline;font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;font-size:clamp(24px,2.6vw,36px);line-height:1.5;letter-spacing:-.01em;color:#0B0F1C;
+  background:linear-gradient(#A83CE8,#A83CE8) 0 92%/100% .14em no-repeat;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.pl-page .vk-plat h1 .h-a+.h-b{margin-top:0}
+.pl-page .vk-plat h1 .h-a{margin-bottom:clamp(12px,1.4vw,20px)}
+.pl-page .vk-plat .vk-plead{color:rgba(11,15,28,.78)}
+.pl-page .vk-plf{border-top-color:rgba(11,15,28,.22)}
+.pl-page .vk-plf li{border-bottom-color:rgba(11,15,28,.22)}
+.pl-page .vk-plf b{color:#0B0F1C}.pl-page .vk-plf span{color:rgba(11,15,28,.7)}
+.pl-page .vk-plbox{background:#0B0F1C;box-shadow:0 30px 60px -30px rgba(11,15,28,.6)}
+.pl-page .vk-plbox .fm-k{color:#D9A6FF}.pl-page .vk-plbox .fm-k::before{background:#D9A6FF}
+.pl-page .vk-plbox .fm-t em{color:#D9A6FF;-webkit-text-fill-color:#D9A6FF}
+.pl-page .vk-plbox .fm-go{background:#A83CE8;color:#fff}
+.pl-page .vk-plbox .fm-go:hover{background:#9530D4}
+.pl-page .vk-plbox .fm-c[aria-pressed="true"]{background:#A83CE8;color:#fff}
+.pl-page .vk-plbox input:focus,.pl-page .vk-plbox textarea:focus{border-color:#A83CE8!important;outline:none;box-shadow:0 0 0 3px rgba(168,60,232,.3)!important}
+.pl-page :focus-visible{outline:2px solid #A83CE8;outline-offset:3px}
+.pl-priv{color:rgba(11,15,28,.7)}.pl-priv a{color:#0B0F1C}
+.pl-ft{background:#0B0F1C;color:rgba(241,238,247,.6);max-width:none;border-top:0;padding-inline:max(24px,calc((100% - 1120px)/2))}
+.pl-ft a:hover{color:#fff}
+@media (prefers-reduced-motion:no-preference){.pl-page .vk-plat h1 .h-b{animation:hb 1s .25s cubic-bezier(.16,1,.3,1) both}@keyframes hb{from{opacity:0;background-size:0 .14em}}}
+@media(max-width:600px){.pl-ft{padding:18px 16px}}
+.pl-page .vk-plbox input,.pl-page .vk-plbox textarea{background:#171D30!important;border:1px solid rgba(241,238,247,.18)!important}
+.pl-page .vk-plbox .fm-c[aria-pressed="true"]::before{color:#fff}
