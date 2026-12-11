@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://ohis-gamma.vercel.app/">
 <meta property="og:image" content="https://ohis-gamma.vercel.app/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#EDE8E0">
+<meta name="theme-color" content="#141311">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/icon-512.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -28,96 +28,126 @@
 <a class="skip" href="#main">Sari la conținut</a>
 <header class="hd" id="hd">
   <a class="logo" href="/" aria-label="OHI, prima pagină"><svg viewBox="0 18 359 170" aria-hidden="true"><rect x="24" y="46" width="112" height="112" rx="30" fill="none" stroke="currentColor" stroke-width="26"/><path d="M178 40v124M178 102h76M254 40v124M318 40v124" fill="none" stroke="currentColor" stroke-width="26" stroke-linecap="round"/><circle cx="345" cy="158" r="14" fill="#FF6B1A"/></svg></a>
-  <nav class="hd-nav" aria-label="Meniu"><a href="#cum">Cum funcționează</a><a href="#functii">Ce primești</a><a href="#agentii">Pentru agenții</a><a href="#intrebari">Întrebări</a></nav>
-  <div class="hd-a"><a class="b b-q" href="/app/">Intră în cont</a><a class="b b-p" href="#lista">Lista de așteptare</a></div>
+  <nav class="hd-nav" aria-label="Meniu"><a href="#ecrane">Pe orice ecran</a><a href="#cum">Cum funcționează</a><a href="#functii">Ce primești</a><a href="#agentii">Agenții</a><a href="#intrebari">Întrebări</a></nav>
+  <div class="hd-a"><a class="b b-q" href="/app/">Intră în cont</a><a class="b b-p" href="#lista">Intră pe listă</a></div>
   <button class="hd-m" type="button" aria-expanded="false" aria-controls="mnav" aria-label="Meniu"><span></span><span></span></button>
 </header>
-<nav class="mnav" id="mnav" aria-label="Meniu" hidden><a href="#cum">Cum funcționează</a><a href="#functii">Ce primești</a><a href="#agentii">Pentru agenții</a><a href="#intrebari">Întrebări</a><a href="/app/">Intră în cont</a><a class="b b-p" href="#lista">Lista de așteptare</a></nav>
+<nav class="mnav" id="mnav" aria-label="Meniu" hidden><a href="#ecrane">Pe orice ecran</a><a href="#cum">Cum funcționează</a><a href="#functii">Ce primești</a><a href="#agentii">Pentru agenții</a><a href="#intrebari">Întrebări</a><a href="/app/">Intră în cont</a><a class="b b-p" href="#lista">Intră pe lista de așteptare</a></nav>
 
 <main id="main">
 <section class="hero" aria-labelledby="h1">
-  <div class="hero-t">
-    <h1 id="h1">Spune ce faci.<br>OHI îți face site-ul pe loc.</h1>
-    <p class="lead">Apoi schimbi orice cu un click: texte, culori, poze, butoane, animații. Găzduirea, domeniul și cererile clienților stau toate într-un singur cont.</p>
-  </div>
-  <div class="demo" id="demo">
-    <div class="demo-c">
-      <div class="ctl" role="group" aria-label="Alege o afacere">
-        <span class="ctl-l">Încearcă</span>
-        <button type="button" data-kind="salon" aria-pressed="true">Salon</button>
-        <button type="button" data-kind="pensiune" aria-pressed="false">Pensiune</button>
-        <button type="button" data-kind="restaurant" aria-pressed="false">Restaurant</button>
-        <button type="button" data-kind="auto" aria-pressed="false">Service auto</button>
-        <button type="button" data-kind="atelier" aria-pressed="false">Atelier</button>
+  <div class="hero-in">
+    <h1 id="h1" class="rv"><span>Spune ce faci.</span> <span>Primești site-ul<i class="dot">.</i></span></h1>
+    <div class="hero-row">
+      <p class="lead">OHI îți face site-ul din câteva cuvinte despre afacerea ta. Apoi schimbi orice cu un click, iar găzduirea, domeniul și cererile clienților stau într-un singur cont.</p>
+      <div class="hero-cta"><a class="b b-p b-l" href="#lista">Intră pe lista de așteptare</a><a class="b b-g b-l" href="#demo">Încearcă demo-ul</a></div>
+    </div>
+    <div class="demo" id="demo">
+      <div class="ask" aria-live="polite"><span class="ask-l">Descrie afacerea</span><span class="ask-t" id="ask"></span><span class="caret" aria-hidden="true"></span></div>
+      <div class="demo-c">
+        <div class="ctl" role="group" aria-label="Alege o afacere">
+          <button type="button" data-kind="salon" aria-pressed="true">Salon</button>
+          <button type="button" data-kind="pensiune" aria-pressed="false">Pensiune</button>
+          <button type="button" data-kind="restaurant" aria-pressed="false">Restaurant</button>
+          <button type="button" data-kind="auto" aria-pressed="false">Service auto</button>
+          <button type="button" data-kind="atelier" aria-pressed="false">Atelier</button>
+        </div>
+        <div class="ctl ctl-r">
+          <div class="sw" role="group" aria-label="Culori" id="sw"></div>
+          <div class="mo" role="group" aria-label="Mișcare"><button type="button" data-mo="calm" aria-pressed="false">Calm</button><button type="button" data-mo="lively" aria-pressed="true">Viu</button><button type="button" data-mo="cinematic" aria-pressed="false">Cinematic</button></div>
+        </div>
       </div>
-      <div class="ctl ctl-r">
-        <div class="sw" role="group" aria-label="Culori" id="sw"></div>
-        <div class="mo" role="group" aria-label="Mișcare"><button type="button" data-mo="calm" aria-pressed="false">Calm</button><button type="button" data-mo="lively" aria-pressed="true">Viu</button><button type="button" data-mo="cinematic" aria-pressed="false">Cinematic</button></div>
+      <div class="win">
+        <div class="win-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="url" id="url">salonul-tau.ro</span><span class="win-n">Făcut acum de OHI</span></div>
+        <div class="win-v" id="wv"><iframe id="dfr" src="/app/render.html?lib=1" title="Site făcut de OHI, previzualizare live" tabindex="-1"></iframe></div>
       </div>
     </div>
-    <div class="win">
-      <div class="win-bar"><span class="url" id="url">salonul-tau.ro</span><span class="win-n">Previzualizare live, făcută acum de OHI</span></div>
-      <div class="win-v" id="wv"><iframe id="dfr" src="/app/render.html?lib=1" title="Site făcut de OHI, previzualizare" tabindex="-1"></iframe></div>
+  </div>
+</section>
+
+<section class="rx" id="ecrane" aria-labelledby="exH">
+  <div class="stage">
+    <div class="steps">
+      <h2 id="exH">Același site, perfect pe orice ecran.</h2>
+      <p class="steps-l">Mai jos e chiar site-ul de sus, făcut de OHI. Derulează și vezi cum se așază singur.</p>
+      <div class="step" data-i="0"><i>1</i><div><b>Telefon</b><span>De aici vin cei mai mulți clienți: totul se citește și se apasă ușor.</span></div></div>
+      <div class="step" data-i="1"><i>2</i><div><b>Tabletă</b><span>Coloanele și pozele se reorganizează singure.</span></div></div>
+      <div class="step" data-i="2"><i>3</i><div><b>Calculator</b><span>Tot site-ul dintr-o privire, cu meniul complet.</span></div></div>
+      <div class="bar" aria-hidden="true"><div id="bar"></div></div>
+    </div>
+    <div class="view" id="view">
+      <div class="floor" id="floor"></div>
+      <div class="dv" id="dv">
+        <div class="face front" id="front"><div class="scr" id="scr"><iframe id="dfr2" src="/app/render.html?lib=1" title="Același site pe alt ecran" tabindex="-1" aria-hidden="true"></iframe></div><div class="island" id="island"></div></div>
+        <div class="face back" id="back"><svg viewBox="0 18 359 170" aria-hidden="true"><rect x="24" y="46" width="112" height="112" rx="30" fill="none" stroke="currentColor" stroke-width="26"/><path d="M178 40v124M178 102h76M254 40v124M318 40v124" fill="none" stroke="currentColor" stroke-width="26" stroke-linecap="round"/><circle cx="345" cy="158" r="14" fill="#FF6B1A"/></svg></div>
+        <div class="stand" id="stand"><div class="neck" id="neck"></div><div class="foot" id="foot"></div></div>
+      </div>
     </div>
   </div>
 </section>
 
 <section class="sec how" id="cum" aria-labelledby="cumH">
-  <h2 id="cumH">Cum funcționează</h2>
-  <ol class="steps">
-    <li><b>Descrii afacerea</b><p>Câteva cuvinte: ce faci, unde, pentru cine. Alegi un șablon sau lași AI-ul să pornească.</p></li>
-    <li><b>Ajustezi ce vrei</b><p>Dai click pe orice text, buton sau poză și îl schimbi. Adaugi secțiuni gata făcute, cu previzualizare.</p></li>
-    <li><b>Publici pe domeniul tău</b><p>Site-ul tău merge pe adresa ta, cu HTTPS. Cererile clienților îți vin în cont și pe e-mail.</p></li>
+  <div class="sec-h"><h2 id="cumH">De la o propoziție la un site public, în trei pași.</h2></div>
+  <ol class="steps3">
+    <li><b>Descrii afacerea</b><p>Câteva cuvinte: ce faci, unde, pentru cine. OHI pornește cu texte, culori și secțiuni potrivite.</p></li>
+    <li><b>Ajustezi ce vrei</b><p>Click pe orice text, buton sau poză și îl schimbi. Adaugi secțiuni gata făcute, cu previzualizare.</p></li>
+    <li><b>Publici pe domeniul tău</b><p>Site-ul merge pe adresa ta, cu HTTPS. Cererile clienților îți vin în cont și pe e-mail.</p></li>
   </ol>
 </section>
 
 <section class="sec feat" id="functii" aria-labelledby="fH">
-  <div class="feat-h"><h2 id="fH">Ce primești</h2><p>Tot ce îți trebuie ca să ai un site care aduce clienți, fără să ții minte zece conturi.</p></div>
-  <dl class="fl">
-    <div><dt>Editor vizual</dt><dd>Click pe orice element: mărime, culoare, poziție, stil de buton, unde duce, cum apare.</dd></div>
-    <div><dt>Secțiuni gata făcute</dt><dd>Peste 25 de modele: deschideri, servicii, cifre, pași, galerii, recenzii, îndemnuri. Le vezi live înainte să le pui.</dd></div>
-    <div><dt>Cererile clienților</dt><dd>Formularele de pe site ajung într-un singur loc, cu telefonul la un tap. Le marchezi: sunat, ofertă trimisă, client.</dd></div>
-    <div><dt>Pluginuri</dt><dd>Programări online, magazin cu produse, blog, buton WhatsApp, calculator de rate, plăți cu cardul prin Stripe.</dd></div>
-    <div><dt>Mai multe pagini și Google</dt><dd>Despre, Contact, Produse, Noutăți. Pentru fiecare pagină alegi titlul și descrierea din Google și vezi cum arată.</dd></div>
-    <div><dt>Găzduire și domeniu</dt><dd>Te ocupi de afacere. Noi ținem site-ul pornit, cu HTTPS, pe domeniul tău.</dd></div>
-  </dl>
+  <div class="sec-h"><h2 id="fH">Tot ce îți trebuie ca site-ul să aducă clienți.</h2><p>Un singur cont în loc de zece: editorul, cererile, găzduirea și Google.</p></div>
+  <div class="bento">
+    <article class="bc c3"><div class="vis v-edit" aria-hidden="true"><div class="ve-bar"><span>Text</span><span>Culoare</span><span>Buton</span><span class="on">Animație</span></div><div class="ve-sel"><b>Programează-te online</b><i></i><i></i><i></i><i></i></div><p class="ve-p">Tunsori, coafuri și tratamente, în centrul orașului.</p></div><h3>Editor vizual</h3><p>Click pe orice element: mărime, culoare, poziție, stil de buton, unde duce, cum apare.</p></article>
+    <article class="bc c3"><div class="vis v-inbox" aria-hidden="true"><div class="vi-r on"><em></em><span><b>Cerere nouă</b><small>Programare vineri, 10:00</small></span><time>acum 2 min</time></div><div class="vi-r"><em></em><span><b>Ofertă trimisă</b><small>Mobilier bucătărie</small></span><time>ieri</time></div><div class="vi-r"><em></em><span><b>Client</b><small>Revizie completă</small></span><time>luni</time></div></div><h3>Cererile clienților</h3><p>Formularele de pe site ajung într-un singur loc, cu telefonul la un tap. Le marchezi: sunat, ofertă trimisă, client.</p></article>
+    <article class="bc c2"><div class="vis v-lib" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div><h3>Peste 25 de secțiuni</h3><p>Deschideri, servicii, cifre, pași, galerii, recenzii. Le vezi live înainte să le pui.</p></article>
+    <article class="bc c2"><div class="vis v-plug" aria-hidden="true"><span>Programări</span><span>Magazin</span><span>Blog</span><span>WhatsApp</span><span>Plăți cu cardul</span><span>Calculator rate</span></div><h3>Pluginuri</h3><p>Pornești ce îți trebuie, când îți trebuie, fără cod.</p></article>
+    <article class="bc c2"><div class="vis v-ggl" aria-hidden="true"><small>salonul-tau.ro</small><b>Salonul Tău, Târgu Mureș: programări online</b><p>Tunsori, coafuri și tratamente. Programează-te în 30 de secunde.</p></div><h3>Pregătit pentru Google</h3><p>Pentru fiecare pagină alegi titlul și descrierea și vezi exact cum apar.</p></article>
+    <article class="bc c6 wide"><div class="vis v-dom" aria-hidden="true"><span class="lock"></span><b>afacereata.ro</b><span class="ok">Conectat · HTTPS activ</span></div><div><h3>Găzduire și domeniu, de la noi</h3><p>Îți păstrezi domeniul. Îl legăm de site, iar noi ținem totul pornit, rapid și securizat.</p></div></article>
+  </div>
 </section>
 
 <section class="ag" id="agentii" aria-labelledby="agH">
   <div class="ag-w">
-    <h2 id="agH">Faci site-uri pentru alții? OHI e și pentru tine.</h2>
-    <p class="ag-l">Toți clienții tăi într-un singur cont. Le faci site-ul, ei își schimbă singuri textele și pozele, iar tu nu mai primești mesaje pentru fiecare preț.</p>
+    <div><h2 id="agH">Faci site-uri pentru alții? OHI lucrează și pentru tine.</h2><p class="ag-l">Toți clienții într-un singur cont. Tu faci site-ul, ei își schimbă singuri textele și pozele, iar tu nu mai primești mesaje pentru fiecare preț.</p></div>
     <ul class="ag-list">
-      <li><b>Un cont, mulți clienți</b><span>Treci de la un site la altul dintr-un meniu. Faci unul nou dintr-un șablon în câteva minute.</span></li>
+      <li><b>Un cont, mulți clienți</b><span>Treci de la un site la altul dintr-un meniu. Unul nou, dintr-un șablon, în câteva minute.</span></li>
       <li><b>Blochezi designul</b><span>Clientul schimbă doar texte, poze, prețuri și program. Designul rămâne cum l-ai făcut.</span></li>
-      <li><b>Clientul are contul lui</b><span>Vede doar site-ul lui și cererile lui. Când vrea ceva mai mare, îți scrie direct din cont.</span></li>
-      <li><b>Echipă cu roluri</b><span>Proprietar, administrator, editor sau doar vizualizare. Fiecare intră cu e-mailul lui.</span></li>
+      <li><b>Clientul are contul lui</b><span>Vede doar site-ul și cererile lui. Pentru ceva mai mare îți scrie direct din cont.</span></li>
+      <li><b>Echipă cu roluri</b><span>Proprietar, administrator, editor sau doar vizualizare, fiecare cu e-mailul lui.</span></li>
     </ul>
   </div>
 </section>
 
 <section class="sec trust" aria-labelledby="tH">
-  <h2 id="tH">Datele clienților tăi stau separat</h2>
-  <p>Fiecare cont își vede doar datele lui: regula e pusă direct în baza de date, nu doar în aplicație, și o testăm la fiecare schimbare. Cheile de plată nu se salvează la noi, iar parolele nu există: intri cu un link primit pe e-mail.</p>
+  <div class="sec-h"><h2 id="tH">Datele fiecărui client stau separat.</h2></div>
+  <div class="tr3">
+    <div><b>Regula e în baza de date</b><p>Fiecare cont își vede doar datele lui, iar regula e pusă direct în baza de date, nu doar în aplicație.</p></div>
+    <div><b>Testată la fiecare schimbare</b><p>Verificăm automat, înainte de fiecare actualizare, că un cont nu poate vedea datele altuia.</p></div>
+    <div><b>Fără parole de furat</b><p>Intri cu un link primit pe e-mail. Cheile de plată nu se salvează la noi.</p></div>
+  </div>
 </section>
 
 <section class="sec faq" id="intrebari" aria-labelledby="qH">
-  <h2 id="qH">Întrebări</h2>
+  <div class="sec-h"><h2 id="qH">Întrebări</h2><p>Altceva? Scrie-ne din formularul de mai jos.</p></div>
   <div class="qa">
     <details><summary>Când pornește OHI?</summary><p>Lucrăm acum la ultimele părți. Cei de pe lista de așteptare află primii și primesc acces înaintea celorlalți.</p></details>
     <details><summary>Cât costă?</summary><p>Prețurile le anunțăm la lansare. Îți spunem dinainte, pe telefon sau e-mail, înainte să plătești ceva.</p></details>
     <details><summary>Am deja un site. Îl pot muta?</summary><p>Da. Îți păstrezi domeniul; îl legăm de site-ul nou făcut în OHI și îți arătăm exact ce setezi.</p></details>
     <details><summary>Trebuie să știu programare sau design?</summary><p>Nu. Dai click pe ce vrei să schimbi. Dacă nu ai timp, îți facem noi site-ul și îl schimbi apoi singur.</p></details>
-    <details><summary>Merge bine pe telefon?</summary><p>Da. Fiecare site arată bine pe telefon, iar editorul îți arată cum se vede pe calculator, tabletă și telefon.</p></details>
+    <details><summary>Merge bine pe telefon?</summary><p>Da. Fiecare site se așază singur pe telefon, tabletă și calculator, cum ai văzut mai sus.</p></details>
   </div>
 </section>
 
-<section class="wl" id="lista" aria-label="Lista de așteptare">
-  <div class="wl-w"><div class="vk-plbox"><div data-ohi-form="platforma"></div></div><p class="pl-priv">Îți folosim numele și telefonul doar ca să te anunțăm de lansare. Detalii în <a href="/confidentialitate">politica de confidențialitate</a>.</p></div>
+<section class="wl" id="lista" aria-labelledby="wlH">
+  <div class="wl-w">
+    <div class="wl-t"><h2 id="wlH">Fii printre primii pe OHI<i class="dot">.</i></h2><ul><li>Acces înaintea tuturor, la lansare</li><li>Te ajutăm să-ți muți site-ul sau domeniul</li><li>Prețul îl afli înainte să plătești ceva</li></ul></div>
+    <div><div class="vk-plbox"><div data-ohi-form="platforma"></div></div><p class="pl-priv">Îți folosim numele și telefonul doar ca să te anunțăm de lansare. Detalii în <a href="/confidentialitate">politica de confidențialitate</a>.</p></div>
+  </div>
 </section>
 </main>
 
-<footer class="ft"><span>© 2026 OHI Solutions</span><nav aria-label="Legal"><a href="/confidentialitate">Confidențialitate</a><a href="/app/">Intră în cont</a></nav></footer>
+<footer class="ft"><a class="logo" href="/" aria-label="OHI, prima pagină"><svg viewBox="0 18 359 170" aria-hidden="true"><rect x="24" y="46" width="112" height="112" rx="30" fill="none" stroke="currentColor" stroke-width="26"/><path d="M178 40v124M178 102h76M254 40v124M318 40v124" fill="none" stroke="currentColor" stroke-width="26" stroke-linecap="round"/><circle cx="345" cy="158" r="14" fill="#FF6B1A"/></svg></a><span>© 2026 OHI Solutions</span><nav aria-label="Legal"><a href="/confidentialitate">Confidențialitate</a><a href="/app/">Intră în cont</a></nav></footer>
 <script src="/app/model.js" defer></script>
 <script src="/site.js" defer></script>
 <script src="/forms.js" defer></script>
