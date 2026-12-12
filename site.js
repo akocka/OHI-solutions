@@ -99,8 +99,11 @@
     /* the site inside renders at the real width of the device it is on; it only re-lays out when the device changes */
     if (fr2) { if (shownW !== C.w) { shownW = C.w; fr2.style.width = C.w + 'px'; } var s2 = w / C.w; fr2.style.transform = 'scale(' + s2 + ')'; fr2.style.transformOrigin = '0 0'; fr2.style.height = (h / s2) + 'px';
       if (win2) { var de = win2.document.documentElement, max = Math.max(0, de.scrollHeight - h / s2); win2.scrollTo(0, io(inner) * Math.min(max, h / s2 * 2.2)); } }
-    var spin = st.t >= 0 ? 360 * k : 0, ry = lerp(A.ry, B.ry, k) + spin + (still ? 0 : mx * 10), rxv = (st.t >= 0 ? Math.sin(k * Math.PI) * 12 : 0) + (still ? 0 : -my * 6);
-    var lift = st.t >= 0 ? Math.sin(k * Math.PI) * -30 : 0;
+    /* it keeps turning with the scroll (a slow sway while showing, a full turn when it changes) and drifts down as you scroll */
+    var sway = st.t >= 0 ? 0 : Math.sin(inner * Math.PI * 2) * 22;
+    var spin = st.t >= 0 ? 360 * k : 0, ry = lerp(A.ry, B.ry, k) + spin + sway + (still ? 0 : mx * 10), rxv = (st.t >= 0 ? Math.sin(k * Math.PI) * 12 : 4 - inner * 8) + (still ? 0 : -my * 6);
+    var drift = (st.t >= 0 ? lerp(1, -1, k) : lerp(-1, 1, inner)) * vh * .05;
+    var lift = (st.t >= 0 ? Math.sin(k * Math.PI) * -30 : 0) + (still ? 0 : drift);
     dv.style.transform = 'translate(-50%,-50%) translateY(' + lift + 'px) scale(' + sc + ') rotateX(' + rxv + 'deg) rotateY(' + (still ? 0 : ry) + 'deg)';
     floor.style.opacity = 1 - .5 * Math.sin(k * Math.PI);
   }
