@@ -67,7 +67,7 @@ function start() {
     const intro = still ? 1 : oE(cl((performance.now() - t0) / 1600));
     /* orbit: from a low three-quarter view, around to the front, then a little past; the devices sink as the page scrolls */
     const ang = (-38 + 70 * io(p)) * Math.PI / 180 + mx * .12, el = .26 - .1 * io(p) + my * .05;
-    const dist = (W / H < .9 ? 9.0 : 7.6) * (1.12 - .12 * intro) * (1 + .08 * p);
+    const dist = (W / H < 1 ? 10.8 : 7.6) * (1.12 - .12 * intro) * (1 + .08 * p);
     cam.position.set(target.x + Math.sin(ang) * dist * Math.cos(el), target.y + Math.sin(el) * dist + 1.2, target.z + Math.cos(ang) * dist * Math.cos(el));
     cam.lookAt(target.x, target.y + p * .9, target.z);
     G.rotation.y = (1 - intro) * -.5;

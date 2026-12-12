@@ -15,6 +15,11 @@
       q: 'Ce te interesează?', chips: ['Mentenanță', 'Asistent AI', 'Totul inclus'], f: ['name', 'tel'], src: 'site-abonamente', need: 'Abonament · anunță-mă', go: 'Anunță-mă', ok: 'Te anunțăm când pornesc abonamentele.' },
     platforma: { k: 'OHI Platform · în curând', t: 'Alătură-te și fii <em>primul.</em>', s: 'Lasă-ne numele și telefonul. Când pornește platforma, primii înscriși primesc acces înaintea tuturor.',
       q: 'Tu ești:', chips: ['Am o afacere', 'Sunt freelancer sau agenție'], f: ['name', 'tel'], src: 'site-platforma', need: 'OHI Platform · listă de așteptare', go: 'Vreau să fiu primul', ok: 'Te anunțăm primii când pornește platforma.' },
+    oferta: { k: 'Ofertă', t: 'Spune-ne ce <em>ai nevoie</em>', s: 'Te sunăm pentru o discuție de 15 minute și primești prețul fix înainte să începem.',
+      q: 'Ce te interesează?', chips: ['Site de la zero', 'Design web', 'Aplicație web', 'Magazin online', 'Automatizări', 'Suport clienți', 'AI'],
+      f: ['name', 'tel', 'msg'], src: 'site-oferta', need: 'Ofertă', go: 'Cere oferta', ok: 'Te sunăm să vorbim despre proiect.' },
+    concurs: { k: 'Concursuri de design · în curând', t: 'Te anunțăm <em>primul</em>', s: 'Lasă numele și telefonul. Te anunțăm când se deschide primul concurs.',
+      q: 'Tu ești:', chips: ['Designer', 'Firmă care vrea un concurs'], f: ['name', 'tel'], src: 'site-concurs', need: 'Concursuri de design · anunță-mă', go: 'Anunță-mă', ok: 'Te anunțăm când pornește primul concurs.' },
     intrebare: { k: 'Ajutor', t: 'Pune-ne o <em>întrebare</em>', s: 'Îți răspundem noi, un om din echipă, de obicei în aceeași zi.',
       f: ['name', 'tel', 'msgReq'], src: 'site-ajutor', need: 'Întrebare', go: 'Trimite întrebarea', ok: 'Îți răspundem cât mai repede.' }
   };
