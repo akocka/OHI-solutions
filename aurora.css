@@ -70,3 +70,53 @@ a{color:inherit}
 .au-ok h2{margin:0;font-size:30px;font-weight:500;letter-spacing:-.025em}
 .au-ok p{margin:8px 0 0;color:rgba(255,255,255,.5);font-size:14px}
 @media(prefers-reduced-motion:reduce){.rv,.au-in,.au-fallback,.au-ok{animation:none;opacity:1;transform:none}}
+
+/* ===== light version: OHI olive + deep brown, warm aura, the sculpture in place of the video ===== */
+.lt{--bg:#DCD7C4;--sf:#EFECE2;--ink:#2A251B;--mute:#6A6353;--line:rgba(42,37,27,.14);--deep:#2F261C;--deepink:#EEE8DA;--hot:#C4521F;--dotc:#E0662C}
+html:has(.lt),body.lt{background:var(--bg);color:var(--ink)}
+body.lt{position:relative;isolation:isolate}
+body.lt::before{content:"";position:fixed;inset:-20vmax;z-index:-2;pointer-events:none;
+  background:radial-gradient(38vmax 30vmax at 82% 14%,color-mix(in srgb,var(--dotc) 26%,transparent),transparent 70%),radial-gradient(42vmax 34vmax at 60% 88%,color-mix(in srgb,#F6F0E2 75%,transparent),transparent 70%),radial-gradient(30vmax 26vmax at 70% 50%,color-mix(in srgb,#B9A27A 26%,transparent),transparent 70%);
+  filter:blur(30px);animation:aura 28s ease-in-out infinite alternate}
+@keyframes aura{50%{transform:translate3d(-3vmax,2vmax,0) scale(1.06)}100%{transform:translate3d(2vmax,-2vmax,0) scale(1.02)}}
+body.lt::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.22;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2  0 0 0 0 .17  0 0 0 0 .12  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.lt ::selection{background:color-mix(in srgb,var(--dotc) 30%,transparent)}
+.lt :focus-visible{outline-color:var(--hot)}
+.lt .dot{color:var(--dotc)}
+/* left panel: deep brown with its own glow and the floating sculpture */
+.lt .au-l{background:var(--deep);color:var(--deepink);justify-content:flex-end;padding-bottom:96px;box-shadow:0 30px 60px -30px rgba(47,38,28,.55)}
+.au-glow{position:absolute;inset:0;background:radial-gradient(55% 45% at 70% 18%,color-mix(in srgb,#E0662C 38%,transparent),transparent 70%),radial-gradient(60% 50% at 15% 95%,color-mix(in srgb,#B9A27A 22%,transparent),transparent 70%);animation:glow 14s ease-in-out infinite alternate}
+@keyframes glow{to{transform:scale(1.1) translate(-3%,2%);opacity:.8}}
+.au-art{position:absolute;left:50%;top:7%;width:min(78%,520px);height:auto;transform:translateX(-50%);filter:drop-shadow(0 0 50px rgba(224,102,44,.25));animation:artf 7s ease-in-out infinite}
+@keyframes artf{50%{transform:translate(-50%,-12px) rotate(-1.2deg)}}
+.lt .au-brand svg{color:var(--deepink)}
+.lt .au-hb p{color:color-mix(in srgb,var(--deepink) 62%,transparent)}
+.lt .au-step{background:color-mix(in srgb,var(--deepink) 8%,var(--deep));color:var(--deepink)}
+.lt .au-step b{background:color-mix(in srgb,var(--deepink) 12%,transparent);color:color-mix(in srgb,var(--deepink) 50%,transparent)}
+.lt .au-step.on{background:var(--deepink);color:var(--deep);border-color:var(--deepink)}
+.lt .au-step.on b{background:var(--dotc);color:#fff}
+/* right: light form */
+.lt .au-mlogo svg{color:var(--ink)}
+.lt .au-h p,.lt .au-ig small,.lt .au-ft{color:var(--mute)}
+.lt .au-soc{background:color-mix(in srgb,var(--sf) 60%,transparent);color:var(--ink);border-color:var(--line)}
+.lt .au-soc:hover{background:var(--sf)}
+.lt .au-soc[aria-pressed=true]{background:var(--deep);color:var(--deepink);border-color:var(--deep)}
+.lt .au-or::before{border-top-color:var(--line)}
+.lt .au-or span{background:var(--bg);color:var(--mute)}
+.lt .au-ig>span{color:var(--ink)}
+.lt .au-ig input{background:var(--sf);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.lt .au-ig input::placeholder{color:color-mix(in srgb,var(--ink) 30%,transparent)}
+.lt .au-ig input:focus{box-shadow:inset 0 0 0 1.5px var(--hot),0 0 0 4px color-mix(in srgb,var(--hot) 16%,transparent)}
+.lt .au-go{background:var(--hot);color:#fff}
+.lt .au-go:hover{background:#A8441A}
+.lt .au-ft a{color:var(--ink)}
+.lt .au-msg{color:#B3401A}
+.lt .au-tick{background-color:var(--hot);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.lt .au-ok p{color:var(--mute)}
+@media(prefers-reduced-motion:reduce){body.lt::before,.au-glow,.au-art{animation:none}}
+.au-or{display:flex;align-items:center;gap:16px}
+.au-or::before,.au-or::after{content:"";position:static;flex:1;border-top:1px solid rgba(255,255,255,.1)}
+.lt .au-or::before,.lt .au-or::after{border-top-color:var(--line)}
+.au-or span,.lt .au-or span{background:none;padding:0}
+.lt .au-art{top:10%}
