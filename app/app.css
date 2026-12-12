@@ -379,35 +379,3 @@ h1,h2,h3{letter-spacing:-.025em}
   .nv a[aria-current=page]::before{left:50%;top:-6px;bottom:auto;width:18px;height:3px;translate:-50% 0;border-radius:0 0 3px 3px}
 }
 @media(prefers-reduced-motion:reduce){.hm-win,.hm-new .dot{animation:none}}
-
-/* ===================== v3: same look as the OHI site (light olive, deep brown, one orange focus) ===================== */
-:root{--ink:#2A251B;--ink2:#3B3427;--mute:#5F5848;--line:rgba(42,37,27,.14);--bone:#DCD7C4;--card:#E7E3D4;--paper:#EFECE2;--focus:#C4521F;--focusd:#A8441A;--dot:#E0662C;--deep:#2F261C;--deepink:#EEE8DA}
-body{background:var(--bone);color:var(--ink)}
-.bt-p{background:var(--focus);color:#fff}.bt-p:hover{background:var(--focusd)}
-.in{background:var(--paper);border-color:var(--line)}.in:focus{border-color:var(--focus);box-shadow:0 0 0 3px rgba(196,82,31,.15)}
-.sb{background:var(--deep)!important;color:var(--deepink)}
-.nv a{color:rgba(238,232,218,.62)}.nv a[aria-current=page]{background:rgba(238,232,218,.08);color:#fff}
-.hm-win{background:var(--deep)}
-.hm-new{background:var(--deep);color:var(--deepink)}
-.hm-chart .ar{fill:rgba(196,82,31,.14)}
-.hm-new .dot{background:var(--dot)}
-/* login: deep brown side with the sculpture, a calm form */
-.lg-side{background:var(--deep);color:var(--deepink);position:relative;overflow:hidden;justify-content:flex-start;gap:24px}
-.lg-side .logo{position:relative;z-index:1}
-.lg-art{display:block;width:min(92%,560px);height:auto;margin:auto auto 0;animation:lgf 7s ease-in-out infinite}
-@keyframes lgf{50%{transform:translateY(-10px) rotate(-1deg)}}
-.lg-side>div{margin-top:auto}
-.lg-side h2{font-family:var(--f);font-weight:700;letter-spacing:-.03em}
-.lg-dot{font-style:normal;color:var(--dot)}
-.lg-side p{color:rgba(238,232,218,.7)}
-.lg-side>p:last-child{margin-top:8px;font-size:13px;color:rgba(238,232,218,.5)}
-.lg-box h1{font-size:30px;font-weight:700;letter-spacing:-.03em}
-.lg-box .bt-w{height:50px;font-size:15px}
-.demo-d{margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
-.demo-d summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--mute);list-style:none;min-height:44px;display:flex;align-items:center}
-.demo-d summary::-webkit-details-marker{display:none}
-.demo-d summary::after{content:"+";margin-left:8px;font-weight:400}
-.demo-d[open] summary::after{content:"–"}
-.demo-d .demo-tag{margin:0 0 12px;background:rgba(42,37,27,.06)}
-@media(prefers-reduced-motion:reduce){.lg-art{animation:none}}
-.lg-mlogo{display:none}@media(max-width:900px){.lg-mlogo{display:inline-flex;margin:0 0 40px;min-height:44px}.lg-main{align-items:flex-start;padding-top:28px}}

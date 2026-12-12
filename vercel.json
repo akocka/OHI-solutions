@@ -108,11 +108,6 @@
       "permanent": false
     },
     {
-      "source": "/vendor/:path*",
-      "destination": "/",
-      "permanent": false
-    },
-    {
       "source": "/tools/:path*",
       "destination": "/",
       "permanent": false

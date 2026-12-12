@@ -1,3 +1,4 @@
 supabase/
 api-tests/
 *.md
+tools/

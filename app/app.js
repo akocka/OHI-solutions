@@ -31,7 +31,7 @@
   };
   var toast = function (t) { var old = $('.toast'); if (old) old.remove(); var d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2600); };
 
-  var LOGO = '<svg viewBox="0 18 359 170" aria-hidden="true"><rect x="24" y="46" width="112" height="112" rx="30" fill="none" stroke="currentColor" stroke-width="26" transform="rotate(-10 80 102)"/><path d="M233.9 160V61h21.45v99ZM168.95 160V61h21.6v99ZM181.7 118.75v-17.7h60.75v17.7ZM277.4 160V61h22.05v99Z" fill="currentColor"/><circle cx="332.4" cy="150" r="13" fill="var(--dot)"/></svg>';
+  var LOGO = '<svg viewBox="0 18 359 170" aria-hidden="true"><rect x="24" y="46" width="112" height="112" rx="30" fill="none" stroke="currentColor" stroke-width="26" transform="rotate(-10 80 102)"/><path d="M233.9 160V61h21.45v99ZM168.95 160V61h21.6v99ZM181.7 118.75v-17.7h60.75v17.7ZM277.4 160V61h22.05v99Z" fill="currentColor"/><circle cx="332.4" cy="150" r="13" fill="#FF6B1A"/></svg>';
   var I = {
     home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
     inbox: '<path d="M4 4h16v16H4z"/><path d="M4 14h5l1 2h4l1-2h5"/>',
@@ -66,14 +66,13 @@
     document.title = 'Conectare | OHI';
     $('#app').innerHTML =
       '<div class="lg"><aside class="lg-side"><a class="logo" href="/">' + LOGO + '</a>' +
-      '<img class="lg-art" src="/img/sculpt.webp" alt="" width="1200" height="969">' +
-      '<div><h2>Site-ul tău, într-un singur loc<i class="lg-dot">.</i></h2><p>Cererile clienților, textele și prețurile, toate aici. Noi avem grijă de restul.</p></div>' +
+      '<div><h2>Site-ul tău, <em>într-un singur loc.</em></h2><p>Vezi cererile clienților, schimbă textele și prețurile, pornește funcții noi. Noi ne ocupăm de găzduire, siguranță și actualizări.</p></div>' +
       '<p style="font-size:13px">© 2026 OHI Solutions</p></aside>' +
-      '<main class="lg-main"><form class="lg-box" id="lf" novalidate><a class="logo lg-mlogo" href="/" aria-label="OHI, prima pagină">' + LOGO + '</a><h1>Intră în cont</h1><p>Îți trimitem un link de conectare pe e-mail. Fără parole de ținut minte.</p>' +
+      '<main class="lg-main"><form class="lg-box" id="lf" novalidate><h1>Intră în cont</h1><p>Îți trimitem un link de conectare pe e-mail. Fără parole de ținut minte.</p>' +
       '<label class="fl"><span>E-mail</span><input class="in" type="email" name="email" autocomplete="email" required placeholder="nume@firma.ro"></label>' +
       '<button class="bt bt-p bt-w" type="submit">Trimite linkul de conectare</button>' +
-      '<details class="demo-d"><summary>Vezi demo-ul</summary><span class="demo-tag">Datele din demo sunt inventate.</span>' +
-      '<div class="demo-as"><button class="bt bt-s" type="submit">Intră ca agenție<small>Andrei, cu 3 clienți</small></button><button class="bt bt-s" type="button" id="asc">Intră ca client<small>Ana, proprietara Salon Ana</small></button></div></details></form></main></div>';
+      '<span class="demo-tag">Demo: alege cum vrei să vezi platforma. Datele sunt inventate.</span>' +
+      '<div class="demo-as"><button class="bt bt-s" type="submit">Intră ca agenție<small>Andrei, cu 3 clienți</small></button><button class="bt bt-s" type="button" id="asc">Intră ca client<small>Ana, proprietara Salon Ana</small></button></div></form></main></div>';
     $('#lf').addEventListener('submit', function (e) { e.preventDefault(); S.logged = true; S.as = 'agency'; save(); location.hash = '#/acasa'; render(); toast('Bine ai venit, ' + demo.user.name + '!'); });
     $('#asc').addEventListener('click', function () { S.logged = true; S.as = 'client'; S.siteId = demo.client.siteId; save(); location.hash = '#/acasa'; render(); toast('Bine ai venit, ' + demo.client.name + '!'); });
   }
