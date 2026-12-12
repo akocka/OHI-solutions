@@ -81,6 +81,69 @@
   /* inline forms */
   [].forEach.call(document.querySelectorAll('[data-ohi-form]'), function (box) { if (V[box.dataset.ohiForm]) box.appendChild(build(box.dataset.ohiForm)); });
 
+
+  /* step form: one question at a time (chips -> name -> phone), same sending as the forms above */
+  function buildSteps(key) {
+    var v = V[key], chips = v.chips || [];
+    var f = document.createElement('form'); f.className = 'st-f'; f.noValidate = true;
+    var Q = [];
+    if (chips.length) Q.push({ k: 'pick', q: v.q.replace(/:$/, '?'), h: '<div class="st-ch">' + chips.map(function (c) { return '<button type="button" class="st-c">' + esc(c) + '</button>'; }).join('') + '</div>' });
+    Q.push({ k: 'name', q: 'Cum te cheamă?', h: '<input class="st-in" name="name" autocomplete="name" maxlength="80" placeholder="Numele tău" aria-label="Numele tău">', go: 'Continuă' });
+    Q.push({ k: 'tel', q: 'Pe ce număr te anunțăm?', h: '<input class="st-in" name="tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="07xx xxx xxx" aria-label="Telefon">', go: v.go });
+    f.innerHTML = '<div class="st-top"><span class="st-n" aria-live="polite"></span><span class="st-bar"><i></i></span></div>' +
+      '<div class="st-vp">' + Q.map(function (x, i) { return '<fieldset class="st-s" data-i="' + i + '"' + (i ? ' hidden' : '') + '><legend class="st-q">' + x.q + '</legend>' + x.h + '</fieldset>'; }).join('') +
+      '<div class="st-done" hidden><p class="st-q"></p><p class="st-sub"></p></div></div>' +
+      '<input class="fm-hp" name="company" tabindex="-1" autocomplete="off" aria-hidden="true">' +
+      '<p class="st-msg" role="status" aria-live="polite"></p>' +
+      '<div class="st-nav"><button type="button" class="st-back" aria-label="Înapoi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><button type="submit" class="st-go fm-go"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>';
+    var i = 0, picked = '', t0 = Date.now(), sent = false, busy = false;
+    var $ = function (q) { return f.querySelector(q); }, msg = $('.st-msg'), go = $('.st-go'), back = $('.st-back');
+    var say = function (t) { msg.textContent = t || ''; };
+    var g = function (n) { return (f.elements[n] && f.elements[n].value || '').trim(); };
+    function show(n) {
+      var cur = f.querySelector('.st-s:not([hidden])'), nx = f.querySelector('.st-s[data-i="' + n + '"]');
+      var dir = n > i ? 1 : -1; i = n; say('');
+      if (cur && cur !== nx) cur.hidden = true;
+      nx.hidden = false; nx.style.setProperty('--d', dir); nx.classList.remove('in'); void nx.offsetWidth; nx.classList.add('in');
+      $('.st-n').textContent = (n + 1) + ' din ' + Q.length;
+      $('.st-bar i').style.width = ((n + 1) / Q.length * 100) + '%';
+      var q = Q[n]; go.hidden = !q.go; if (q.go) go.firstChild.textContent = q.go;
+      back.style.visibility = n ? 'visible' : 'hidden';
+      var inp = nx.querySelector('input'); if (inp) setTimeout(function () { inp.focus({ preventScroll: true }); }, 220);
+    }
+    f.addEventListener('click', function (e) {
+      var c = e.target.closest('.st-c'); if (c) { [].forEach.call(f.querySelectorAll('.st-c'), function (b) { b.setAttribute('aria-pressed', b === c); }); picked = c.textContent; setTimeout(function () { show(i + 1); }, 260); }
+      if (e.target.closest('.st-back') && i > 0) show(i - 1);
+    });
+    f.addEventListener('submit', async function (e) {
+      e.preventDefault(); if (sent || busy) return;
+      var q = Q[i];
+      if (q.k === 'pick') { if (!picked) { say('Alege una dintre variante.'); return; } show(i + 1); return; }
+      if (q.k === 'name') { if (g('name').length < 2) { say('Scrie-ne numele tău.'); f.elements.name.focus(); return; } show(i + 1); return; }
+      if (g('tel').replace(/\D/g, '').length < 9) { say('Lasă un număr complet, ca să te putem suna.'); f.elements.tel.focus(); return; }
+      var done = function () { sent = true; f.classList.add('ok');
+        f.querySelector('.st-s:not([hidden])').hidden = true; var d = $('.st-done'); d.hidden = false; d.classList.add('in');
+        d.querySelector('.st-q').textContent = 'Mulțumim, ' + g('name').split(' ')[0] + '!';
+        d.querySelector('.st-sub').textContent = v.ok + (LIVE ? '' : ' (previzualizare: nu s-a trimis nimic)');
+        $('.st-nav').hidden = true; $('.st-n').textContent = 'Gata'; $('.st-bar i').style.width = '100%'; };
+      if (g('company') || Date.now() - t0 < 2500) { done(); return; }
+      var id = 'OHI-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+      var data = new URLSearchParams({ created_at: new Date().toISOString(), source: v.src, request_id: id, name: g('name'), business: '', phone: g('tel'), email: '',
+        business_type: '', website: '', need: v.need + (picked ? ' · ' + picked : ''), message: (picked ? v.q + ' ' + picked + '\n' : '') + 'Pagina: ' + location.pathname, page: location.pathname });
+      if (!LIVE) { console.log('[OHI forms] preview, not sent:', Object.fromEntries(data)); done(); return; }
+      busy = true; go.disabled = true; var old = go.firstChild.textContent; go.firstChild.textContent = 'Se trimite…';
+      try {
+        var ctrl = new AbortController(), tm = setTimeout(function () { ctrl.abort(); }, 15000);
+        var r = await fetch(HOOK, { method: 'POST', body: data, signal: ctrl.signal }); clearTimeout(tm);
+        if (!r.ok) throw 0; done();
+      } catch (x) { go.disabled = false; go.firstChild.textContent = old; say('Nu s-a putut trimite. Sună-ne la 0740 267 706.'); }
+      busy = false;
+    });
+    show(0);
+    return f;
+  }
+  [].forEach.call(document.querySelectorAll('[data-ohi-steps]'), function (box) { if (V[box.dataset.ohiSteps]) box.appendChild(buildSteps(box.dataset.ohiSteps)); });
+
   /* pop-up forms */
   var dlg = null, last = null;
   function open(key, src) {
