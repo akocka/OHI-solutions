@@ -145,6 +145,18 @@
   }
   [].forEach.call(document.querySelectorAll('[data-ohi-steps]'), function (box) { if (V[box.dataset.ohiSteps]) box.appendChild(buildSteps(box.dataset.ohiSteps)); });
 
+
+  /* a plain sender for custom forms (same hook, same fields) */
+  window.ohiSend = async function (o) {
+    var id = 'OHI-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+    var data = new URLSearchParams({ created_at: new Date().toISOString(), source: o.src, request_id: id, name: o.name || '', business: '', phone: o.tel || '', email: o.email || '',
+      business_type: o.type || '', website: '', need: o.need || '', message: (o.msg || '') + 'Pagina: ' + location.pathname, page: location.pathname });
+    if (!LIVE) { console.log('[OHI forms] preview, not sent:', Object.fromEntries(data)); return 'preview'; }
+    var ctrl = new AbortController(), tm = setTimeout(function () { ctrl.abort(); }, 15000);
+    var r = await fetch(HOOK, { method: 'POST', body: data, signal: ctrl.signal }); clearTimeout(tm);
+    if (!r.ok) throw new Error('send'); return 'sent';
+  };
+
   /* pop-up forms */
   var dlg = null, last = null;
   function open(key, src) {
