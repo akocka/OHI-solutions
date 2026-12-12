@@ -1,79 +1,87 @@
-/* OHI hero: the OHI mark as a physical object, shot like a product.
-   O, H and I in glossy dark-brown lacquer standing on the page; the dot is a glossy orange ball.
-   The letters turn slowly on a turntable; every few seconds the ball hops and lands back on its spot.
-   Scrolling turns the piece a little. Transparent background, soft shadow on the page.
-   Reduced motion: drawn once, still. No WebGL: the space stays empty. */
+/* OHI hero: a sculpture. An endless ribbon with one half twist (a Möbius loop), soft ivory ceramic,
+   with a glossy orange ball that rolls along it forever, over both faces: built once, looked after always.
+   The piece turns slowly; scrolling turns it further and lowers it a little. Soft shadow on the page.
+   Transparent background. Reduced motion: drawn once, still. No WebGL: the space stays empty. */
 import * as T from './vendor/three/three.module.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
 
 const box = document.getElementById('h3d'), cv = document.getElementById('h3c');
-if (box && cv) { try { start(); } catch (e) { box.classList.add('no3d'); } }
+
+/* the ribbon's path and frame: a loop of radius R that rises and falls twice, the section turning half a turn */
+const R = 1.45, WID = .34, TH = .07, LIFT = .32, TW = 1.5;  // TW: half turns per loop / 2 (3 half turns)
+const center = u => new T.Vector3(R * Math.cos(u), LIFT * Math.sin(2 * u), R * Math.sin(u));
+function frameAt(u) {
+  const c = center(u), d = center(u + 1e-3).sub(center(u - 1e-3)).normalize();
+  const out = new T.Vector3(Math.cos(u), 0, Math.sin(u));            // outward from the loop
+  const up = new T.Vector3().crossVectors(out, d).normalize();      // across the ribbon's flat
+  const side = new T.Vector3().crossVectors(d, up).normalize();
+  const a = u * TW;                                                 // three half turns over the loop
+  const wide = side.clone().multiplyScalar(Math.cos(a)).addScaledVector(up, Math.sin(a));   // ribbon width direction
+  const face = up.clone().multiplyScalar(Math.cos(a)).addScaledVector(side, -Math.sin(a));  // face normal
+  return { c, wide, face };
+}
+function ribbon(N = 420, M = 48) {
+  /* section: a flat rounded slab (superellipse), M points, symmetric under a half turn so the loop closes */
+  const sec = []; for (let j = 0; j < M; j++) { const t = j / M * Math.PI * 2, cs = Math.cos(t), sn = Math.sin(t);
+    sec.push([Math.sign(cs) * Math.pow(Math.abs(cs), .5) * WID, Math.sign(sn) * Math.pow(Math.abs(sn), .7) * TH]); }
+  const pos = [], idx = [];
+  for (let i = 0; i < N; i++) { const { c, wide, face } = frameAt(i / N * Math.PI * 2);
+    for (const [x, y] of sec) pos.push(c.x + wide.x * x + face.x * y, c.y + wide.y * x + face.y * y, c.z + wide.z * x + face.z * y); }
+  for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) {
+    const a = i * M + j, b = i * M + (j + 1) % M;
+    /* the last ring joins the first one turned by half (the Möbius seam) */
+    const ni = i + 1 === N ? 0 : i + 1, off = i + 1 === N ? M / 2 : 0;
+    const c2 = ni * M + (j + off) % M, d2 = ni * M + (j + 1 + off) % M;
+    idx.push(a, c2, b, b, c2, d2);
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
 
 function start() {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
-  R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.outputColorSpace = T.SRGBColorSpace;
-  R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; R.setClearColor(0, 0);
-  R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
+  const Rr = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+  Rr.setPixelRatio(Math.min(devicePixelRatio, 2)); Rr.outputColorSpace = T.SRGBColorSpace;
+  Rr.toneMapping = T.ACESFilmicToneMapping; Rr.toneMappingExposure = 1.05; Rr.setClearColor(0, 0);
+  Rr.shadowMap.enabled = true; Rr.shadowMap.type = T.PCFSoftShadowMap;
   const S = new T.Scene();
-  const pm = new T.PMREMGenerator(R); S.environment = pm.fromScene(new RoomEnvironment(), .04).texture; S.environmentIntensity = .8;
+  const pm = new T.PMREMGenerator(Rr); S.environment = pm.fromScene(new RoomEnvironment(), .04).texture; S.environmentIntensity = .85;
   const cam = new T.PerspectiveCamera(28, 1, .1, 100);
 
-  /* the mark, in logo units (the SVG viewBox), scaled to world: 1 unit = 1/100 */
-  const k = .01, D = 46;           // depth of the letters
-  const css = getComputedStyle(document.documentElement);
-  const hot = (css.getPropertyValue('--dotc') || '#E0662C').trim() || '#E0662C';
-  const lacquer = new T.MeshPhysicalMaterial({ color: '#EFE7D8', roughness: .5, metalness: 0, clearcoat: .35, clearcoatRoughness: .35, sheen: .3, sheenColor: new T.Color('#fff4e0') });
-  const stone = new T.MeshPhysicalMaterial({ color: '#3A2D21', roughness: .38, clearcoat: .6, clearcoatRoughness: .25 });
-  const ball = new T.MeshPhysicalMaterial({ color: hot, roughness: .18, clearcoat: 1, clearcoatRoughness: .05 });
+  const hot = (getComputedStyle(document.documentElement).getPropertyValue('--dotc') || '').trim() || '#E0662C';
+  const ceramic = new T.MeshPhysicalMaterial({ color: '#EEE6D6', roughness: .42, clearcoat: .45, clearcoatRoughness: .3, sheen: .5, sheenColor: new T.Color('#fff1dc'), side: T.DoubleSide });
+  const band = new T.Mesh(ribbon(), ceramic); band.castShadow = true; band.receiveShadow = true;
+  const ballR = .15, ball = new T.Mesh(new T.SphereGeometry(ballR, 64, 48), new T.MeshPhysicalMaterial({ color: hot, roughness: .16, clearcoat: 1, clearcoatRoughness: .04 }));
+  ball.castShadow = true;
+  const piece = new T.Group(); piece.add(band, ball);
+  const holder = new T.Group(); holder.add(piece); S.add(holder);
+  piece.rotation.set(.35, 0, -.18);
 
-  const rrect = (x, y, w, h, r, hole) => { const s = hole ? new T.Path() : new T.Shape(); s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s; };
-  const ext = shp => { const g = new T.ExtrudeGeometry(shp, { depth: D, bevelEnabled: true, bevelThickness: 3, bevelSize: 2.5, bevelSegments: 5, curveSegments: 24 }); g.translate(0, 0, -D / 2); g.scale(k, k, k); return g; };
-  const mesh = g => { const m = new T.Mesh(g, lacquer); m.castShadow = true; m.receiveShadow = true; return m; };
-  /* logo coordinates are y-down; build in y-up by negating y. Centre of the mark ≈ (185, 102). */
-  const Y = y => -(y - 102), X = x => x - 185;
-  const O = (() => { const s = rrect(X(11), Y(171), 138, 138, 43); s.holes.push(rrect(X(37), Y(145), 86, 86, 17, true)); return mesh(ext(s)); })();
-  const stadium = (x0, y0, x1, y1) => { const w = Math.max(26, x1 - x0 + 26), h = Math.max(26, y1 - y0 + 26); return rrect(X(x0 - 13), Y(y0 - 13) - h, w, h, 13); };
-  const H = new T.Group(); [stadium(178, 40, 178, 164), stadium(254, 40, 254, 164), stadium(178, 102, 254, 102)].forEach(s => H.add(mesh(ext(s))));
-  const I = mesh(ext(stadium(318, 40, 318, 164)));
-  const dotR = 21, dot = new T.Mesh(new T.SphereGeometry(dotR * k, 64, 48), ball); dot.castShadow = true;
-  const dotHome = new T.Vector3(X(345) * k, Y(158) * k, 0);
-
-  const piece = new T.Group(); [O, H, I].forEach(m => piece.add(m)); piece.add(dot);
-  /* stand the piece on its base: bottom of the letters at y = 0 */
-  const lift = 78 * k + .09; piece.position.y = lift;
-  const turn = new T.Group(); turn.add(piece); S.add(turn);
-  /* the turntable: a low dark-brown plinth the mark stands on */
-  const plinth = new T.Mesh(new T.CylinderGeometry(2.05, 2.1, .09, 96), stone); plinth.position.y = .045; plinth.castShadow = true; plinth.receiveShadow = true; turn.add(plinth);
-
-  /* floor that only shows the shadow, tinted to the page */
-  const floor = new T.Mesh(new T.PlaneGeometry(20, 20), new T.ShadowMaterial({ opacity: .26, color: '#2a1d10' }));
-  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; S.add(floor);
-  /* studio light: warm key from the upper left, soft fill, a rim from behind */
-  const key = new T.DirectionalLight('#fff3e4', 2.2); key.position.set(-3.5, 6, 4); key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 8; key.shadow.bias = -.0004; Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: .5, far: 20 }); S.add(key);
-  const rim = new T.DirectionalLight('#ffd9b8', 1.1); rim.position.set(3, 3, -4); S.add(rim);
-  S.add(new T.AmbientLight('#ffffff', .25));
+  const floor = new T.Mesh(new T.PlaneGeometry(24, 24), new T.ShadowMaterial({ opacity: .2, color: '#2a1d10' }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -1.05; floor.receiveShadow = true; S.add(floor);
+  const key = new T.DirectionalLight('#fff3e4', 2.3); key.position.set(-3, 7, 3.5); key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 10; key.shadow.bias = -.0005; Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: .5, far: 20 }); S.add(key);
+  const rim = new T.DirectionalLight('#ffd6b0', 1.2); rim.position.set(3.5, 2, -4); S.add(rim);
+  S.add(new T.AmbientLight('#ffffff', .22));
 
   const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = x => 1 - Math.pow(1 - cl(x), 3);
-  let W = 1, H0 = 1, tx = 0, ty = 0, cx = 0, cy = 0, raf = 0, sp = 0; const t0 = performance.now();
-  function size() { W = box.clientWidth; H0 = box.clientHeight; if (!W || !H0) return; R.setSize(W, H0, false); cam.aspect = W / H0; cam.updateProjectionMatrix(); }
+  let W = 1, H = 1, tx = 0, ty = 0, cx = 0, cy = 0, raf = 0, sp = 0; const t0 = performance.now();
+  function size() { W = box.clientWidth; H = box.clientHeight; if (!W || !H) return; Rr.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); }
+  const tmp = new T.Vector3();
   function frame(now) {
-    const t = still ? 2.6 : (now - t0) / 1000, intro = still ? 1 : ease(t / 2);
+    const t = still ? 3 : (now - t0) / 1000, intro = still ? 1 : ease(t / 2.4);
     const p = cl(scrollY / Math.max(1, innerHeight)); sp += (p - sp) * .08;
     cx += (tx - cx) * .04; cy += (ty - cy) * .04;
-    /* turntable: a slow swing so the mark always reads, plus scroll and mouse */
-    turn.rotation.y = Math.sin(t * .3) * .55 - .25 + sp * .7 + cx * .25 + (1 - intro) * -1.1;
-    piece.position.y = lift + (1 - intro) * .6;
-    /* the dot: rests on its spot, hops every 6 s (rising, a small spin, landing with a squash) */
-    const c = t % 6, hop = c > 4.6 ? Math.sin((c - 4.6) / 1.4 * Math.PI) : 0;
-    dot.position.set(dotHome.x, dotHome.y + hop * .55, dotHome.z + hop * .25);
-    const land = c > 5.85 || c < .15 ? .1 : 0; dot.scale.set(1 + land * .6, 1 - land, 1 + land * .6);
-    dot.rotation.x = hop * 2.2;
-    /* camera: product angle, a little from above */
-    const wide = W / H0, dist = wide < .9 ? 12.5 : wide < 1.15 ? 9.6 : 8.6;
-    cam.position.set(0, 2.6 + cy * .3, dist); cam.lookAt(0, .7, 0);
-    R.render(S, cam);
+    /* the ball rolls once round the loop every 14 s; twice round brings it back to the same face */
+    const u = (t / 14) * Math.PI * 2 + .6, f = frameAt(u);
+    tmp.copy(f.c).addScaledVector(f.face, TH + ballR * .96); ball.position.copy(tmp);
+    ball.rotation.z = -u * R / ballR;
+    /* the piece: slow turn, scroll turns it further and lowers it, the mouse leans it */
+    holder.rotation.y = t * .12 + sp * 1.2 + cx * .3 + (1 - intro) * 1.6;
+    holder.rotation.x = cy * .12; holder.position.y = Math.sin(t * .7) * .04 - sp * .6 + (1 - intro) * -.4;
+    holder.scale.setScalar(.85 + .15 * intro);
+    const wide = W / H, dist = wide < .9 ? 9.8 : wide < 1.15 ? 8 : 7.2;
+    cam.position.set(0, 1.7 + cy * .2, dist); cam.lookAt(0, 0, 0);
+    Rr.render(S, cam);
   }
   function loop(now) { frame(now); raf = requestAnimationFrame(loop); }
   size(); frame(performance.now());
@@ -82,3 +90,5 @@ function start() {
   addEventListener('pointermove', e => { tx = e.clientX / innerWidth - .5; ty = e.clientY / innerHeight - .5; }, { passive: true });
   requestAnimationFrame(() => box.classList.add('on'));
 }
+
+if (box && cv) { try { start(); } catch (e) { box.classList.add("no3d"); } }
