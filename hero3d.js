@@ -1,7 +1,6 @@
-/* OHI hero: the glossy 3D sculpture (dark lacquered metal knot, violet-pink sheen, orbiting light).
-   On load it grows in and unwinds; then it keeps turning slowly. Scrolling the hero turns it further
-   and carries it down the screen while the headline stays put. Leans toward the mouse / phone tilt.
-   Transparent background (the page orange shows through). Reduced motion: drawn once, still. */
+/* OHI hero: a real laptop and phone in 3D, showing a site made by OHI.
+   As you scroll the hero, the camera turns around the devices and they sink with the page; on load they settle in.
+   Transparent background, so the page's orange shows through. Off for reduced motion (stays still, still visible). */
 import * as T from './vendor/three/three.module.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
 
@@ -10,73 +9,75 @@ if (box && cv) { try { start(); } catch (e) { box.classList.add('no3d'); } }
 
 function start() {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const small = innerWidth < 720;
-  const R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' });
-  R.setPixelRatio(Math.min(devicePixelRatio, small ? 1.6 : 2)); R.outputColorSpace = T.SRGBColorSpace;
-  R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; R.setClearColor(0x000000, 0);
+  const R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+  R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.outputColorSpace = T.SRGBColorSpace; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
+  R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.setClearColor(0x000000, 0);
   const S = new T.Scene();
-  const pm = new T.PMREMGenerator(R); S.environment = pm.fromScene(new RoomEnvironment(), .04).texture;
-  const cam = new T.PerspectiveCamera(32, 1, .1, 100); cam.position.set(0, 0, 10.2);
+  const pm = new T.PMREMGenerator(R); S.environment = pm.fromScene(new RoomEnvironment(), .04).texture; S.environmentIntensity = .7;
+  const cam = new T.PerspectiveCamera(30, 1, .05, 60);
+  const ld = new T.TextureLoader();
+  const tex = src => { const t = ld.load(src, () => draw()); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
 
-  /* the sculpture: smooth trefoil knot, dark lacquer with a thin-film sheen */
-  const geo = new T.TorusKnotGeometry(1.55, .52, small ? 240 : 380, small ? 40 : 60, 2, 3);
-  const mat = new T.MeshPhysicalMaterial({
-    color: 0x1a1226, metalness: .6, roughness: .14, clearcoat: 1, clearcoatRoughness: .06,
-    iridescence: .7, iridescenceIOR: 1.45, iridescenceThicknessRange: [380, 480], envMapIntensity: 1.1
-  });
-  /* the surface breathes (waves along the knot) and a violet rim glows at the edges */
-  const U = { uTime: { value: 0 }, uAmp: { value: small ? .07 : .09 }, uRim: { value: new T.Color(0x9A46DE) }, uRimI: { value: 1.1 }, uPulse: { value: 0 } };
-  mat.onBeforeCompile = sh => {
-    Object.keys(U).forEach(k => { sh.uniforms[k] = U[k]; });
-    sh.vertexShader = 'uniform float uTime; uniform float uAmp;\n' + sh.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\n  float w = sin(position.x * 1.7 + uTime * 1.3) * sin(position.y * 1.5 - uTime * 1.0) * sin(position.z * 1.9 + uTime * 0.8);\n  transformed += normal * w * uAmp;');
-    sh.fragmentShader = 'uniform vec3 uRim; uniform float uRimI; uniform float uPulse;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>',
-      '#include <emissivemap_fragment>\n  float fres = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.6);\n  totalEmissiveRadiance += mix(uRim, vec3(0.78, 0.64, 0.95), fres) * fres * (uRimI + uPulse);');
-  };
-  const knot = new T.Mesh(geo, mat);
-  const G = new T.Group(); G.add(knot); S.add(G);
+  const rr = (w, h, r) => { const s = new T.Shape(), x = -w / 2, y = -h / 2; s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s; };
+  const slab = (w, d, th, r, m) => { const g = new T.ExtrudeGeometry(rr(w, d, r), { depth: th, bevelEnabled: true, bevelThickness: th * .25, bevelSize: Math.min(r * .4, th * .3), bevelSegments: 4, curveSegments: 16 }); g.rotateX(-Math.PI / 2); const o = new T.Mesh(g, m); o.castShadow = true; return o; };
+  const plane = (w, h, r, m) => { const g = new T.ShapeGeometry(rr(w, h, r)); const uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) / w + .5, p.getY(i) / h + .5); return new T.Mesh(g, m); };
+  const keys = (() => { const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d'); g.fillStyle = '#1c1d20'; g.fillRect(0, 0, 1024, 512); const kw = 1024 / 15.4;
+    [14, 14, 13, 12, 9].forEach((n, ri) => { const y = 12 + ri * 488 / 5.6; let x = 12 + (15 - n) * kw / 2 * (ri === 4 ? 0 : .3); for (let k = 0; k < n; k++) { const w = ri === 4 && k === 4 ? kw * 5 : kw - 8; g.fillStyle = '#0e0e10'; g.beginPath(); g.roundRect(x, y, w, 488 / 5.6 - 10, 6); g.fill(); x += w + 8; } });
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; })();
 
-  /* a small violet light orbits the knot and sweeps a highlight across it */
-  const orbit = new T.PointLight(0xb46cff, small ? 45 : 70, 9);
-  orbit.add(new T.Mesh(new T.SphereGeometry(.045, 16, 16), new T.MeshBasicMaterial({ color: 0xe9d6ff })));
-  G.add(orbit);
-  /* studio lights: violet key, lilac fill, warm orange rim from the page */
-  const key = new T.PointLight(0x9A46DE, 70, 30); key.position.set(-4, 3, 5); S.add(key);
-  const fill = new T.PointLight(0xC8A4F2, 40, 30); fill.position.set(4, -2, 4); S.add(fill);
-  const rim = new T.DirectionalLight(0xff8a3d, 1.8); rim.position.set(3, 4, -4); S.add(rim);
+  const alu = new T.MeshPhysicalMaterial({ color: '#c6c8cc', metalness: 1, roughness: .42 });
+  const dark = new T.MeshPhysicalMaterial({ color: '#2a2b2f', metalness: .85, roughness: .4 });
+  const blk = new T.MeshPhysicalMaterial({ color: '#050505', roughness: .15, clearcoat: .6 });
+  const G = new T.Group(); S.add(G);
+  /* laptop */
+  const LW = 3.4, LD = 2.36, lap = new T.Group(); G.add(lap);
+  lap.add(slab(LW, LD, .07, .12, alu));
+  const kb = new T.Mesh(new T.PlaneGeometry(LW * .86, LD * .42), new T.MeshStandardMaterial({ map: keys, roughness: .7 })); kb.rotation.x = -Math.PI / 2; kb.position.set(0, .106, -LD * .16); lap.add(kb);
+  const tp = new T.Mesh(new T.PlaneGeometry(LW * .36, LD * .3), new T.MeshPhysicalMaterial({ color: '#b8babe', metalness: 1, roughness: .25 })); tp.rotation.x = -Math.PI / 2; tp.position.set(0, .105, LD * .26); lap.add(tp);
+  const hinge = new T.Mesh(new T.CylinderGeometry(.045, .045, LW * .78, 24), dark); hinge.rotation.z = Math.PI / 2; hinge.position.set(0, .1, -LD / 2 + .03); lap.add(hinge);
+  const lid = new T.Group(); lid.position.set(0, .09, -LD / 2 + .02); lap.add(lid);
+  const lb = slab(LW, LD, .045, .12, alu); lb.rotation.x = Math.PI / 2; lb.position.set(0, LD / 2, -.05); lid.add(lb);
+  const bz = plane(LW - .03, LD - .03, .1, blk); bz.position.set(0, LD / 2, .058); lid.add(bz);
+  const SW = LW - .14, SH = SW / 1.6;
+  const scr = plane(SW, SH, .05, new T.MeshBasicMaterial({ map: tex('/img/hero-lap.webp'), toneMapped: false })); scr.position.set(0, LD / 2 + .01, .06); lid.add(scr);
+  lid.rotation.x = -.3;
+  /* phone, leaning beside it */
+  const ph = new T.Group(); G.add(ph);
+  const PW = .78, PH = 1.62;
+  const pb = slab(PW, PH, .07, .13, dark); pb.rotation.x = Math.PI / 2; ph.add(pb);
+  const pg = plane(PW - .02, PH - .02, .12, blk); pg.position.z = .096; ph.add(pg);
+  const ps = plane(PW - .08, PH - .08, .1, new T.MeshBasicMaterial({ map: tex('/img/hero-ph.webp'), toneMapped: false })); ps.position.z = .098; ph.add(ps);
+  const isl = plane(.2, .06, .03, new T.MeshBasicMaterial({ color: '#000' })); isl.position.set(0, PH / 2 - .1, .1); ph.add(isl);
+  ph.position.set(2.45, .84, .5); ph.rotation.set(-.18, -.45, 0);
+  const st = slab(.5, .34, .05, .06, dark); st.position.set(2.45, 0, .6); G.add(st);
+  /* soft shadow on the page itself */
+  const fl = new T.Mesh(new T.PlaneGeometry(30, 30), new T.ShadowMaterial({ opacity: .28 })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; G.add(fl);
+  G.position.x = -.6;
+  /* lights */
+  const key = new T.DirectionalLight('#fff4e8', 2.4); key.position.set(-4, 9, 6); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 8; key.shadow.bias = -.0003;
+  Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 30 }); S.add(key);
+  const rim = new T.DirectionalLight('#ffe2cc', .7); rim.position.set(5, 3, -6); S.add(rim);
 
-  const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = x => 1 - Math.pow(1 - cl(x), 4), io = x => x < .5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2;
-  let W = 1, H = 1, tx = 0, ty = 0, cx = 0, cy = 0, raf = 0, sp = 0;
-  const t0 = performance.now();
-  /* how much world space one screen height is at the knot's depth, so "down the screen" is exact */
-  const worldH = () => 2 * Math.tan(cam.fov * Math.PI / 360) * cam.position.z;
-  function size() { W = box.clientWidth; H = box.clientHeight; if (!W || !H) return; R.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); }
-
-  function frame(now) {
-    const t = still ? 0 : (now - t0) / 1000, intro = still ? 1 : ease(t / 2.2);
+  const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), io = x => x < .5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2, oE = x => x >= 1 ? 1 : 1 - 2 ** (-10 * x);
+  const target = new T.Vector3(.3, .7, -.3);
+  let W = 1, H = 1, t0 = performance.now(), mx = 0, my = 0, raf = 0;
+  function size() { W = box.clientWidth; H = box.clientHeight; R.setSize(W, H, false); cam.aspect = W / H; cam.fov = W / H < .9 ? 46 : 30; cam.updateProjectionMatrix(); }
+  function draw() {
     const r = sec.getBoundingClientRect(), p = still ? 0 : cl(-r.top / Math.max(1, r.height - innerHeight));
-    sp += (p - sp) * .12;                       // smooth the scroll so the turn glides
-    cx += (tx - cx) * .05; cy += (ty - cy) * .05;
-    U.uTime.value = t; U.uPulse.value = .45 * (.5 + .5 * Math.sin(t * 1.6));
-    const fit = Math.min(1, (W / H) / 1.1);       // narrow screens: keep the whole knot in frame
-    G.scale.setScalar((small ? .78 : 1.18) * Math.max(.62, fit) * (.6 + .4 * intro));
-    /* turning: idle spin + a big scroll-driven turn (one and a half turns over the hero) */
-    knot.rotation.x = .5 + t * .14 + (1 - intro) * 2.4 + io(sp) * Math.PI * 1.1;
-    knot.rotation.y = .7 + t * .2 + io(sp) * Math.PI * 1.9;
-    knot.rotation.z = Math.sin(t * .35) * .25 + sp * .6;
-    G.rotation.y = cx * .8; G.rotation.x = cy * .5;
-    /* moving down: starts a little high, travels down about half the canvas height as you scroll */
-    G.position.y = Math.sin(t * .7) * .1 + worldH() * (.04 - .5 * io(sp));
-    G.position.x = small ? 0 : worldH() * cam.aspect * .12 * (1 - sp);
-    box.style.setProperty('--hy', (50 - G.position.y / worldH() * 100).toFixed(2) + '%'); box.style.setProperty('--hx', (50 + G.position.x / (worldH() * cam.aspect) * 100).toFixed(2) + '%');
-    const a = t * .9; orbit.position.set(Math.cos(a) * 2.3, Math.sin(a * 1.3) * 1.0, Math.sin(a) * 2.3);
+    const intro = still ? 1 : oE(cl((performance.now() - t0) / 1600));
+    /* orbit: from a low three-quarter view, around to the front, then a little past; the devices sink as the page scrolls */
+    const ang = (-38 + 70 * io(p)) * Math.PI / 180 + mx * .12, el = .26 - .1 * io(p) + my * .05;
+    const dist = (W / H < .9 ? 9.0 : 7.6) * (1.12 - .12 * intro) * (1 + .08 * p);
+    cam.position.set(target.x + Math.sin(ang) * dist * Math.cos(el), target.y + Math.sin(el) * dist + 1.2, target.z + Math.cos(ang) * dist * Math.cos(el));
+    cam.lookAt(target.x, target.y + p * .9, target.z);
+    G.rotation.y = (1 - intro) * -.5;
     R.render(S, cam);
   }
-  function loop(now) { frame(now); raf = requestAnimationFrame(loop); }
-  size(); frame(performance.now());
-  if (!still) new IntersectionObserver(es => { if (es[0].isIntersecting) { if (!raf) raf = requestAnimationFrame(loop); } else { cancelAnimationFrame(raf); raf = 0; } }).observe(sec);
-  addEventListener('resize', () => { size(); frame(performance.now()); });
-  addEventListener('pointermove', e => { tx = e.clientX / innerWidth - .5; ty = e.clientY / innerHeight - .5; }, { passive: true });
-  addEventListener('deviceorientation', e => { if (e.gamma == null) return; tx = cl(e.gamma / 60, -.5, .5); ty = cl((e.beta - 45) / 90, -.5, .5); }, { passive: true });
-  requestAnimationFrame(() => box.classList.add('on'));
+  function loop() { draw(); raf = requestAnimationFrame(loop); }
+  size(); draw();
+  const io2 = new IntersectionObserver(es => { if (es[0].isIntersecting) { if (!raf) loop(); } else { cancelAnimationFrame(raf); raf = 0; } });
+  io2.observe(box);
+  addEventListener('resize', () => { size(); draw(); });
+  addEventListener('pointermove', e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; }, { passive: true });
+  box.classList.add('on');
 }

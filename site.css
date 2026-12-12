@@ -234,16 +234,10 @@ body.mopen{overflow:hidden}
 .hero-st{position:sticky;top:64px;height:calc(100svh - 64px);display:flex;flex-direction:column;padding:clamp(28px,4vw,56px) var(--g) 0;overflow:hidden}
 .hero-in{position:relative;z-index:2;width:100%}
 .h3d{position:relative;flex:1;min-height:300px;margin:0 calc(-1 * var(--g))}
-.h3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 1.2s ease}
-.h3d.on canvas{opacity:1}
+.h3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .h3d-alt{display:none}
 .h3d.no3d canvas{display:none}.h3d.no3d .h3d-alt{display:block;width:min(900px,90%);margin:24px auto 0;border-radius:14px;box-shadow:0 30px 60px -20px rgba(40,12,0,.4)}
 .dm{padding:clamp(56px,7vw,104px) var(--g)}
 .dm-in{max-width:var(--w);margin:0 auto}
 .dm .demo{margin-top:0}
 @media(max-width:720px){.hero{height:170vh}.hero h1{font-size:44px}.hero-row{margin-top:14px;gap:14px}.lead{font-size:15.5px}.hero-cta .b-g{display:none}.h3d{min-height:340px}}
-
-/* the sculpture's violet halo, breathing; also the fallback when there is no 3D */
-.h3d::before{content:"";position:absolute;left:var(--hx,50%);top:var(--hy,46%);width:min(520px,70vw);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(154,70,222,.5),rgba(200,164,242,.2) 55%,rgba(200,164,242,0));filter:blur(30px);animation:h3halo 5s ease-in-out infinite;pointer-events:none}
-@keyframes h3halo{50%{transform:translate(-50%,-50%) scale(1.12);opacity:.75}}
-@media (prefers-reduced-motion:reduce){.h3d::before{animation:none}}
