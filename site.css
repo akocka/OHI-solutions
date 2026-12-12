@@ -378,3 +378,7 @@ body.mopen{overflow:hidden}
 .fm-alt a{color:var(--li)!important}
 .vz-ai .o{animation:show .6s 1.6s var(--ease) forwards}
 @keyframes show{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.ft nav a{display:inline-flex;align-items:center;min-height:44px}
+.ft .logo{display:inline-flex;align-items:center;min-height:44px}
+.sw button{width:36px;height:36px}
+.mo button{min-height:40px}
