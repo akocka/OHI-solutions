@@ -42,26 +42,55 @@ function start() {
   const Rr = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
   Rr.setPixelRatio(Math.min(devicePixelRatio, 2)); Rr.outputColorSpace = T.SRGBColorSpace;
   Rr.toneMapping = T.ACESFilmicToneMapping; Rr.toneMappingExposure = 1.05; Rr.setClearColor(0, 0);
-  Rr.shadowMap.enabled = true; Rr.shadowMap.type = T.PCFSoftShadowMap;
+  Rr.shadowMap.enabled = true;
   const S = new T.Scene();
   const pm = new T.PMREMGenerator(Rr); S.environment = pm.fromScene(new RoomEnvironment(), .04).texture; S.environmentIntensity = .85;
   const cam = new T.PerspectiveCamera(28, 1, .1, 100);
 
   const hot = (getComputedStyle(document.documentElement).getPropertyValue('--dotc') || '').trim() || '#E0662C';
-  const ceramic = new T.MeshPhysicalMaterial({ color: '#EEE6D6', roughness: .42, clearcoat: .45, clearcoatRoughness: .3, sheen: .5, sheenColor: new T.Color('#fff1dc'), side: T.DoubleSide });
-  const band = new T.Mesh(ribbon(), ceramic); band.castShadow = true; band.receiveShadow = true;
-  const ballR = .15, ball = new T.Mesh(new T.SphereGeometry(ballR, 64, 48), new T.MeshPhysicalMaterial({ color: hot, roughness: .16, clearcoat: 1, clearcoatRoughness: .04 }));
-  ball.castShadow = true;
+  const toon = new URLSearchParams(location.search).get('s') === 'toon';
+  const ballR = .15;
+  let bandMat, ballMat;
+  if (toon) {
+    /* anime look: three flat tones, ink outlines, crisp shadow */
+    const ramp = new T.DataTexture(new Uint8Array([70, 64, 60, 255, 165, 160, 155, 255, 255, 255, 255, 255]), 3, 1); ramp.minFilter = ramp.magFilter = T.NearestFilter; ramp.needsUpdate = true;
+    bandMat = new T.MeshToonMaterial({ color: '#F6EEDF', gradientMap: ramp, side: T.DoubleSide });
+    ballMat = new T.MeshToonMaterial({ color: hot, gradientMap: ramp });
+  } else {
+    /* glazed ceramic and a lacquered ball */
+    bandMat = new T.MeshPhysicalMaterial({ color: '#F1EADF', roughness: .3, clearcoat: .9, clearcoatRoughness: .12, sheen: .25, sheenColor: new T.Color('#fff4e6'), side: T.DoubleSide });
+    ballMat = new T.MeshPhysicalMaterial({ color: hot, roughness: .22, clearcoat: 1, clearcoatRoughness: .03 });
+  }
+  const band = new T.Mesh(ribbon(), bandMat); band.castShadow = true; band.receiveShadow = !toon;
+  const ball = new T.Mesh(new T.SphereGeometry(ballR, 64, 48), ballMat); ball.castShadow = true;
   const piece = new T.Group(); piece.add(band, ball);
   const holder = new T.Group(); holder.add(piece); S.add(holder);
   piece.rotation.set(.35, 0, -.18);
-
-  const floor = new T.Mesh(new T.PlaneGeometry(24, 24), new T.ShadowMaterial({ opacity: .2, color: '#2a1d10' }));
-  floor.rotation.x = -Math.PI / 2; floor.position.y = -1.05; floor.receiveShadow = true; S.add(floor);
-  const key = new T.DirectionalLight('#fff3e4', 2.3); key.position.set(-3, 7, 3.5); key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 10; key.shadow.bias = -.0005; Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: .5, far: 20 }); S.add(key);
-  const rim = new T.DirectionalLight('#ffd6b0', 1.2); rim.position.set(3.5, 2, -4); S.add(rim);
-  S.add(new T.AmbientLight('#ffffff', .22));
+  if (toon) {
+    /* outlines: the same shapes, pushed out along their normals, drawn from the back in dark brown */
+    const line = w => { const m = new T.MeshBasicMaterial({ color: '#2B2118', side: T.BackSide }); m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n transformed += normal * ${w};`); }; return m; };
+    band.add(new T.Mesh(band.geometry, line(.014)));
+    ball.add(new T.Mesh(ball.geometry, line(.012)));
+    const hl = new T.Mesh(new T.CircleGeometry(.035, 24), new T.MeshBasicMaterial({ color: '#fff' })); hl.position.set(-.05, .07, ballR * .95); ball.userData.hl = hl; piece.add(hl);
+  }
+  /* rest the piece on the page: find its lowest point, ball path included */
+  piece.updateMatrixWorld(true);
+  const low = new T.Box3().setFromObject(band).min.y - (toon ? .005 : .32);
+  Rr.shadowMap.type = toon ? T.BasicShadowMap : T.VSMShadowMap;
+  /* (the ball may pass under the ribbon; the page itself is invisible, only its shadow shows) */
+  const floor = new T.Mesh(new T.PlaneGeometry(24, 24), new T.ShadowMaterial({ opacity: toon ? .16 : .2, color: '#2a1d10' }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = low; floor.receiveShadow = true; holder.add(floor);
+  const key = new T.DirectionalLight('#fff3e4', toon ? 2.6 : 2.2); key.position.set(toon ? -3 : -.6, toon ? 7 : 10, toon ? 3.5 : 1.2); key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048); key.shadow.radius = toon ? 1 : 22; key.shadow.blurSamples = 24; if (!toon) key.shadow.mapSize.set(512, 512); key.shadow.bias = -.0005; Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: .5, far: 20 }); S.add(key);
+  if (!toon) {
+    /* a soft light straight from above gives the dark contact line where the ribbon touches the page */
+    const top = new T.DirectionalLight('#ffffff', .7); top.position.set(0, 9, .4); top.castShadow = false;
+    top.shadow.mapSize.set(2048, 2048); top.shadow.radius = 3; top.shadow.bias = -.0004; Object.assign(top.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: .5, far: 20 }); S.add(top);
+    const rim = new T.DirectionalLight('#ffd6b0', 1.1); rim.position.set(3.5, 2, -4); S.add(rim);
+    const fill = new T.DirectionalLight('#fff0dc', .8); fill.position.set(-4, 2.5, 5); S.add(fill);
+  }
+  S.add(new T.AmbientLight('#ffffff', toon ? .55 : .18));
+  if (toon) S.environment = null;
 
   const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = x => 1 - Math.pow(1 - cl(x), 3);
   let W = 1, H = 1, tx = 0, ty = 0, cx = 0, cy = 0, raf = 0, sp = 0; const t0 = performance.now();
@@ -75,12 +104,14 @@ function start() {
     const u = (t / 14) * Math.PI * 2 + .6, f = frameAt(u);
     tmp.copy(f.c).addScaledVector(f.face, TH + ballR * .96); ball.position.copy(tmp);
     ball.rotation.z = -u * R / ballR;
+    if (ball.userData.hl) { ball.userData.hl.position.copy(ball.position).add(new T.Vector3(-.05, .06, .13)); ball.userData.hl.lookAt(cam.position); }
     /* the piece: slow turn, scroll turns it further and lowers it, the mouse leans it */
     holder.rotation.y = t * .12 + sp * 1.2 + cx * .3 + (1 - intro) * 1.6;
-    holder.rotation.x = cy * .12; holder.position.y = Math.sin(t * .7) * .04 - sp * .6 + (1 - intro) * -.4;
+    holder.position.y = -sp * .5 + (1 - intro) * -.3;
+    piece.position.y = toon ? 0 : Math.sin(t * .8) * .05;
     holder.scale.setScalar(.85 + .15 * intro);
     const wide = W / H, dist = wide < .9 ? 9.8 : wide < 1.15 ? 8 : 7.2;
-    cam.position.set(0, 1.7 + cy * .2, dist); cam.lookAt(0, 0, 0);
+    cam.position.set(0, 1.7 + cy * .2, dist); cam.lookAt(0, -.6, 0);
     Rr.render(S, cam);
   }
   function loop(now) { frame(now); raf = requestAnimationFrame(loop); }
