@@ -1,7 +1,7 @@
 /* OHI website v5: calm, one offer (site + monthly care), one claim, one moving thing (the 3D site in the hero).
    Themes via <html data-p>: navy (default) · olive · grey · green. Colours only through these tokens. */
-:root,[data-p=navy]{--bg:#0F1626;--sf:#16203A;--sf2:#1C2844;--ink:#E8ECF4;--mute:#A3AEC4;--line:rgba(232,236,244,.12);--deep:#0A0F1C;--deepink:#E8ECF4;--btn:#E8ECF4;--btnink:#0F1626;--acc:#B48CF0;--dotc:#B48CF0;--chip:rgba(232,236,244,.06)}
-[data-p=olive]{--bg:#DDD8C6;--sf:#E8E4D6;--sf2:#F1EEE4;--ink:#2B2A1F;--mute:#5E5B49;--line:rgba(43,42,31,.15);--deep:#2B2A1F;--deepink:#EDE9DC;--btn:#2B2A1F;--btnink:#EDE9DC;--acc:#7A5A2E;--dotc:#8A4FD0;--chip:rgba(43,42,31,.05)}
+[data-p=navy]{--bg:#0F1626;--sf:#16203A;--sf2:#1C2844;--ink:#E8ECF4;--mute:#A3AEC4;--line:rgba(232,236,244,.12);--deep:#0A0F1C;--deepink:#E8ECF4;--btn:#E8ECF4;--btnink:#0F1626;--acc:#B48CF0;--dotc:#B48CF0;--chip:rgba(232,236,244,.06)}
+:root,[data-p=olive]{--bg:#DCD7C4;--sf:#E7E3D4;--sf2:#EFECE2;--ink:#2A251B;--mute:#5F5848;--line:rgba(42,37,27,.15);--deep:#2F261C;--deepink:#EEE8DA;--btn:#C4521F;--btnink:#FFFFFF;--acc:#C4521F;--dotc:#E0662C;--chip:rgba(42,37,27,.05);--hot:#C4521F}
 [data-p=grey]{--bg:#F2F2F0;--sf:#FFFFFF;--sf2:#F8F8F6;--ink:#17171B;--mute:#5F5F68;--line:rgba(23,23,27,.12);--deep:#17171B;--deepink:#F2F2F0;--btn:#17171B;--btnink:#FFFFFF;--acc:#7E4CC9;--dotc:#7E4CC9;--chip:rgba(23,23,27,.04)}
 [data-p=green]{--bg:#D9E3DC;--sf:#E6EDE8;--sf2:#F0F4F1;--ink:#17241D;--mute:#4A5D52;--line:rgba(23,36,29,.14);--deep:#17241D;--deepink:#E3EBE5;--btn:#17241D;--btnink:#EAF0EC;--acc:#2F6B4F;--dotc:#8A4FD0;--chip:rgba(23,36,29,.05)}
 :root{--f:"Schibsted Grotesk",Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--w:1180px;--g:max(5vw,16px);--ease:cubic-bezier(.16,1,.3,1)}
@@ -115,3 +115,10 @@ body.mopen{overflow:hidden}
 .fm-go{background:var(--deepink)!important;color:var(--deep)!important;box-shadow:none!important;font-family:var(--f);width:100%;justify-content:center}
 .fm-alt{color:color-mix(in srgb,var(--deepink) 70%,transparent)}.fm-alt a{color:var(--deepink)!important}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* focus colour: one warm orange that stands out on olive and brown */
+.claim{background:color-mix(in srgb,var(--acc) 12%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 35%,transparent);color:var(--acc)}
+.b-p:hover{opacity:1;filter:brightness(1.08)}
+.end .vk-plbox .fm-go,.fm-go{background:var(--btn)!important;color:var(--btnink)!important}
+.st4 li{border-top-color:var(--line)}.st4 li::before{font-size:15px}
+.work .ofc-k,.end .dot{color:var(--dotc)}

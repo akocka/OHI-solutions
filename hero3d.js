@@ -94,7 +94,7 @@ function start() {
       q.o.rotation.x = Math.sin(t * .45 + q.ph) * .025; q.o.rotation.y = Math.cos(t * .4 + q.ph) * .03; });
     /* the group: a three-quarter view that turns a little with scroll and the mouse */
     G.rotation.y = -.42 + sp * .3 + cx * .12; G.rotation.x = .1 + sp * .08 + cy * .06;
-    const dist = W / H < .9 ? 10.2 : 8.4; cam.position.set(0, .1, dist); cam.lookAt(0, -.05, 0);
+    const dist = W / H < 1.2 ? 11 : 8.4; cam.position.set(0, .1, dist); cam.lookAt(0, -.05, 0);
     R.render(S, cam);
   }
   function loop(now) { frame(now); raf = requestAnimationFrame(loop); }
