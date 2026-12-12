@@ -228,3 +228,16 @@ body.mopen{overflow:hidden}
   .bar{margin-top:6px}
   .view{height:calc(100svh - 230px);min-height:380px}
 }
+
+/* hero v3: the 3D laptop and phone; they turn and sink while the hero scrolls */
+.hero{position:relative;height:190vh;padding:0}
+.hero-st{position:sticky;top:64px;height:calc(100svh - 64px);display:flex;flex-direction:column;padding:clamp(28px,4vw,56px) var(--g) 0;overflow:hidden}
+.hero-in{position:relative;z-index:2;width:100%}
+.h3d{position:relative;flex:1;min-height:300px;margin:0 calc(-1 * var(--g))}
+.h3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.h3d-alt{display:none}
+.h3d.no3d canvas{display:none}.h3d.no3d .h3d-alt{display:block;width:min(900px,90%);margin:24px auto 0;border-radius:14px;box-shadow:0 30px 60px -20px rgba(40,12,0,.4)}
+.dm{padding:clamp(56px,7vw,104px) var(--g)}
+.dm-in{max-width:var(--w);margin:0 auto}
+.dm .demo{margin-top:0}
+@media(max-width:720px){.hero{height:170vh}.hero h1{font-size:44px}.hero-row{margin-top:14px;gap:14px}.lead{font-size:15.5px}.hero-cta .b-g{display:none}.h3d{min-height:340px}}

@@ -35,13 +35,22 @@
 <nav class="mnav" id="mnav" aria-label="Meniu" hidden><a href="#ecrane">Pe orice ecran</a><a href="#cum">Cum funcționează</a><a href="#functii">Ce primești</a><a href="#agentii">Pentru agenții</a><a href="#intrebari">Întrebări</a><a href="/app/">Intră în cont</a><a class="b b-p" href="#lista">Intră pe lista de așteptare</a></nav>
 
 <main id="main">
-<section class="hero" aria-labelledby="h1">
-  <div class="hero-in">
-    <h1 id="h1" class="rv"><span>Spune ce faci.</span> <span>Primești site-ul<i class="dot">.</i></span></h1>
-    <div class="hero-row">
-      <p class="lead">OHI îți face site-ul din câteva cuvinte despre afacerea ta. Apoi schimbi orice cu un click, iar găzduirea, domeniul și cererile clienților stau într-un singur cont.</p>
-      <div class="hero-cta"><a class="b b-p b-l" href="#lista">Intră pe lista de așteptare</a><a class="b b-g b-l" href="#demo">Încearcă demo-ul</a></div>
+<section class="hero" id="hero" aria-labelledby="h1">
+  <div class="hero-st">
+    <div class="hero-in">
+      <h1 id="h1" class="rv"><span>Spune ce faci.</span> <span>Primești site-ul<i class="dot">.</i></span></h1>
+      <div class="hero-row">
+        <p class="lead">OHI îți face site-ul din câteva cuvinte despre afacerea ta. Apoi schimbi orice cu un click, iar găzduirea, domeniul și cererile clienților stau într-un singur cont.</p>
+        <div class="hero-cta"><a class="b b-p b-l" href="#lista">Intră pe lista de așteptare</a><a class="b b-g b-l" href="#demo">Încearcă demo-ul</a></div>
+      </div>
     </div>
+    <div class="h3d" id="h3d"><canvas id="h3c" aria-label="Laptop și telefon cu un site făcut de OHI" role="img"></canvas><img class="h3d-alt" src="/img/hero-lap.webp" alt="Site făcut de OHI, pe laptop"></div>
+  </div>
+</section>
+
+<section class="dm" aria-labelledby="dmH">
+  <div class="dm-in">
+    <div class="sec-h"><h2 id="dmH">Încearcă acum: alege o afacere.</h2><p>Site-ul de mai jos e făcut pe loc de OHI. Schimbă afacerea, culorile și mișcarea.</p></div>
     <div class="demo" id="demo">
       <div class="ask" aria-live="polite"><span class="ask-l">Descrie afacerea</span><span class="ask-t" id="ask"></span><span class="caret" aria-hidden="true"></span></div>
       <div class="demo-c">
@@ -151,5 +160,6 @@
 <script src="/app/model.js" defer></script>
 <script src="/site.js" defer></script>
 <script src="/forms.js" defer></script>
+<script type="module" src="/hero3d.js"></script>
 </body>
 </html>
