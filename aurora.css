@@ -1,0 +1,81 @@
+/* "Aurora" sign-up for the OHI waiting list: black, white, Inter; video on the left, one question at a time on the right.
+   Corners stay small (no pills), as in the rest of OHI. */
+:root{--f:"Inter",ui-sans-serif,system-ui,sans-serif;--gray:#1A1A1A;--dotc:#E0662C;--r:6px;--ease:cubic-bezier(.16,1,.3,1)}
+*,*::before,*::after{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:#000;color:#fff}
+body{font:15px/1.55 var(--f);-webkit-font-smoothing:antialiased}
+::selection{background:rgba(255,255,255,.3)}
+a{color:inherit}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.dot{font-style:normal;color:var(--dotc)}
+.au-m{display:flex;min-height:100vh;min-height:100svh;width:100%;padding:8px}
+@media(min-width:1024px){.au-m{height:100vh;height:100svh;overflow:hidden;padding:16px}}
+/* left: video, no overlay */
+.au-l{display:none;position:relative;width:52%;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 48px 128px;border-radius:var(--r);overflow:hidden;box-shadow:0 25px 50px -12px rgba(0,0,0,.6);height:100%;background:#0b0b0b url(/img/sculpt.webp) center 38%/min(70%,560px) no-repeat}
+@media(min-width:1024px){.au-l{display:flex}}
+.au-v{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.au-l.novid .au-v{display:none}
+.au-hc{position:relative;z-index:10;width:100%;max-width:20rem}
+.au-hc>*+*{margin-top:32px}
+.au-brand svg{height:24px;width:auto;display:block;color:#fff}
+.au-hb{text-align:center}
+.au-hb h2{margin:0;font-size:36px;font-weight:500;letter-spacing:-.025em;line-height:1.1;white-space:nowrap}
+.au-hb p{margin:10px 0 0;padding:0 16px;color:rgba(255,255,255,.6);font-size:14px;line-height:1.6}
+.au-steps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.au-step{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:var(--r);background:var(--gray);color:#fff;font-size:14px;font-weight:500;transition:background-color .4s,color .4s}
+.au-step b{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:3px;background:rgba(255,255,255,.1);color:rgba(255,255,255,.4);font-size:12.5px;transition:background-color .4s,color .4s}
+.au-step.on{background:#fff;color:#000;box-shadow:inset 0 0 0 1px #fff}
+.au-step.on b{background:#000;color:#fff}
+.au-step.done b{background:var(--dotc);color:#000}
+/* staggered reveal */
+.rv{opacity:0;transform:translateY(10px);animation:rv .5s ease-out forwards}
+.au-hc .rv:nth-child(1){animation-delay:.2s}.au-hc .rv:nth-child(2){animation-delay:.35s}
+.au-steps .rv:nth-child(1){animation-delay:.5s}.au-steps .rv:nth-child(2){animation-delay:.65s}.au-steps .rv:nth-child(3){animation-delay:.8s}
+@keyframes rv{to{opacity:1;transform:none}}
+/* right: the form */
+.au-r{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 16px;overflow-y:auto}
+@media(min-width:640px){.au-r{padding:48px 48px}}
+@media(min-width:1024px){.au-r{padding:24px 64px;overflow:hidden}}
+@media(min-width:1280px){.au-r{padding:24px 96px}}
+.au-in{width:100%;max-width:36rem;animation:fi .8s ease-out both}
+@keyframes fi{from{opacity:0}}
+.au-mlogo{display:inline-flex;margin-bottom:28px}.au-mlogo svg{height:24px;width:auto;color:#fff}
+@media(min-width:1024px){.au-mlogo{display:none}}
+.au-k{margin:0 0 10px;font-size:12px;font-weight:500;letter-spacing:.02em;color:rgba(255,255,255,.4)}
+.au-h h1{margin:0;font-size:30px;font-weight:500;letter-spacing:-.025em;line-height:1.15}
+.au-h>p:last-child{margin:8px 0 0;color:rgba(255,255,255,.4);font-size:14px}
+.au-in [data-ohi-steps]{margin-top:32px}
+.au-ft{margin:28px 0 0;font-size:14px;color:rgba(255,255,255,.4)}.au-ft a{color:#fff;text-decoration:none;font-weight:500}.au-ft a:hover{text-decoration:underline}
+/* step form in Aurora style */
+.fm-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.st-f{display:flex;flex-direction:column;min-height:300px}
+.st-top{display:flex;align-items:center;gap:14px;margin-bottom:22px;font-size:12px;font-weight:500;color:rgba(255,255,255,.4)}
+.st-n{flex:none;min-width:44px}
+.st-bar{flex:1;height:2px;background:rgba(255,255,255,.1);overflow:hidden}
+.st-bar i{display:block;height:100%;width:0;background:#fff;transition:width .5s var(--ease)}
+.st-vp{flex:1;min-height:170px}
+.st-s,.st-done{border:0;margin:0;padding:0;min-width:0}
+.st-s.in,.st-done.in{animation:stIn .45s var(--ease) both}
+@keyframes stIn{from{opacity:0;transform:translateX(calc(var(--d,1) * 24px))}}
+.st-q{display:block;padding:0;margin:0 0 14px;font-size:14px;font-weight:500;color:#fff}
+.st-ch{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.st-c{display:flex;align-items:center;justify-content:center;min-height:56px;padding:0 16px;border:1px solid rgba(255,255,255,.1);border-radius:var(--r);background:#000;color:#fff;font:500 14px var(--f);cursor:pointer;text-align:center;transition:background-color .2s,border-color .2s}
+.st-c:hover{background:rgba(255,255,255,.05)}
+.st-c[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
+.st-in{width:100%;height:48px;padding:0 16px;border:0;border-radius:var(--r);background:var(--gray);color:#fff;font:400 15px var(--f);outline:none;transition:box-shadow .2s}
+.st-in::placeholder{color:rgba(255,255,255,.2)}
+.st-in:focus{box-shadow:0 0 0 2px rgba(255,255,255,.2)}
+.st-msg{min-height:20px;margin:10px 0 0;font-size:13px;color:#FF9A6B}
+.st-nav{display:flex;gap:12px;margin-top:auto}
+.st-nav[hidden]{display:none}
+.st-back{flex:none;width:56px;height:56px;border:1px solid rgba(255,255,255,.1);border-radius:var(--r);background:#000;color:#fff;cursor:pointer;display:grid;place-items:center}
+.st-back:hover{background:rgba(255,255,255,.05)}
+.st-back svg,.st-go svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.st-go{flex:1;height:56px;border:0;border-radius:var(--r);background:#fff;color:#000;font:600 15px var(--f);display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;transition:background-color .2s,transform .15s}
+.st-go:hover{background:rgba(255,255,255,.9)}.st-go:active{transform:scale(.98)}
+.st-go[hidden]{display:none}
+.st-done .st-q{font-size:24px;font-weight:500;letter-spacing:-.02em}
+.st-done .st-q::before{content:"";display:block;width:40px;height:40px;margin-bottom:16px;border-radius:var(--r);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/22px no-repeat}
+.st-done .st-sub{color:rgba(255,255,255,.6)}
+@media(prefers-reduced-motion:reduce){.rv,.au-in,.st-s.in,.st-done.in{animation:none;opacity:1;transform:none}}
+.st-go,.st-go:hover{box-shadow:none!important}

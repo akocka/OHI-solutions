@@ -109,6 +109,7 @@
       $('.st-bar i').style.width = ((n + 1) / Q.length * 100) + '%';
       var q = Q[n]; go.hidden = !q.go; if (q.go) go.firstChild.textContent = q.go;
       back.style.visibility = n ? 'visible' : 'hidden';
+      f.dispatchEvent(new CustomEvent('ohistep', { detail: n, bubbles: true }));
       var inp = nx.querySelector('input'); if (inp) setTimeout(function () { inp.focus({ preventScroll: true }); }, 220);
     }
     f.addEventListener('click', function (e) {
@@ -125,7 +126,7 @@
         f.querySelector('.st-s:not([hidden])').hidden = true; var d = $('.st-done'); d.hidden = false; d.classList.add('in');
         d.querySelector('.st-q').textContent = 'Mulțumim, ' + g('name').split(' ')[0] + '!';
         d.querySelector('.st-sub').textContent = v.ok + (LIVE ? '' : ' (previzualizare: nu s-a trimis nimic)');
-        $('.st-nav').hidden = true; $('.st-n').textContent = 'Gata'; $('.st-bar i').style.width = '100%'; };
+        $('.st-nav').hidden = true; $('.st-n').textContent = 'Gata'; f.dispatchEvent(new CustomEvent('ohistep', { detail: Q.length, bubbles: true })); $('.st-bar i').style.width = '100%'; };
       if (g('company') || Date.now() - t0 < 2500) { done(); return; }
       var id = 'OHI-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
       var data = new URLSearchParams({ created_at: new Date().toISOString(), source: v.src, request_id: id, name: g('name'), business: '', phone: g('tel'), email: '',
