@@ -1,83 +1,106 @@
-/* OHI hero: a real laptop and phone in 3D, showing a site made by OHI.
-   As you scroll the hero, the camera turns around the devices and they sink with the page; on load they settle in.
-   Transparent background, so the page's orange shows through. Off for reduced motion (stays still, still visible). */
+/* OHI hero: a client website shown as its own parts in 3D (menu, opening, services, form, phone view).
+   The parts sit apart in layers and float gently; scrolling turns the whole group a little.
+   The sample site ("Lemn Bun", a fictional furniture workshop) is drawn on canvas, so it is sharp and light.
+   Transparent background. Reduced motion: drawn once, still. No WebGL: the space stays empty. */
 import * as T from './vendor/three/three.module.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
 
-const box = document.getElementById('h3d'), cv = document.getElementById('h3c'), sec = document.getElementById('hero');
-if (box && cv) { try { start(); } catch (e) { box.classList.add('no3d'); } }
+const box = document.getElementById('h3d'), cv = document.getElementById('h3c');
+if (box && cv) (document.fonts ? document.fonts.load('700 64px "Schibsted Grotesk"').catch(() => {}) : Promise.resolve()).then(() => { try { start(); } catch (e) { box.classList.add('no3d'); } });
+
+/* the sample site's own colours (independent of the OHI theme) */
+const C = { bg: '#FBF8F4', ink: '#211A14', mute: '#7A6E64', wood: '#A8683A', wood2: '#D9A777', line: '#E9E1D7', card: '#F3EDE5' };
+const F = '"Schibsted Grotesk", Inter, system-ui, sans-serif';
+
+function tex(w, h, draw) {
+  const s = 2, c = document.createElement('canvas'); c.width = w * s; c.height = h * s;
+  const g = c.getContext('2d'); g.scale(s, s); draw(g, w, h);
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+const rr = (g, x, y, w, h, r, fill) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = fill; g.fill(); };
+const tx = (g, s, x, y, size, color, weight = 700, align = 'left') => { g.font = `${weight} ${size}px ${F}`; g.fillStyle = color; g.textAlign = align; g.textBaseline = 'alphabetic'; g.fillText(s, x, y); };
+const wood = (g, x, y, w, h, r) => { const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, '#C98F5E'); gr.addColorStop(.55, '#9C5F35'); gr.addColorStop(1, '#6E4024'); rr(g, x, y, w, h, r, gr);
+  g.save(); g.beginPath(); g.roundRect(x, y, w, h, r); g.clip(); g.globalAlpha = .12; g.strokeStyle = '#fff'; g.lineWidth = 1.5;
+  for (let i = 0; i < 14; i++) { g.beginPath(); const yy = y + h * (i / 14); g.moveTo(x, yy); g.bezierCurveTo(x + w * .3, yy + 10, x + w * .6, yy - 8, x + w, yy + 6); g.stroke(); } g.restore(); };
+
+const PARTS = {
+  nav: [900, 96, (g, w, h) => { rr(g, 0, 0, w, h, 22, C.bg); tx(g, 'Lemn Bun', 34, 60, 30, C.ink);
+    ['Lucrări', 'Servicii', 'Despre', 'Contact'].forEach((s, i) => tx(g, s, 330 + i * 110, 58, 20, C.mute, 500));
+    rr(g, w - 176, 24, 146, 48, 24, C.ink); tx(g, 'Cere ofertă', w - 103, 55, 18, C.bg, 600, 'center'); }],
+  hero: [900, 520, (g, w, h) => { rr(g, 0, 0, w, h, 26, C.bg);
+    tx(g, 'Atelier de mobilier · Reghin', 44, 78, 18, C.wood, 600);
+    tx(g, 'Mobilier făcut', 44, 150, 56, C.ink); tx(g, 'pe măsura casei', 44, 212, 56, C.ink); tx(g, 'tale.', 44, 274, 56, C.ink);
+    tx(g, 'Bucătării, dulapuri și mese, din lemn masiv.', 44, 322, 19, C.mute, 400);
+    rr(g, 44, 360, 180, 56, 28, C.ink); tx(g, 'Vezi lucrările', 134, 395, 18, C.bg, 600, 'center');
+    rr(g, 236, 360, 150, 56, 28, C.card); tx(g, 'Sună-ne', 311, 395, 18, C.ink, 600, 'center');
+    wood(g, 520, 44, 336, 432, 20); rr(g, 548, 404, 180, 46, 23, 'rgba(255,255,255,.9)'); tx(g, 'Bucătărie, stejar', 638, 434, 16, C.ink, 600, 'center'); }],
+  cards: [900, 330, (g, w, h) => { rr(g, 0, 0, w, h, 24, C.bg); tx(g, 'Ce facem', 36, 58, 28, C.ink);
+    ['Bucătării', 'Dulapuri', 'Mese'].forEach((s, i) => { const x = 36 + i * 282; rr(g, x, 86, 262, 214, 18, C.card); wood(g, x + 12, 98, 238, 132, 12); tx(g, s, x + 20, 266, 22, C.ink); tx(g, 'La comandă', x + 20, 290, 15, C.mute, 400); }); }],
+  form: [420, 380, (g, w, h) => { rr(g, 0, 0, w, h, 24, C.ink); tx(g, 'Cere ofertă', 32, 62, 28, C.bg);
+    tx(g, 'Răspundem în aceeași zi.', 32, 92, 16, '#BFB3A8', 400);
+    ['Nume', 'Telefon', 'Ce vrei să facem?'].forEach((s, i) => { rr(g, 32, 118 + i * 64, w - 64, 50, 12, '#33291F'); tx(g, s, 50, 149 + i * 64, 16, '#A89A8D', 400); });
+    rr(g, 32, 314, w - 64, 46, 23, C.wood2); tx(g, 'Trimite', w / 2, 343, 17, C.ink, 700, 'center'); }],
+  phone: [300, 620, (g, w, h) => { rr(g, 0, 0, w, h, 44, '#141110'); rr(g, 10, 10, w - 20, h - 20, 36, C.bg);
+    rr(g, w / 2 - 44, 22, 88, 24, 12, '#141110'); tx(g, 'Lemn Bun', 30, 92, 20, C.ink);
+    g.fillStyle = C.ink; [0, 8].forEach(d => g.fillRect(w - 56, 80 + d, 24, 2.5));
+    tx(g, 'Mobilier făcut', 30, 150, 28, C.ink); tx(g, 'pe măsura', 30, 184, 28, C.ink); tx(g, 'casei tale.', 30, 218, 28, C.ink);
+    wood(g, 30, 244, w - 60, 200, 16); rr(g, 30, 466, w - 60, 52, 26, C.ink); tx(g, 'Cere ofertă', w / 2, 499, 17, C.bg, 600, 'center');
+    rr(g, 30, 534, (w - 72) / 2, 54, 12, C.card); rr(g, 42 + (w - 72) / 2, 534, (w - 72) / 2, 54, 12, C.card); }]
+};
 
 function start() {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
-  R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.outputColorSpace = T.SRGBColorSpace; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
-  R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.setClearColor(0x000000, 0);
+  R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.outputColorSpace = T.SRGBColorSpace; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1; R.setClearColor(0, 0);
   const S = new T.Scene();
-  const pm = new T.PMREMGenerator(R); S.environment = pm.fromScene(new RoomEnvironment(), .04).texture; S.environmentIntensity = .7;
-  const cam = new T.PerspectiveCamera(30, 1, .05, 60);
-  const ld = new T.TextureLoader();
-  const tex = src => { const t = ld.load(src, () => draw()); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
+  const pm = new T.PMREMGenerator(R); S.environment = pm.fromScene(new RoomEnvironment(), .04).texture; S.environmentIntensity = .9;
+  const cam = new T.PerspectiveCamera(30, 1, .1, 100);
+  const U = 1 / 250; // canvas px -> world units
 
-  const rr = (w, h, r) => { const s = new T.Shape(), x = -w / 2, y = -h / 2; s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s; };
-  const slab = (w, d, th, r, m) => { const g = new T.ExtrudeGeometry(rr(w, d, r), { depth: th, bevelEnabled: true, bevelThickness: th * .25, bevelSize: Math.min(r * .4, th * .3), bevelSegments: 4, curveSegments: 16 }); g.rotateX(-Math.PI / 2); const o = new T.Mesh(g, m); o.castShadow = true; return o; };
-  const plane = (w, h, r, m) => { const g = new T.ShapeGeometry(rr(w, h, r)); const uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) / w + .5, p.getY(i) / h + .5); return new T.Mesh(g, m); };
-  const keys = (() => { const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d'); g.fillStyle = '#1c1d20'; g.fillRect(0, 0, 1024, 512); const kw = 1024 / 15.4;
-    [14, 14, 13, 12, 9].forEach((n, ri) => { const y = 12 + ri * 488 / 5.6; let x = 12 + (15 - n) * kw / 2 * (ri === 4 ? 0 : .3); for (let k = 0; k < n; k++) { const w = ri === 4 && k === 4 ? kw * 5 : kw - 8; g.fillStyle = '#0e0e10'; g.beginPath(); g.roundRect(x, y, w, 488 / 5.6 - 10, 6); g.fill(); x += w + 8; } });
-    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; })();
-
-  const alu = new T.MeshPhysicalMaterial({ color: '#c6c8cc', metalness: 1, roughness: .42 });
-  const dark = new T.MeshPhysicalMaterial({ color: '#2a2b2f', metalness: .85, roughness: .4 });
-  const blk = new T.MeshPhysicalMaterial({ color: '#050505', roughness: .15, clearcoat: .6 });
+  const shape = (w, h, r) => { const s = new T.Shape(), x = -w / 2, y = -h / 2; s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s; };
+  const edge = new T.MeshStandardMaterial({ color: '#d8d2ca', roughness: .5, metalness: .1 });
+  function panel(key, radius) {
+    const [pw, ph, draw] = PARTS[key], w = pw * U, h = ph * U, d = .05;
+    const g = new T.ExtrudeGeometry(shape(w, h, radius * U), { depth: d, bevelEnabled: true, bevelThickness: .012, bevelSize: .012, bevelSegments: 3, curveSegments: 12 });
+    g.translate(0, 0, -d);
+    const uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) / w + .5, p.getY(i) / h + .5);
+    const face = new T.MeshStandardMaterial({ map: tex(pw, ph, draw), roughness: .55, metalness: 0 });
+    const m = new T.Mesh(g, [face, edge]);
+    const holder = new T.Group(); holder.add(m); return holder;
+  }
   const G = new T.Group(); S.add(G);
-  /* laptop */
-  const LW = 3.4, LD = 2.36, lap = new T.Group(); G.add(lap);
-  lap.add(slab(LW, LD, .07, .12, alu));
-  const kb = new T.Mesh(new T.PlaneGeometry(LW * .86, LD * .42), new T.MeshStandardMaterial({ map: keys, roughness: .7 })); kb.rotation.x = -Math.PI / 2; kb.position.set(0, .106, -LD * .16); lap.add(kb);
-  const tp = new T.Mesh(new T.PlaneGeometry(LW * .36, LD * .3), new T.MeshPhysicalMaterial({ color: '#b8babe', metalness: 1, roughness: .25 })); tp.rotation.x = -Math.PI / 2; tp.position.set(0, .105, LD * .26); lap.add(tp);
-  const hinge = new T.Mesh(new T.CylinderGeometry(.045, .045, LW * .78, 24), dark); hinge.rotation.z = Math.PI / 2; hinge.position.set(0, .1, -LD / 2 + .03); lap.add(hinge);
-  const lid = new T.Group(); lid.position.set(0, .09, -LD / 2 + .02); lap.add(lid);
-  const lb = slab(LW, LD, .045, .12, alu); lb.rotation.x = Math.PI / 2; lb.position.set(0, LD / 2, -.05); lid.add(lb);
-  const bz = plane(LW - .03, LD - .03, .1, blk); bz.position.set(0, LD / 2, .058); lid.add(bz);
-  const SW = LW - .14, SH = SW / 1.6;
-  const scr = plane(SW, SH, .05, new T.MeshBasicMaterial({ map: tex('/img/hero-lap.webp'), toneMapped: false })); scr.position.set(0, LD / 2 + .01, .06); lid.add(scr);
-  lid.rotation.x = -.3;
-  /* phone, leaning beside it */
-  const ph = new T.Group(); G.add(ph);
-  const PW = .78, PH = 1.62;
-  const pb = slab(PW, PH, .07, .13, dark); pb.rotation.x = Math.PI / 2; ph.add(pb);
-  const pg = plane(PW - .02, PH - .02, .12, blk); pg.position.z = .096; ph.add(pg);
-  const ps = plane(PW - .08, PH - .08, .1, new T.MeshBasicMaterial({ map: tex('/img/hero-ph.webp'), toneMapped: false })); ps.position.z = .098; ph.add(ps);
-  const isl = plane(.2, .06, .03, new T.MeshBasicMaterial({ color: '#000' })); isl.position.set(0, PH / 2 - .1, .1); ph.add(isl);
-  ph.position.set(2.45, .84, .5); ph.rotation.set(-.18, -.45, 0);
-  const st = slab(.5, .34, .05, .06, dark); st.position.set(2.45, 0, .6); G.add(st);
-  /* soft shadow on the page itself */
-  const fl = new T.Mesh(new T.PlaneGeometry(30, 30), new T.ShadowMaterial({ opacity: .28 })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; G.add(fl);
-  G.position.x = -.6;
-  /* lights */
-  const key = new T.DirectionalLight('#fff4e8', 2.4); key.position.set(-4, 9, 6); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 8; key.shadow.bias = -.0003;
-  Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 30 }); S.add(key);
-  const rim = new T.DirectionalLight('#ffe2cc', .7); rim.position.set(5, 3, -6); S.add(rim);
+  /* layout: a page taken apart, each part on its own depth; the phone in front */
+  const P = [
+    { o: panel('nav', 22), x: -.15, y: 1.55, z: -.2, ph: 0 },
+    { o: panel('hero', 26), x: -.35, y: .2, z: 0, ph: 1.3 },
+    { o: panel('cards', 24), x: .05, y: -1.45, z: .45, ph: 2.4 },
+    { o: panel('form', 24), x: 1.55, y: -.55, z: .95, ph: 3.6 },
+    { o: panel('phone', 44), x: -1.75, y: -.75, z: 1.15, ph: 4.7 }
+  ];
+  P.forEach(q => { q.o.position.set(q.x, q.y, q.z); G.add(q.o); });
+  /* soft daylight */
+  const key = new T.DirectionalLight('#ffffff', 1.6); key.position.set(-3, 4, 6); S.add(key);
+  S.add(new T.AmbientLight('#ffffff', .35));
 
-  const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), io = x => x < .5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2, oE = x => x >= 1 ? 1 : 1 - 2 ** (-10 * x);
-  const target = new T.Vector3(.3, .7, -.3);
-  let W = 1, H = 1, t0 = performance.now(), mx = 0, my = 0, raf = 0;
-  function size() { W = box.clientWidth; H = box.clientHeight; R.setSize(W, H, false); cam.aspect = W / H; cam.fov = W / H < .9 ? 46 : 30; cam.updateProjectionMatrix(); }
-  function draw() {
-    const r = sec.getBoundingClientRect(), p = still ? 0 : cl(-r.top / Math.max(1, r.height - innerHeight));
-    const intro = still ? 1 : oE(cl((performance.now() - t0) / 1600));
-    /* orbit: from a low three-quarter view, around to the front, then a little past; the devices sink as the page scrolls */
-    const ang = (-38 + 70 * io(p)) * Math.PI / 180 + mx * .12, el = .26 - .1 * io(p) + my * .05;
-    const dist = (W / H < 1 ? 10.8 : 7.6) * (1.12 - .12 * intro) * (1 + .08 * p);
-    cam.position.set(target.x + Math.sin(ang) * dist * Math.cos(el), target.y + Math.sin(el) * dist + 1.2, target.z + Math.cos(ang) * dist * Math.cos(el));
-    cam.lookAt(target.x, target.y + p * .9, target.z);
-    G.rotation.y = (1 - intro) * -.5;
+  const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = x => 1 - Math.pow(1 - cl(x), 3);
+  let W = 1, H = 1, tx0 = 0, ty0 = 0, cx = 0, cy = 0, raf = 0, sp = 0; const t0 = performance.now();
+  function size() { W = box.clientWidth; H = box.clientHeight; if (!W || !H) return; R.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); }
+  function frame(now) {
+    const t = still ? 10 : (now - t0) / 1000, intro = still ? 1 : ease(t / 1.8);
+    const p = cl(scrollY / Math.max(1, innerHeight)); sp += (p - sp) * .08;
+    cx += (tx0 - cx) * .04; cy += (ty0 - cy) * .04;
+    /* each part floats on its own, slowly */
+    P.forEach(q => { q.o.position.y = q.y + Math.sin(t * .6 + q.ph) * .045 + (1 - intro) * (q.z + .5) * -.25; q.o.position.z = q.z * (.4 + .6 * intro);
+      q.o.rotation.x = Math.sin(t * .45 + q.ph) * .025; q.o.rotation.y = Math.cos(t * .4 + q.ph) * .03; });
+    /* the group: a three-quarter view that turns a little with scroll and the mouse */
+    G.rotation.y = -.42 + sp * .3 + cx * .12; G.rotation.x = .1 + sp * .08 + cy * .06;
+    const dist = W / H < .9 ? 10.2 : 8.4; cam.position.set(0, .1, dist); cam.lookAt(0, -.05, 0);
     R.render(S, cam);
   }
-  function loop() { draw(); raf = requestAnimationFrame(loop); }
-  size(); draw();
-  const io2 = new IntersectionObserver(es => { if (es[0].isIntersecting) { if (!raf) loop(); } else { cancelAnimationFrame(raf); raf = 0; } });
-  io2.observe(box);
-  addEventListener('resize', () => { size(); draw(); });
-  addEventListener('pointermove', e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; }, { passive: true });
-  box.classList.add('on');
+  function loop(now) { frame(now); raf = requestAnimationFrame(loop); }
+  size(); frame(performance.now());
+  if (!still) new IntersectionObserver(es => { if (es[0].isIntersecting) { if (!raf) raf = requestAnimationFrame(loop); } else { cancelAnimationFrame(raf); raf = 0; } }).observe(box);
+  addEventListener('resize', () => { size(); frame(performance.now()); });
+  addEventListener('pointermove', e => { tx0 = e.clientX / innerWidth - .5; ty0 = e.clientY / innerHeight - .5; }, { passive: true });
+  requestAnimationFrame(() => box.classList.add('on'));
 }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>OHI Solutions: site-uri, magazine online, aplicații web, automatizări și AI</title>
+<title>OHI Solutions: site-ul tău, făcut de la zero și îngrijit lunar</title>
 <meta name="description" content="Design și dezvoltare web de la zero, magazine online, aplicații web, automatizări pentru email și suport clienți, soluții AI. Le facem, le găzduim și avem grijă de ele.">
 <link rel="canonical" href="https://ohis-gamma.vercel.app/">
 <meta name="robots" content="index, follow">
@@ -21,201 +21,118 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="stylesheet" href="/forms.css">
-<link rel="stylesheet" href="/platforma.css">
 <link rel="stylesheet" href="/site.css">
+<script>(function(){try{var t=new URLSearchParams(location.search).get('p')||localStorage.getItem('ohi-p');if(t)document.documentElement.dataset.p=t;}catch(e){}})();</script>
 </head>
 <body>
 <a class="skip" href="#main">Sari la conținut</a>
 <header class="hd" id="hd">
-  <a class="logo" href="/" aria-label="OHI, prima pagină"><svg viewBox="0 18 359 170" aria-hidden="true"><rect x="24" y="46" width="112" height="112" rx="30" fill="none" stroke="currentColor" stroke-width="26"/><path d="M178 40v124M178 102h76M254 40v124M318 40v124" fill="none" stroke="currentColor" stroke-width="26" stroke-linecap="round"/><circle cx="345" cy="158" r="14" fill="#9A46DE"/></svg></a>
-  <nav class="hd-nav" aria-label="Meniu"><a href="#servicii">Servicii</a><a href="#lucrari">Lucrări</a><a href="#cum">Cum lucrăm</a><a href="#singur">Fă-l singur</a><a href="#intrebari">Întrebări</a></nav>
-  <div class="hd-a"><a class="b b-q" href="/app/">Intră în cont</a><a class="b b-p" href="#oferta" data-form="oferta">Cere ofertă</a></div>
+  <a class="logo" href="/" aria-label="OHI, prima pagină"><svg viewBox="0 18 359 170" aria-hidden="true"><rect x="24" y="46" width="112" height="112" rx="30" fill="none" stroke="currentColor" stroke-width="26"/><path d="M178 40v124M178 102h76M254 40v124M318 40v124" fill="none" stroke="currentColor" stroke-width="26" stroke-linecap="round"/><circle cx="345" cy="158" r="14" fill="var(--dotc)"/></svg></a>
+  <nav class="hd-nav" aria-label="Meniu"><a href="#oferta">Oferta</a><a href="#lucrari">Lucrări</a><a href="#cum">Cum lucrăm</a><a href="#intrebari">Întrebări</a></nav>
+  <div class="hd-a"><a class="b b-q" href="/app/">Intră în cont</a><a class="b b-p" href="#start" data-form="oferta" data-pre="Site de la zero">Cere oferta</a></div>
   <button class="hd-m" type="button" aria-expanded="false" aria-controls="mnav" aria-label="Meniu"><span></span><span></span></button>
 </header>
-<nav class="mnav" id="mnav" aria-label="Meniu" hidden><a href="#servicii">Servicii</a><a href="#lucrari">Lucrări</a><a href="#cum">Cum lucrăm</a><a href="#singur">Fă-l singur</a><a href="#intrebari">Întrebări</a><a href="/app/">Intră în cont</a><a class="b b-p" href="#oferta">Cere ofertă</a></nav>
+<nav class="mnav" id="mnav" aria-label="Meniu" hidden><a href="#oferta">Oferta</a><a href="#lucrari">Lucrări</a><a href="#cum">Cum lucrăm</a><a href="#intrebari">Întrebări</a><a href="/app/">Intră în cont</a><a class="b b-p" href="#start">Cere oferta</a></nav>
 
 <main id="main">
-<section class="hero" id="hero" aria-labelledby="h1">
-  <div class="hero-st">
-    <div class="hero-in">
-      <h1 id="h1" class="rv"><span>Site-uri și aplicații</span> <span>care aduc clienți<i class="dot">.</i></span></h1>
-      <div class="hero-row">
-        <p class="lead">Design, dezvoltare de la zero, magazine online, automatizări și AI. Le facem, le găzduim și avem grijă de ele.</p>
-        <div class="hero-cta"><a class="b b-p b-l" href="#oferta" data-form="oferta">Cere o ofertă</a><a class="b b-g b-l" href="#servicii">Vezi serviciile</a></div>
-      </div>
-    </div>
-    <div class="h3d" id="h3d"><canvas id="h3c" aria-label="Laptop și telefon cu un site făcut de OHI" role="img"></canvas><img class="h3d-alt" src="/img/hero-lap.webp" alt="Site făcut de OHI, pe laptop"></div>
+<section class="hero" aria-labelledby="h1">
+  <div class="hero-t">
+    <p class="claim">Preț fix, spus din prima zi</p>
+    <h1 id="h1">Site-ul tău, făcut de la zero și îngrijit în fiecare lună<i class="dot">.</i></h1>
+    <p class="lead">Îl construim pentru afacerea ta, îl găzduim și avem grijă de el. Tu te ocupi de clienți.</p>
+    <div class="hero-cta"><a class="b b-p b-l" href="#start" data-form="oferta" data-pre="Site de la zero">Cere oferta</a><a class="b b-g b-l" href="#oferta">Ce primești</a></div>
   </div>
+  <div class="h3d" id="h3d" aria-hidden="true"><canvas id="h3c"></canvas></div>
 </section>
 
-<section class="sec srv" id="servicii" aria-labelledby="svH">
-  <div class="sec-h"><h2 id="svH">Ce facem<i class="dot">.</i></h2><p>Alege ce îți trebuie. Restul îl legăm noi.</p></div>
-  <div class="svl">
-    <details class="sv" name="srv" open>
-      <summary><span class="sv-n">Site de la zero</span><span class="sv-l">Scris de noi, rapid, al tău.</span><i aria-hidden="true"></i></summary>
-      <div class="sv-b"><div class="sv-v" aria-hidden="true"><div class="vz vz-code"><b><em>const</em> site = <u>build</u>(afacere);</b><b>site.<u>mobil</u> = <s>true</s>;</b><b>site.<u>cod</u> = <s>"al tău"</s>;</b><b class="c">// fără șabloane</b></div></div><div class="sv-t"><ul><li>Site de prezentare</li><li>Pagini de vânzare</li><li>Mai multe limbi</li><li>Pregătit pentru Google</li></ul><a class="b b-p" href="#oferta" data-form="oferta" data-pre="Site de la zero">Cere ofertă</a></div></div>
-    </details>
-    <details class="sv" name="srv">
-      <summary><span class="sv-n">Design web</span><span class="sv-l">Făcut pentru afacerea ta, nu luat dintr-un șablon.</span><i aria-hidden="true"></i></summary>
-      <div class="sv-b"><div class="sv-v" aria-hidden="true"><div class="vz vz-des"><span style="--c:#140D1C"></span><span style="--c:#9A46DE"></span><span style="--c:#C8A4F2"></span><span style="--c:#F6EDE6"></span><b>Aa</b><i></i><i></i></div></div><div class="sv-t"><ul><li>Interfață și experiență</li><li>Identitate vizuală</li><li>Prototip pe care îl poți apăsa</li><li>Sistem de design</li></ul><a class="b b-p" href="#oferta" data-form="oferta" data-pre="Design web">Cere ofertă</a></div></div>
-    </details>
-    <details class="sv" name="srv">
-      <summary><span class="sv-n">Aplicații web</span><span class="sv-l">Ce faci azi în Excel, într-o aplicație.</span><i aria-hidden="true"></i></summary>
-      <div class="sv-b"><div class="sv-v" aria-hidden="true"><div class="vz vz-app"><div class="ap-s"><i class="on"></i><i></i><i></i><i></i></div><div class="ap-m"><div class="ap-k"><b></b><b></b><b></b></div><div class="ap-c"><i style="--h:40%"></i><i style="--h:62%"></i><i style="--h:48%"></i><i style="--h:80%"></i><i style="--h:66%"></i><i style="--h:92%"></i></div></div></div></div><div class="sv-t"><ul><li>Conturi pentru clienți</li><li>Panou cu cifre</li><li>Rezervări și programări</li><li>Legătură cu ERP-ul tău</li></ul><a class="b b-p" href="#oferta" data-form="oferta" data-pre="Aplicație web">Cere ofertă</a></div></div>
-    </details>
-    <details class="sv" name="srv">
-      <summary><span class="sv-n">Magazin online</span><span class="sv-l">Coș, plăți, stoc și comenzi, legate între ele.</span><i aria-hidden="true"></i></summary>
-      <div class="sv-b"><div class="sv-v" aria-hidden="true"><div class="vz vz-shop"><div class="sh-p"><i></i><b>Bancă din lemn</b><s>Adaugă în coș</s></div><div class="sh-c"><b>Coș</b><span>1 produs</span><em>Plătește cu cardul</em></div></div></div><div class="sv-t"><ul><li>Plăți cu cardul</li><li>Stoc și produse</li><li>Coșuri abandonate</li><li>Facturi și curier</li></ul><a class="b b-p" href="#oferta" data-form="oferta" data-pre="Magazin online">Cere ofertă</a></div></div>
-    </details>
-    <details class="sv" name="srv">
-      <summary><span class="sv-n">Automatizări</span><span class="sv-l">Treaba repetitivă se face singură.</span><i aria-hidden="true"></i></summary>
-      <div class="sv-b"><div class="sv-v" aria-hidden="true"><div class="vz vz-flow"><span>Cerere pe site</span><i></i><span>E-mail către client</span><i></i><span>Rând în tabel</span><i></i><span class="on">Mesaj către tine</span></div></div><div class="sv-t"><ul><li>E-mailuri automate</li><li>Cereri salvate în tabel</li><li>Cerere de recenzii</li><li>Programări în calendar</li></ul><a class="b b-p" href="#oferta" data-form="oferta" data-pre="Automatizări">Cere ofertă</a></div></div>
-    </details>
-    <details class="sv" name="srv">
-      <summary><span class="sv-n">Suport clienți</span><span class="sv-l">Răspunsuri pe site, e-mail și WhatsApp, și noaptea.</span><i aria-hidden="true"></i></summary>
-      <div class="sv-b"><div class="sv-v" aria-hidden="true"><div class="vz vz-chat"><p class="q">Aveți loc sâmbătă la 10?</p><p class="a">Da, la 10:30. Vă rezerv?</p><p class="q">Da, mulțumesc!</p><small>Răspuns trimis la 23:41</small></div></div><div class="sv-t"><ul><li>Chat pe site</li><li>WhatsApp</li><li>Răspunsuri din datele tale</li><li>Predare la un om</li></ul><a class="b b-p" href="#oferta" data-form="oferta" data-pre="Suport clienți">Cere ofertă</a></div></div>
-    </details>
-    <details class="sv" name="srv">
-      <summary><span class="sv-n">AI pentru afacerea ta</span><span class="sv-l">Asistenți care lucrează cu datele tale.</span><i aria-hidden="true"></i></summary>
-      <div class="sv-b"><div class="sv-v" aria-hidden="true"><div class="vz vz-ai"><p><b>Întreabă</b> Ce comenzi au întârziere azi?</p><p class="r"><i></i><i></i><i></i></p><p class="o">3 comenzi: #1042, #1047, #1051. Am trimis clienților o actualizare.</p></div></div><div class="sv-t"><ul><li>Asistent intern</li><li>Texte și descrieri</li><li>Documente citite automat</li><li>Rapoarte la cerere</li></ul><a class="b b-p" href="#oferta" data-form="oferta" data-pre="AI">Cere ofertă</a></div></div>
-    </details>
-    <details class="sv" name="srv">
-      <summary><span class="sv-n">Fă-l singur</span><span class="sv-l">Descrii afacerea, primești site-ul. În curând.</span><i aria-hidden="true"></i></summary>
-      <div class="sv-b"><div class="sv-v" aria-hidden="true"><div class="vz vz-diy"><p>Salon de coafură în Cluj, programări online…</p><div><i></i><i></i><i></i></div></div></div><div class="sv-t"><ul><li>Editor vizual</li><li>Găzduire inclusă</li><li>Domeniul tău</li><li>Cererile într-un cont</li></ul><a class="b b-p" href="#singur">Încearcă demo-ul</a></div></div>
-    </details>
+<section class="sec offer" id="oferta" aria-labelledby="ofH">
+  <div class="sec-h"><h2 id="ofH">O ofertă, două părți.</h2><p>Plătești o dată construcția, apoi un abonament mic ca site-ul să meargă mereu.</p></div>
+  <div class="of2">
+    <article class="ofc">
+      <p class="ofc-k">O singură dată</p>
+      <h3>Construim site-ul</h3>
+      <ul>
+        <li>Design făcut pentru afacerea ta, nu șablon</li>
+        <li>Scris de la zero, rapid pe telefon</li>
+        <li>Texte clare și pregătit pentru Google</li>
+        <li>Formular de cerere care îți vine pe e-mail</li>
+        <li>Domeniul tău, conectat</li>
+      </ul>
+      <p class="ofc-p">Preț fix după o discuție de 15 minute</p>
+    </article>
+    <article class="ofc ofc-m">
+      <p class="ofc-k">În fiecare lună</p>
+      <h3>Avem grijă de el</h3>
+      <ul>
+        <li>Găzduire rapidă și securizată</li>
+        <li>Copii de siguranță și actualizări</li>
+        <li>Schimbări mici incluse</li>
+        <li>Cererile clienților într-un singur cont</li>
+        <li>Raport lunar: vizite și cereri</li>
+      </ul>
+      <p class="ofc-p">Abonament lunar, fără contract pe ani</p>
+    </article>
   </div>
 </section>
 
 <section class="work" id="lucrari" aria-labelledby="wkH">
   <div class="work-w">
     <div class="work-t">
+      <p class="ofc-k">Lucrare</p>
       <h2 id="wkH">Big Big Boon</h2>
-      <p>Case modulare și chioșcuri din Mureș. Site, magazin, conturi pentru clienți și echipă, plus un planificator în care clienții își desenează casa.</p>
-      <ul><li>Site și magazin</li><li>Panou pentru echipă</li><li>Planificator de case</li><li>Legătură cu ERP</li></ul>
+      <p>Case modulare din Mureș. Site, magazin, conturi pentru clienți și un planificator în care clienții își desenează casa.</p>
       <a class="b b-q b-l" href="https://www.bigbigboon.ro" target="_blank" rel="noopener">Vezi site-ul</a>
     </div>
     <div class="work-v">
       <img class="wv-d" src="/img/work/bbb-d.webp" alt="Prima pagină Big Big Boon pe calculator" width="1440" height="900" loading="lazy">
-      <img class="wv-c" src="/img/work/bbb-casa.webp" alt="Planificatorul de case Big Big Boon" width="1440" height="900" loading="lazy">
       <img class="wv-m" src="/img/work/bbb-m.webp" alt="Big Big Boon pe telefon" width="780" height="1688" loading="lazy">
     </div>
   </div>
 </section>
 
 <section class="sec how" id="cum" aria-labelledby="cumH">
-  <div class="sec-h"><h2 id="cumH">Cum lucrăm.</h2><p>Știi prețul înainte să începem și vezi proiectul cum crește.</p></div>
-  <ol class="steps3 st4">
-    <li><b>Vorbim 15 minute</b><p>Ne spui ce vrei să obții. Noi îți spunem ce merită făcut.</p></li>
-    <li><b>Primești preț fix</b><p>Scris, pe etape. Fără surprize la final.</p></li>
-    <li><b>Vezi cum crește</b><p>Primești un link și urmărești proiectul pe telefon, pe parcurs.</p></li>
-    <li><b>Lansăm și avem grijă</b><p>Găzduire, actualizări și schimbări mici, de la noi.</p></li>
+  <div class="sec-h"><h2 id="cumH">Cum lucrăm.</h2><p>Știi prețul înainte să începem și vezi site-ul cum crește.</p></div>
+  <ol class="st4">
+    <li><b>Vorbim 15 minute</b><p>Ne spui ce vrei să obții.</p></li>
+    <li><b>Primești prețul fix</b><p>Scris, pe etape.</p></li>
+    <li><b>Vezi cum crește</b><p>Pe un link, de pe telefon.</p></li>
+    <li><b>Lansăm și avem grijă</b><p>Lună de lună.</p></li>
   </ol>
 </section>
 
-<section class="dm" id="singur" aria-labelledby="dmH">
-  <div class="dm-in">
-    <div class="sec-h"><h2 id="dmH">Sau fă-l singur.</h2><p>Platforma OHI face site-ul pe loc. Alege o afacere și uită-te.</p></div>
-    <div class="demo" id="demo">
-      <div class="ask" aria-live="polite"><span class="ask-l">Descrie afacerea</span><span class="ask-t" id="ask"></span><span class="caret" aria-hidden="true"></span></div>
-      <div class="demo-c">
-        <div class="ctl" role="group" aria-label="Alege o afacere">
-          <button type="button" data-kind="salon" aria-pressed="true">Salon</button>
-          <button type="button" data-kind="pensiune" aria-pressed="false">Pensiune</button>
-          <button type="button" data-kind="restaurant" aria-pressed="false">Restaurant</button>
-          <button type="button" data-kind="auto" aria-pressed="false">Service auto</button>
-          <button type="button" data-kind="atelier" aria-pressed="false">Atelier</button>
-        </div>
-        <div class="ctl ctl-r">
-          <div class="sw" role="group" aria-label="Culori" id="sw"></div>
-          <div class="mo" role="group" aria-label="Mișcare"><button type="button" data-mo="calm" aria-pressed="false">Calm</button><button type="button" data-mo="lively" aria-pressed="true">Viu</button><button type="button" data-mo="cinematic" aria-pressed="false">Cinematic</button></div>
-        </div>
-      </div>
-      <div class="win">
-        <div class="win-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="url" id="url">salonul-tau.ro</span><span class="win-n">Făcut acum de OHI</span></div>
-        <div class="win-v" id="wv"><iframe id="dfr" src="/app/render.html?lib=1" title="Site făcut de OHI, previzualizare live" tabindex="-1"></iframe></div>
-      </div>
+<section class="sec also" aria-labelledby="alH">
+  <div class="also-w">
+    <h2 id="alH">Mai facem și</h2>
+    <div class="chips">
+      <a href="#start" data-form="oferta" data-pre="Magazin online">Magazine online</a>
+      <a href="#start" data-form="oferta" data-pre="Aplicație web">Aplicații web</a>
+      <a href="#start" data-form="oferta" data-pre="Automatizări">Automatizări</a>
+      <a href="#start" data-form="oferta" data-pre="Suport clienți">Suport clienți</a>
+      <a href="#start" data-form="oferta" data-pre="AI">Soluții AI</a>
+      <a href="#start" data-form="oferta" data-pre="Design web">Design web</a>
     </div>
   </div>
-  </div>
-</section>
-
-<section class="rx" id="ecrane" aria-labelledby="exH">
-  <div class="stage">
-    <div class="steps">
-      <h2 id="exH">Același site, perfect pe orice ecran.</h2>
-      <p class="steps-l">Fiecare site pe care îl facem se așază singur pe orice ecran. Derulează.</p>
-      <div class="step" data-i="0"><i>1</i><div><b>Telefon</b><span>De aici vin cei mai mulți clienți: totul se citește și se apasă ușor.</span></div></div>
-      <div class="step" data-i="1"><i>2</i><div><b>Tabletă</b><span>Coloanele și pozele se reorganizează singure.</span></div></div>
-      <div class="step" data-i="2"><i>3</i><div><b>Calculator</b><span>Tot site-ul dintr-o privire, cu meniul complet.</span></div></div>
-      <div class="bar" aria-hidden="true"><div id="bar"></div></div>
-    </div>
-    <div class="view" id="view">
-      <div class="floor" id="floor"></div>
-      <div class="dv" id="dv">
-        <div class="face front" id="front"><div class="scr" id="scr"><iframe id="dfr2" src="/app/render.html?lib=1" title="Același site pe alt ecran" tabindex="-1" aria-hidden="true"></iframe></div><div class="island" id="island"></div></div>
-        <div class="face back" id="back"><svg viewBox="0 18 359 170" aria-hidden="true"><rect x="24" y="46" width="112" height="112" rx="30" fill="none" stroke="currentColor" stroke-width="26"/><path d="M178 40v124M178 102h76M254 40v124M318 40v124" fill="none" stroke="currentColor" stroke-width="26" stroke-linecap="round"/><circle cx="345" cy="158" r="14" fill="#9A46DE"/></svg></div>
-        <div class="stand" id="stand"><div class="neck" id="neck"></div><div class="foot" id="foot"></div></div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="sec feat" id="inclus" aria-labelledby="fH">
-  <div class="sec-h"><h2 id="fH">Inclus în orice site.</h2><p>Îl schimbi singur, primești cererile într-un loc și noi îl ținem pornit.</p></div>
-  <div class="bento">
-    <article class="bc c3"><div class="vis v-edit" aria-hidden="true"><div class="ve-bar"><span>Text</span><span>Culoare</span><span>Buton</span><span class="on">Animație</span></div><div class="ve-sel"><b>Programează-te online</b><i></i><i></i><i></i><i></i></div><p class="ve-p">Tunsori, coafuri și tratamente, în centrul orașului.</p></div><h3>Editor vizual</h3><p>Click pe orice element: mărime, culoare, poziție, stil de buton, unde duce, cum apare.</p></article>
-    <article class="bc c3"><div class="vis v-inbox" aria-hidden="true"><div class="vi-r on"><em></em><span><b>Cerere nouă</b><small>Programare vineri, 10:00</small></span><time>acum 2 min</time></div><div class="vi-r"><em></em><span><b>Ofertă trimisă</b><small>Mobilier bucătărie</small></span><time>ieri</time></div><div class="vi-r"><em></em><span><b>Client</b><small>Revizie completă</small></span><time>luni</time></div></div><h3>Cererile clienților</h3><p>Formularele de pe site ajung într-un singur loc, cu telefonul la un tap. Le marchezi: sunat, ofertă trimisă, client.</p></article>
-    <article class="bc c2"><div class="vis v-lib" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div><h3>Peste 25 de secțiuni</h3><p>Deschideri, servicii, cifre, pași, galerii, recenzii. Le vezi live înainte să le pui.</p></article>
-    <article class="bc c2"><div class="vis v-plug" aria-hidden="true"><span>Programări</span><span>Magazin</span><span>Blog</span><span>WhatsApp</span><span>Plăți cu cardul</span><span>Calculator rate</span></div><h3>Pluginuri</h3><p>Pornești ce îți trebuie, când îți trebuie, fără cod.</p></article>
-    <article class="bc c2"><div class="vis v-ggl" aria-hidden="true"><small>salonul-tau.ro</small><b>Salonul Tău, Târgu Mureș: programări online</b><p>Tunsori, coafuri și tratamente. Programează-te în 30 de secunde.</p></div><h3>Pregătit pentru Google</h3><p>Pentru fiecare pagină alegi titlul și descrierea și vezi exact cum apar.</p></article>
-    <article class="bc c6 wide"><div class="vis v-dom" aria-hidden="true"><span class="lock"></span><b>afacereata.ro</b><span class="ok">Conectat · HTTPS activ</span></div><div><h3>Găzduire și domeniu, de la noi</h3><p>Îți păstrezi domeniul. Îl legăm de site, iar noi ținem totul pornit, rapid și securizat.</p></div></article>
-  </div>
-</section>
-
-<section class="ag" id="agentii" aria-labelledby="agH">
-  <div class="ag-w">
-    <div><h2 id="agH">Faci site-uri pentru alții? Lucrează pe OHI<i class="dot">.</i></h2><p class="ag-l">Toți clienții într-un cont. Ei schimbă texte și poze, designul rămâne al tău.</p></div>
-    <ul class="ag-list">
-      <li><b>Un cont, mulți clienți</b><span>Treci de la un site la altul dintr-un meniu.</span></li>
-      <li><b>Blochezi designul</b><span>Clientul schimbă doar ce îi permiți.</span></li>
-      <li><b>Clientul are contul lui</b><span>Vede doar site-ul și cererile lui.</span></li>
-      <li><b>Date separate</b><span>Regula e în baza de date și e testată la fiecare actualizare.</span></li>
-    </ul>
-  </div>
-</section>
-
-<section class="cup" aria-labelledby="cupH">
-  <div class="cup-w">
-    <p class="cup-k">În curând</p>
-    <h2 id="cupH">Concursuri de web design, cu premii.</h2>
-    <p>Pentru designeri care vor să-și arate munca și pentru firme care vor cel mai bun design.</p>
-    <a class="b b-p b-l" href="#oferta" data-form="concurs">Anunță-mă</a>
-  </div>
-  <div class="cup-v" aria-hidden="true"><span></span><span></span><span></span></div>
 </section>
 
 <section class="sec faq" id="intrebari" aria-labelledby="qH">
   <div class="sec-h"><h2 id="qH">Întrebări</h2><p>Altceva? Sună-ne la <a href="tel:+40740267706">0740 267 706</a>.</p></div>
   <div class="qa">
-    <details><summary>Cât costă?</summary><p>Depinde de ce îți trebuie. După o discuție de 15 minute primești un preț fix, scris, pe etape, înainte să plătești ceva.</p></details>
-    <details><summary>Cât durează?</summary><p>Îți spunem termenul odată cu prețul. Pe parcurs vezi proiectul printr-un link, ca să știi mereu unde suntem.</p></details>
+    <details><summary>Cât costă?</summary><p>După o discuție de 15 minute primești un preț fix, scris, înainte să plătești ceva. Abonamentul lunar îl afli tot atunci.</p></details>
     <details><summary>Al cui e site-ul?</summary><p>Al tău: domeniul, textele, pozele și datele clienților. Dacă pleci, îți predăm tot.</p></details>
-    <details><summary>Am deja un site. Îl puteți refăce?</summary><p>Da. Păstrăm domeniul și ce merge bine, refacem restul și mutăm totul fără să pierzi clienți din Google.</p></details>
-    <details><summary>Ce se întâmplă după lansare?</summary><p>Găzduim site-ul, îl ținem actualizat și securizat și facem schimbările mici. Ce e mai mare primește preț separat, spus dinainte.</p></details>
-    <details><summary>Lucrați și cu sistemele pe care le am deja?</summary><p>Da. Legăm site-ul de ERP, facturare, calendar, e-mail sau tabelele pe care le folosești deja.</p></details>
+    <details><summary>Ce intră în abonament?</summary><p>Găzduirea, copiile de siguranță, actualizările, schimbările mici și raportul lunar. Ce e mai mare primește preț separat, spus dinainte.</p></details>
+    <details><summary>Am deja un site. Îl refaceți?</summary><p>Da. Păstrăm domeniul și ce merge bine și mutăm totul fără să pierzi clienți din Google.</p></details>
   </div>
 </section>
 
-<section class="wl" id="oferta" aria-labelledby="wlH">
-  <div class="wl-w">
-    <div class="wl-t"><h2 id="wlH">Hai să construim ceva<i class="dot">.</i></h2><p>Alege ce te interesează și lasă un telefon. Te sunăm, de obicei în aceeași zi.</p><p class="wl-alt">Vrei doar platforma? <a href="#lista" data-form="platforma">Intră pe lista de așteptare</a></p></div>
-    <div><div class="vk-plbox"><div data-ohi-form="oferta"></div></div><p class="pl-priv">Folosim datele doar ca să te sunăm. <a href="/confidentialitate">Confidențialitate</a></p></div>
+<section class="end" id="start" aria-labelledby="enH">
+  <div class="end-w">
+    <div><h2 id="enH">Hai să-ți facem site-ul<i class="dot">.</i></h2><p>Lasă un telefon. Te sunăm, de obicei în aceeași zi.</p></div>
+    <div class="vk-plbox"><div data-ohi-form="oferta"></div></div>
   </div>
 </section>
 </main>
 
-<footer class="ft"><a class="logo" href="/" aria-label="OHI, prima pagină"><svg viewBox="0 18 359 170" aria-hidden="true"><rect x="24" y="46" width="112" height="112" rx="30" fill="none" stroke="currentColor" stroke-width="26"/><path d="M178 40v124M178 102h76M254 40v124M318 40v124" fill="none" stroke="currentColor" stroke-width="26" stroke-linecap="round"/><circle cx="345" cy="158" r="14" fill="#9A46DE"/></svg></a><span>© 2026 OHI Solutions</span><nav aria-label="Legal"><a href="tel:+40740267706">0740 267 706</a><a href="/confidentialitate">Confidențialitate</a><a href="/app/">Intră în cont</a></nav></footer>
-<script src="/app/model.js" defer></script>
+<footer class="ft"><a class="logo" href="/" aria-label="OHI, prima pagină"><svg viewBox="0 18 359 170" aria-hidden="true"><rect x="24" y="46" width="112" height="112" rx="30" fill="none" stroke="currentColor" stroke-width="26"/><path d="M178 40v124M178 102h76M254 40v124M318 40v124" fill="none" stroke="currentColor" stroke-width="26" stroke-linecap="round"/><circle cx="345" cy="158" r="14" fill="var(--dotc)"/></svg></a><span>© 2026 OHI Solutions</span><nav aria-label="Legal"><a href="tel:+40740267706">0740 267 706</a><a href="/confidentialitate">Confidențialitate</a><a href="/app/">Intră în cont</a></nav></footer>
 <script src="/site.js" defer></script>
 <script src="/forms.js" defer></script>
 <script type="module" src="/hero3d.js"></script>
