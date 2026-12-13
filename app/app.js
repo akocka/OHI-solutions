@@ -67,7 +67,7 @@
     $('#app').innerHTML =
       '<div class="lg"><aside class="lg-side"><a class="logo" href="/">' + LOGO + '</a>' +
       '<div><h2>Site-ul tău, <em>într-un singur loc.</em></h2><p>Vezi cererile clienților, schimbă textele și prețurile, pornește funcții noi. Noi ne ocupăm de găzduire, siguranță și actualizări.</p></div>' +
-      '<p style="font-size:13px">© 2026 OHI Solutions</p></aside>' +
+      '<p style="font-size:13px">© 2026 Creative OHI</p></aside>' +
       '<main class="lg-main"><form class="lg-box" id="lf" novalidate><h1>Intră în cont</h1><p>Îți trimitem un link de conectare pe e-mail. Fără parole de ținut minte.</p>' +
       '<label class="fl"><span>E-mail</span><input class="in" type="email" name="email" autocomplete="email" required placeholder="nume@firma.ro"></label>' +
       '<button class="bt bt-p bt-w" type="submit">Trimite linkul de conectare</button>' +
