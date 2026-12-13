@@ -38,6 +38,11 @@
   ],
   "redirects": [
     {
+      "source": "/inscriere",
+      "destination": "/",
+      "permanent": false
+    },
+    {
       "source": "/servicii",
       "destination": "/",
       "permanent": false
