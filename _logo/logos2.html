@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+body{margin:0;background:#fff}
+.g{display:grid;grid-template-columns:1fr 1fr}
+.c{height:340px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.l{background:#DCD7C4}.d{background:#2F261C}
+.n{position:absolute;left:18px;top:14px;font:600 15px Inter;color:#2A251B;opacity:.6}
+svg{height:150px;width:auto;overflow:visible}
+</style></head><body><div class="g" id="g"></div>
+<script>
+const O='#E0662C';
+const H=(ink,x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})" fill="${ink}"><path d="M0 0h30v44h40V0h30v120H70V72H30v48H0z"/></g>`;
+const OH=(ink,x,y)=>`<g transform="translate(${x} ${y})"><path fill="${ink}" fill-rule="evenodd" d="M60 0a60 60 0 1 1 0 120A60 60 0 1 1 60 0zm0 32a28 28 0 1 0 0 56 28 28 0 1 0 0-56z"/></g>`;
+const bang=(ink,x,y)=>`<g transform="translate(${x} ${y})"><path fill="${ink}" d="M0 0h34l-7 84H7z"/><rect x="2" y="94" width="28" height="26" fill="${O}"/></g>`;
+const pin=(a,b,x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path fill="${a}" d="M0 0h88v32H0z"/><path fill="${b}" d="M88 0h32v88H88z"/><path fill="${a}" d="M32 88h88v32H32z"/><path fill="${b}" d="M0 32h32v88H0z"/><rect x="46" y="46" width="28" height="28" fill="${O}"/></g>`;
+const word=(t,ink,x,y,size,w=800,ls=-.04,fam='Schibsted Grotesk')=>`<text x="${x}" y="${y}" font-family="${fam}" font-size="${size}" font-weight="${w}" letter-spacing="${ls}em" fill="${ink}">${t}</text>`;
+const C=[
+ ['A · OH! (the I becomes an exclamation)', (ink,soft)=>`<svg viewBox="0 0 330 150">${OH(ink,0,10)}${H(ink,134,10)}${bang(ink,250,10)}${word('creative',soft,0,-12,24,500,0)}</svg>`],
+ ['B · Pinwheel O (four bands that turn)', (ink,soft)=>`<svg viewBox="0 0 390 130">${pin(ink,soft,0,5)}${word('creative',soft,146,48,26,500,0)}${word('OHI',ink,142,122,78,850)}</svg>`],
+ ['C · Signature (handwritten creative over OHI)', (ink,soft)=>`<svg viewBox="0 0 330 160">${word('OHI',ink,0,130,150,900,-.05)}<g transform="rotate(-9 170 110)">${word('creative',O,120,128,78,700,0,'Caveat')}</g></svg>`],
+ ['D · Pinwheel + OH!', (ink,soft)=>`<svg viewBox="0 0 360 150">${pin(ink,soft,0,10)}${H(ink,136,10)}${bang(ink,252,10)}${word('creative',soft,0,-12,24,500,0)}</svg>`],
+];
+const g=document.getElementById('g');
+C.forEach(([n,f])=>{[['l','#2A251B','#8A7F68'],['d','#EEE8DA','#A89C86']].forEach(([t,ink,soft])=>g.insertAdjacentHTML('beforeend',`<div class="c ${t}"><span class="n">${t=='l'?n:''}</span>${f(ink,soft)}</div>`))});
+</script></body></html>

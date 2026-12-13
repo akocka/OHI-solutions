@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+body{margin:0;background:#120E0A;font-family:"DM Sans"}
+.g{display:grid;grid-template-columns:1fr 1fr 1fr}
+.c{height:420px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;position:relative;background:radial-gradient(70% 60% at 50% 30%,#2a1f16,#120E0A)}
+.c.l{background:#E9E4D6}
+.n{position:absolute;left:18px;top:14px;font:600 14px Inter;color:#EEE8DA;opacity:.55}.l .n{color:#2A251B}
+.ic{width:120px;height:120px;border-radius:28px;display:grid;place-items:center;background:linear-gradient(160deg,#F07A42,#C4521F);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 20px 40px -14px rgba(196,82,31,.6)}
+.ic svg{width:66px;height:66px}
+.lock{display:flex;align-items:center;gap:14px}
+.lock svg{width:46px;height:46px}
+.lock b{font:500 36px "DM Sans";letter-spacing:-.03em;color:#EEE8DA}.l .lock b{color:#211A14}
+.lock b i{font-style:normal;color:#E0662C}
+</style></head><body><div class="g" id="g"></div>
+<script>
+const O='#E0662C';
+const M={
+ 'Două paranteze legate':(a,b,w=12)=>`<svg viewBox="0 0 100 100" fill="none" stroke-linecap="square"><path d="M62 14H24Q14 14 14 24V58Q14 68 24 68H40" stroke="${a}" stroke-width="${w}"/><path d="M38 86H76Q86 86 86 76V42Q86 32 76 32H60" stroke="${b}" stroke-width="${w}"/></svg>`,
+ 'Bucla care se închide':(a,b,w=12)=>`<svg viewBox="0 0 100 100" fill="none" stroke-linecap="square"><path d="M70 14H26Q14 14 14 26V74Q14 86 26 86H74Q86 86 86 74V44Q86 34 76 34H46Q36 34 36 44V64" stroke="${a}" stroke-width="${w}"/><rect x="54" y="52" width="14" height="14" fill="${b}"/></svg>`,
+ 'O cu punct':(a,b,w=12)=>`<svg viewBox="0 0 100 100" fill="none"><path d="M20 14H80Q86 14 86 20V52M86 80Q86 86 80 86H20Q14 86 14 80V20Q14 14 20 14" stroke="${a}" stroke-width="${w}"/><rect x="68" y="66" width="22" height="22" fill="${b}"/></svg>`
+};
+const g=document.getElementById('g');
+Object.entries(M).forEach(([n,f])=>{
+  g.insertAdjacentHTML('beforeend',`<div class="c"><span class="n">${n}</span><div class="ic">${f('#fff','#2F261C',12)}</div><div class="lock">${f('#EEE8DA',O,11)}<b>creative ohi</b></div></div>`);
+});
+Object.entries(M).forEach(([n,f])=>{
+  g.insertAdjacentHTML('beforeend',`<div class="c l"><span class="n">${n}</span><div class="lock" style="transform:scale(1.3)">${f('#211A14',O,11)}<b>creative ohi</b></div></div>`);
+});
+</script></body></html>

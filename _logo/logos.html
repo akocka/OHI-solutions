@@ -1,0 +1,31 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+body{margin:0;font-family:"Schibsted Grotesk";background:#fff}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.c{height:300px;display:flex;align-items:center;justify-content:center;position:relative}
+.l{background:#DCD7C4;color:#2A251B}.d{background:#2F261C;color:#EEE8DA}
+.n{position:absolute;left:18px;top:14px;font:600 15px Inter;opacity:.6}
+svg{height:120px;width:auto;overflow:visible}
+.ic{display:flex;gap:28px;align-items:center}
+.ic svg{height:96px}
+</style></head><body><div class="g" id="g"></div>
+<script>
+const O='#E0662C';
+/* 1 Loop: a twisted ring (two crescents crossing) + orange ball, wordmark beside */
+const loop=(ink)=>`<g><path d="M50 8c26 0 44 16 44 38 0 6-2 11-5 16-6-17-21-28-39-28S17 45 11 62C8 57 6 52 6 46 6 24 24 8 50 8z" fill="${ink}" opacity=".55"/><path d="M50 92c-26 0-44-16-44-38 0-6 2-11 5-16 6 17 21 28 39 28s33-11 39-28c3 5 5 10 5 16 0 22-18 38-44 38z" fill="${ink}"/><circle cx="83" cy="62" r="9" fill="${O}"/></g>`;
+/* 2 Block: square-cut OHI, orange square dot */
+const block=(ink)=>`<g fill="${ink}"><path fill-rule="evenodd" d="M0 0h86v100H0zM24 24h38v52H24z"/><path d="M104 0h24v38h34V0h24v100h-24V60h-34v40h-24z"/><path d="M204 0h24v100h-24z"/><rect x="240" y="78" width="22" height="22" fill="${O}"/></g>`;
+/* 3 Slant: OHI in the loader's slanted block style */
+const slant=(ink)=>`<g transform="skewX(-10)" fill="${ink}"><path fill-rule="evenodd" d="M20 0h70v100H20zM42 22h26v56H42z"/><path d="M104 0h22v40h28V0h22v100h-22V60h-28v40h-22z"/><path d="M190 0h22v100h-22z"/><rect x="224" y="80" width="20" height="20" fill="${O}"/></g>`;
+/* 4 Monogram: c around an orange square (c + o) */
+const mono=(ink)=>`<g><path d="M0 18C0 8 8 0 18 0h82v26H26v48h74v26H18C8 100 0 92 0 82z" fill="${ink}"/><rect x="44" y="38" width="24" height="24" fill="${O}"/></g>`;
+const word=(ink,x,y,size,weight=650,ls=-0.02)=>`<text x="${x}" y="${y}" font-family="Schibsted Grotesk" font-size="${size}" font-weight="${weight}" letter-spacing="${ls}em" fill="${ink}">`;
+const C=[
+ ['1 · Bucla (the ribbon from the site)', ink=>`<svg viewBox="0 0 420 100">${loop(ink)}${word(ink,118,48,22,500,0)}creative</text>${word(ink,116,92,54,800,-0.03)}OHI</text></svg>`],
+ ['2 · Bloc (square letters, orange square)', ink=>`<svg viewBox="0 0 280 150">${word(ink,0,22,22,500,0.01)}creative</text><g transform="translate(0 42) scale(1)">${block(ink).replace(/<g fill/,'<g transform="scale(.95)" fill')}</g></svg>`],
+ ['3 · Înclinat (like the % loader)', ink=>`<svg viewBox="0 0 290 150">${word(ink,8,22,22,500,0.01)}creative</text><g transform="translate(-4 42)">${slant(ink)}</g></svg>`],
+ ['4 · Monogramă c + o', ink=>`<svg viewBox="0 0 420 100">${mono(ink)}${word(ink,122,48,22,500,0)}creative</text>${word(ink,120,92,54,800,-0.03)}OHI</text></svg>`],
+];
+const g=document.getElementById('g');
+C.forEach(([n,f])=>{['l','d'].forEach(t=>{const ink=t=='l'?'#2A251B':'#EEE8DA';g.insertAdjacentHTML('beforeend',`<div class="c ${t}"><span class="n">${t=='l'?n:''}</span>${f(ink)}</div>`)})});
+</script></body></html>

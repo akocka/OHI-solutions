@@ -1,0 +1,81 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+html,body{margin:0;height:100%;background:#0E0A07;overflow:hidden}
+#bg{position:absolute;inset:0;background:radial-gradient(70% 60% at 50% 50%,#1f160f,#0B0806 75%)}
+#st{position:absolute;inset:0;width:100%;height:100%}
+.mono{font-family:"DejaVu Sans Mono",ui-monospace,monospace}
+</style></head><body><div id="bg"></div>
+<svg id="st" xmlns="http://www.w3.org/2000/svg">
+  <defs><radialGradient id="gl"><stop offset="0" stop-color="#E0662C" stop-opacity=".55"/><stop offset=".5" stop-color="#E0662C" stop-opacity=".12"/><stop offset="1" stop-color="#E0662C" stop-opacity="0"/></radialGradient>
+  <clipPath id="fillB"><rect id="fbr" x="0" y="0" width="100" height="100"/></clipPath></defs>
+  <circle id="glow" r="10" fill="url(#gl)"/>
+  <g id="code" class="mono" fill="#EEE8DA"><text id="ct" style="white-space:pre" text-anchor="start" dominant-baseline="middle"></text><rect id="caret" fill="#E0662C"/></g>
+  <g id="mark">
+    <g id="A"><path id="pA" d="M62 14H24Q14 14 14 24V58Q14 68 24 68H40" fill="none" stroke="#EEE8DA" stroke-linecap="square"/></g>
+    <g id="B"><path id="pB" d="M38 86H76Q86 86 86 76V42Q86 32 76 32H60" fill="none" stroke="#EEE8DA" stroke-linecap="square"/>
+      <path id="pB2" d="M38 86H76Q86 86 86 76V42Q86 32 76 32H60" fill="none" stroke="#E0662C" stroke-linecap="square" clip-path="url(#fillB)"/></g>
+  </g>
+  <g id="wm"><clipPath id="wc"><rect id="wcr"/></clipPath><text id="wt" font-family="DM Sans" font-weight="500" fill="#EEE8DA" dominant-baseline="middle" clip-path="url(#wc)">creative ohi</text></g>
+  <text id="tag" font-family="Inter" font-weight="500" fill="rgba(238,232,218,.6)" text-anchor="middle">site-uri făcute de la zero și îngrijite lunar</text>
+</svg>
+<script>
+const $=id=>document.getElementById(id);
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),e3=x=>1-Math.pow(1-cl(x),3),io=x=>{x=cl(x);return x<.5?16*x**5:1-Math.pow(-2*x+2,5)/2},back=(x,c=1.8)=>{x=cl(x);return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const L=(a,b,k)=>a+(b-a)*k;
+const W=innerWidth,H=innerHeight,V=Math.min(W,H)/100,cx=W/2,cy=H/2,portrait=H>W;
+const FS=(portrait?6.4:6)*V;                       /* code font size */
+const ct=$('ct');ct.setAttribute('font-size',FS);
+const FULL='[ creative ohi ]';
+/* measure monospace cell */
+ct.textContent='M';const cw=ct.getComputedTextLength();ct.textContent='';
+const codeW=cw*FULL.length,x0=cx-codeW/2;
+$('glow').setAttribute('cx',cx);$('glow').setAttribute('cy',cy);
+/* brackets as glyph-sized marks at the ends of the code line, then the real logo */
+const markS=(portrait?30:28)*V/100;               /* final big mark: 100 units -> px */
+const glyphS=FS*1.25/100*1.15;                     /* bracket at text height */
+const wt=$('wt');wt.setAttribute('font-size',(portrait?8.6:8.2)*V);
+let wtw,finS,gap,lx;function lay(){wt.textContent='creative ohi';wtw=wt.getBBox().width;finS=(portrait?11.5:10.5)*V/100;gap=2.6*V;lx=cx-(100*finS+gap+wtw)/2;}
+$('tag').setAttribute('font-size',2.3*V);$('tag').setAttribute('x',cx);
+window.at=t=>{lay();
+  /* 0 - 1.8: a caret blinks, then types [ creative ohi ] */
+  const n=Math.floor(cl((t-.55)/1.15)*FULL.length);
+  const typed=FULL.slice(0,n);
+  /* the brackets in the text are drawn by the logo shapes, so the text shows only the words */
+  ct.textContent=typed.replace(/[\[\]]/g,' ');ct.setAttribute('x',x0);ct.setAttribute('y',cy);
+  const blink=(Math.floor(t*2.4)%2===0||(t>.55&&t<1.75));
+  const caretX=x0+cw*n;$('caret').setAttribute('x',caretX+2);$('caret').setAttribute('y',cy-FS*.62);$('caret').setAttribute('width',Math.max(2,cw*.12));$('caret').setAttribute('height',FS*1.2);
+  $('caret').style.opacity=(t<2.1&&blink)?1:0;
+  /* words leave: they drop and fade as the brackets take over */
+  const wl=e3((t-2.05)/.5);$('ct').style.opacity=1-wl;$('ct').setAttribute('transform',`translate(0 ${wl*FS*.6})`);$('ct').style.filter=`blur(${wl*4}px)`;
+  /* bracket A ([) and B (]) */
+  const showA=n>=1,showB=n>=FULL.length;
+  const ax0=x0+cw*.3,bx0=x0+cw*(FULL.length-.3);    /* centres of the glyph cells */
+  const m=io((t-2.15)/.75),lk=back((t-2.15)/.95,1.2); /* move together, then the click */
+  const sNow=L(glyphS,markS,io((t-2.1)/.85));
+  const swNow=L(7,12,io((t-2.1)/.85));
+  /* in glyph form, each bracket is centred on its cell; in logo form both share the mark centre */
+  const aC={x:38,y:41},bC={x:62,y:59};               /* shape centres inside the 100-box */
+  const aX=L(ax0,cx,lk),aY=cy,bX=L(bx0,cx,lk),bY=cy;
+  const aDx=L(0,aC.x-50,m),aDy=L(0,aC.y-50,m),bDx=L(0,bC.x-50,m),bDy=L(0,bC.y-50,m);
+  $('A').setAttribute('transform',`translate(${aX+aDx*sNow} ${aY+aDy*sNow}) scale(${sNow}) translate(${-aC.x} ${-aC.y})`);
+  $('B').setAttribute('transform',`translate(${bX+bDx*sNow} ${bY+bDy*sNow}) scale(${sNow}) translate(${-bC.x} ${-bC.y})`);
+  $('pA').setAttribute('stroke-width',swNow);$('pB').setAttribute('stroke-width',swNow);$('pB2').setAttribute('stroke-width',swNow);
+  $('A').style.opacity=showA?1:0;$('B').style.opacity=showB?1:0;
+  /* the click: a tiny shake, the orange fills B from the bottom like a saved file */
+  const click=t>2.95&&t<3.25?Math.sin((t-2.95)/.3*Math.PI*3)*(1-(t-2.95)/.3)*1.2*V:0;
+  const f=e3((t-2.95)/.55);$('fbr').setAttribute('y',100-f*100);$('fbr').setAttribute('height',f*100);
+  $('glow').setAttribute('r',L(10*V,46*V,e3((t-2.95)/.6)));$('glow').style.opacity=e3((t-2.95)/.3)*(1-.5*e3((t-4.4)/1));
+  /* 3.6 - 4.6: the finished lockup: mark slides left and shrinks, the name rises out of a slot */
+  const k=io((t-3.6)/.9);
+  const fS=L(markS,finS,k),mx=L(cx,lx+50*finS,k);
+  $('mark').setAttribute('transform',`translate(${(mx-cx)+click} 0)`);
+  if(k>0){const s=fS/sNow;$('mark').setAttribute('transform',`translate(${mx+click} ${cy}) scale(${s}) translate(${-cx} ${-cy})`);}
+  const wx=lx+100*finS+gap,wy=cy+V*.4;const r=io((t-3.85)/.75);
+  wt.setAttribute('x',wx);wt.setAttribute('y',wy+(1-r)*8*V);wt.style.opacity=t>3.85?1:0;
+  $('wcr').setAttribute('x',wx-10);$('wcr').setAttribute('y',cy-6*V);$('wcr').setAttribute('width',wtw+20);$('wcr').setAttribute('height',12*V);
+  /* a last caret blink after the name, then gone */
+  if(t>4.6&&t<5.5&&Math.floor(t*2.4)%2===0){$('caret').style.opacity=1;$('caret').setAttribute('x',wx+wtw+V);$('caret').setAttribute('y',cy-3.6*V);$('caret').setAttribute('height',7.6*V);$('caret').setAttribute('width',.5*V);}
+  const g=e3((t-4.7)/.6);$('tag').style.opacity=g;$('tag').setAttribute('y',cy+(portrait?10:9)*V+(1-g)*10);
+};
+document.fonts.ready.then(()=>at(0));
+</script></body></html>

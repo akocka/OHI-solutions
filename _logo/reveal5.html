@@ -1,0 +1,83 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/fonts/fonts.css">
+<style>html,body{margin:0;height:100%;overflow:hidden}svg{position:absolute;inset:0;width:100%;height:100%}</style></head><body>
+<svg id="st" xmlns="http://www.w3.org/2000/svg">
+  <rect id="bg" width="100%" height="100%"/>
+  <defs><clipPath id="wc"><rect id="wcr"/></clipPath></defs>
+  <circle id="dot" r="0"/>
+  <g id="mark"><g id="mk"><path id="pA" fill="none" stroke-linecap="square" stroke-width="12" pathLength="1"/><path id="pB" fill="none" stroke-linecap="square" stroke-width="12" pathLength="1"/></g></g>
+  <g clip-path="url(#wc)"><g id="word"></g></g>
+  <rect id="bar"/><g id="sp1"></g><g id="sp2"></g><rect id="tipA"/><rect id="tipB"/>
+  <text id="lab" font-family="Inter" font-weight="500" opacity=".45"></text>
+</svg>
+<script>
+const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),L=(a,b,k)=>a+(b-a)*k;
+const oExpo=x=>{x=cl(x);return x>=1?1:1-Math.pow(2,-10*x)},ioC=x=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2},
+oBack=(x,c=1.7)=>{x=cl(x);return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)},io5=x=>{x=cl(x);return x<.5?16*x**5:1-Math.pow(-2*x+2,5)/2},oC=x=>1-Math.pow(1-cl(x),3);
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mix=(a,b,k)=>{const A=hex(a),B=hex(b);return`rgb(${A.map((v,i)=>Math.round(L(v,B[i],cl(k)))).join(',')})`};
+const T=p=>`M${p[0]} ${p[1]}L${p[2]} ${p[3]}Q${p[4]} ${p[5]} ${p[6]} ${p[7]}L${p[8]} ${p[9]}Q${p[10]} ${p[11]} ${p[12]} ${p[13]}L${p[14]} ${p[15]}`;
+const AF=[62,14,24,14,14,14,14,24,14,58,14,68,24,68,40,68], BF=[38,86,76,86,86,86,86,76,86,42,86,32,76,32,60,32];
+const AS=[68,14,24,14,14,14,14,24,14,76,14,86,24,86,32,86], BS=[38,86,76,86,86,86,86,76,86,24,86,14,76,14,68,14];
+const AL=[50,50,12,50,4.2,50,-3.7,50,-37.7,50,-45.5,50,-53.4,50,-69.4,50], BL=[50,50,88,50,95.8,50,103.7,50,137.7,50,145.5,50,153.4,50,169.4,50];
+const lerpP=(a,b,k)=>a.map((v,i)=>L(v,b[i],typeof k=='function'?k(i>>1):k));
+const W=innerWidth,H=innerHeight,V=Math.min(W,H)/100,cx=W/2,cy=H/2,P=H>W;
+const MB=(P?40:34)*V, ML=(P?13.5:13.5)*V, F=(P?10:9.6)*V, GAP=3*V;
+const word=$('word');let letters=[],wtw=0,lx,wx,mxL;
+let wt;function build(){word.innerHTML='';const s='creative ohi';wt=document.createElementNS(NS,'text');wt.setAttribute('font-family','DM Sans');wt.setAttribute('font-weight','500');wt.setAttribute('font-size',F);wt.setAttribute('dominant-baseline','central');
+  letters=[...s].map(c=>{const t=document.createElementNS(NS,'tspan');t.textContent=c;wt.appendChild(t);return t});word.appendChild(wt);wtw=wt.getBBox().width;
+  lx=cx-(ML+GAP+wtw)/2;mxL=lx+ML/2;wx=lx+ML+GAP;
+  const r=$('wcr');r.setAttribute('y',cy-F);r.setAttribute('height',F*2);
+  const lab=$('lab');lab.setAttribute('font-size',1.8*V);lab.setAttribute('x',3*V);lab.setAttribute('y',H-3*V);}
+function mark(x,y,size,rot=0){$('mark').setAttribute('transform',`translate(${x} ${y}) rotate(${rot}) scale(${size/100}) translate(-50 -50)`)}
+function words(fill,fn){wt.setAttribute('fill',fill);let gx=0;letters.forEach((t,i)=>{const o=fn(i);if(i==0)gx=o.x||0;t.setAttribute('y',cy+F*.04+(o.y||0));t.setAttribute('fill-opacity',o.a??1);});wt.setAttribute('x',wx+gx);}
+function clip(x0,w){const r=$('wcr');r.setAttribute('x',x0);r.setAttribute('width',Math.max(0,w));}
+function reset(){$('dot').setAttribute('r',0);$('bar').setAttribute('width',0);['pA','pB'].forEach(id=>{$(id).style.strokeDasharray='';$(id).style.strokeDashoffset='';});}
+const D=3.6;
+/* 1 · one square splits into two linked brackets */
+function s1(t){const bg='#2B2118',cr='#EEE8DA',or='#E0662C';$('bg').setAttribute('fill',bg);
+  const d=$('dot');d.setAttribute('cx',cx);d.setAttribute('cy',cy);d.setAttribute('fill',or);d.setAttribute('r',6*V*oBack(t/.35,2.2)*(1-oExpo((t-.4)/.3)));
+  const g=oBack((t-.35)/.55,1.3),rot=L(-135,0,oExpo((t-.35)/.7));
+  const m=ioC((t-.95)/.55),mv=io5((t-1.7)/.65);
+  $('pA').setAttribute('d',T(lerpP(AS,AF,m)));$('pB').setAttribute('d',T(lerpP(BS,BF,m)));
+  $('pA').setAttribute('stroke',cr);$('pB').setAttribute('stroke',mix(cr,or,(t-1.05)/.35));
+  $('mark').style.opacity=t>.35?1:0;
+  const pop=t>1.45&&t<1.75?1+.05*Math.sin((t-1.45)/.3*Math.PI):1;
+  mark(L(cx,mxL,mv),cy,L(MB,ML,mv)*Math.max(g,0)*pop,rot);
+  clip(wx-2*V,wtw+4*V);
+  words(cr,i=>{const k=oExpo((t-1.95-i*.035)/.55);return{y:(1-k)*F*1.1,a:k>0?1:0}});}
+/* 2 · drawn in one stroke, name wiped on by an orange bar */
+function s2(t){const bg='#DCD7C4',ink='#2F261C',or='#C4521F';$('bg').setAttribute('fill',bg);
+  $('pA').setAttribute('d',T(AF));$('pB').setAttribute('d',T(BF));$('pA').setAttribute('stroke',ink);$('pB').setAttribute('stroke',or);$('mark').style.opacity=1;
+  $('pA').style.strokeDasharray='1 1';$('pB').style.strokeDasharray='1 1';
+  $('pA').style.strokeDashoffset=1-ioC((t-.1)/.65);$('pB').style.strokeDashoffset=1-ioC((t-.45)/.65);
+  ['pA','pB'].forEach(id=>$(id).style.opacity=+$(id).style.strokeDashoffset>.995?0:1);
+  const mv=io5((t-1.35)/.6);
+  mark(L(cx,mxL,mv),cy,L(MB,ML,mv)*L(.85,1,oC(t/1.3)),L(-25,0,oC(t/1.3)));
+  const b=ioC((t-1.6)/.65),bx=wx+b*(wtw+V);
+  const bar=$('bar'),bh=F*1.05*(1-oExpo((t-2.25)/.3));bar.setAttribute('fill',or);bar.setAttribute('x',bx-.9*V);bar.setAttribute('width',t>1.6?1.1*V:0);bar.setAttribute('y',cy-bh/2);bar.setAttribute('height',bh);
+  clip(wx-V,bx-wx+.2*V);words(ink,()=>({}));}
+/* 3 · one line folds into the two brackets */
+function burst(id,x,y,t,R,len,col,n,w,rot=0){const g=$(id);if(!g.childNodes.length)for(let i=0;i<n;i++){const l=document.createElementNS(NS,'line');l.setAttribute('stroke-linecap','square');g.appendChild(l)}
+  const p=oExpo(t/.5),on=t>0&&t<.5;[...g.childNodes].forEach((l,i)=>{const an=(i/n)*Math.PI*2+rot,r1=R*(1+.7*p),r2=r1+len*(1-p);
+  l.setAttribute('x1',x+Math.cos(an)*r1);l.setAttribute('y1',y+Math.sin(an)*r1);l.setAttribute('x2',x+Math.cos(an)*r2);l.setAttribute('y2',y+Math.sin(an)*r2);
+  l.setAttribute('stroke',col);l.setAttribute('stroke-width',w*(1-p*p));l.style.opacity=on?1:0;});}
+function s3(t){const bg='#C4521F',cr='#F3EDE0',dk='#2B2118';$('bg').setAttribute('fill',bg);$('mark').style.opacity=1;
+  const k=i=>oBack((t-.42-i*.05)/.5,1.25);
+  $('pA').setAttribute('d',T(lerpP(AL,AF,k)));$('pB').setAttribute('d',T(lerpP(BL,BF,k)));
+  $('pA').setAttribute('stroke',cr);$('pB').setAttribute('stroke',mix(cr,dk,(t-.5)/.4));
+  const dr=oExpo(t/.38);['pA','pB'].forEach(id=>{$(id).style.strokeDasharray='1 1';$(id).style.strokeDashoffset=1-dr;$(id).style.opacity=t>.02?1:0});
+  /* bright tips run ahead of the line as it draws */
+  const ms=MB*.62/100,tw=2.2*V,tipOn=t>.02&&t<.42;[['tipA',-1],['tipB',1]].forEach(([id,sg])=>{const e=$(id),x=cx+sg*dr*119.4*ms;e.setAttribute('x',x-tw/2);e.setAttribute('y',cy-tw/2);e.setAttribute('width',tw);e.setAttribute('height',tw);e.setAttribute('fill','#FFF8EC');e.style.opacity=tipOn?1:0;e.setAttribute('transform',`rotate(45 ${x} ${cy})`)});
+  /* the click: punch + spark burst */
+  const tc=1.02,punch=t>tc?1+.16*Math.exp(-(t-tc)*9)*Math.cos((t-tc)*22):1;
+  const mv=io5((t-1.45)/.55),size=L(MB*.62,ML,mv)*punch;mark(L(cx,mxL,mv),cy,size,t>tc&&t<1.4?-6*Math.exp(-(t-tc)*10)*Math.sin((t-tc)*24):0);
+  burst('sp1',cx,cy,t-tc,MB*.62*.62,5*V,cr,10,1.1*V,.3);
+  /* name springs out, then a spark on the dot of the i */
+  const s=oBack((t-1.62)/.6,1.4);clip(wx-.2*V,wtw+3*V);words(cr,()=>({x:-(1-s)*(wtw*.55+GAP),a:t>1.62?1:0}));
+  let ix=wx+wtw,iy=cy-F*.42;try{const e=wt.getExtentOfChar(11);ix=e.x+e.width/2;iy=e.y+e.height*.2}catch(_){}
+  burst('sp2',ix,iy,t-2.35,1.6*V,3.2*V,cr,8,.6*V,.4);}
+const S=[s3];
+window.at=t=>{if(!letters.length)build();wtw=wt.getBBox().width;lx=cx-(ML+GAP+wtw)/2;mxL=lx+ML/2;wx=lx+ML+GAP;reset();s3(t);};
+window.DUR=D;
+document.fonts.load('500 100px "DM Sans"').then(()=>document.fonts.ready).then(()=>{build();at(0)});
+</script></body></html>

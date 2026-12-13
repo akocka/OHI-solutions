@@ -1,0 +1,30 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+html,body{margin:0;height:100%;background:#120E0A;overflow:hidden}
+#s{position:absolute;inset:0;background:radial-gradient(55% 55% at 50% 48%,#2c2016,#120E0A 75%)}
+#glow{position:absolute;left:50%;top:50%;width:60vmin;height:60vmin;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(224,102,44,.35),transparent);filter:blur(30px);opacity:0}
+#lock{position:absolute;left:50%;top:50%;display:flex;align-items:center;gap:3.2vmin;transform:translate(-50%,-50%)}
+#mk{width:18vmin;height:18vmin;overflow:visible}
+#w{font:500 11vmin "DM Sans";letter-spacing:-.03em;color:#EEE8DA;white-space:nowrap;display:flex}
+#w span{display:inline-block;opacity:0;transform:translateY(.25em);filter:blur(6px)}
+#tag{position:absolute;left:50%;top:calc(50% + 15vmin);transform:translateX(-50%);font:500 2.6vmin Inter;letter-spacing:.02em;color:rgba(238,232,218,.55);opacity:0;white-space:nowrap}
+</style></head><body><div id="s"></div><div id="glow"></div>
+<div id="lock"><svg id="mk" viewBox="0 0 100 100" fill="none"><path id="p" d="M70 14H26Q14 14 14 26V74Q14 86 26 86H74Q86 86 86 74V44Q86 34 76 34H46Q36 34 36 44V64" stroke="#EEE8DA" stroke-width="11" stroke-linecap="square"/><rect id="d" x="54" y="52" width="14" height="14" fill="#E0662C"/></svg><div id="w"></div></div>
+<div id="tag">site-uri făcute de la zero și îngrijite lunar</div>
+<script>
+const W='creative ohi',w=document.getElementById('w');w.innerHTML=[...W].map(c=>`<span>${c===' '?'&nbsp;':c}</span>`).join('');
+const p=document.getElementById('p'),L=p.getTotalLength();p.style.strokeDasharray=L;
+const d=document.getElementById('d'),lock=document.getElementById('lock'),mk=document.getElementById('mk'),g=document.getElementById('glow'),tag=document.getElementById('tag');
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),e3=x=>1-Math.pow(1-cl(x),3),e5=x=>{x=cl(x);return x<.5?16*x**5:1-Math.pow(-2*x+2,5)/2},back=x=>{x=cl(x);const c=1.7;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+window.at=t=>{ /* t seconds, 0..5.5 */
+  p.style.strokeDashoffset=L*(1-e5((t-.2)/1.4));
+  const dp=back((t-1.45)/.45);d.setAttribute('transform',`translate(61 59) scale(${dp}) rotate(${(1-cl((t-1.45)/.45))*90}) translate(-61 -59)`);
+  g.style.opacity=.9*e3((t-1.5)/.6)*(1-.4*e3((t-3)/1));
+  /* the mark moves left as the word arrives */
+  const m=e5((t-2.0)/.9);w.style.width=(m*100)+'%';w.style.maxWidth=m*70+'vmin';
+  mk.style.transform=`scale(${1.35-.35*m})`;
+  [...w.children].forEach((s,i)=>{const k=e3((t-2.25-i*.045)/.5);s.style.opacity=k;s.style.transform=`translateY(${(1-k)*.25}em)`;s.style.filter=`blur(${(1-k)*6}px)`});
+  tag.style.opacity=e3((t-3.3)/.6)*.9;tag.style.transform=`translateX(-50%) translateY(${(1-e3((t-3.3)/.6))*10}px)`;
+};
+at(0);
+</script></body></html>
