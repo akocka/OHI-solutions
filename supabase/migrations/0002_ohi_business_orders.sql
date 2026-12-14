@@ -18,6 +18,15 @@ $$;
 alter table public.leads drop constraint if exists leads_status_check;
 alter table public.leads add constraint leads_status_check check (status in ('new', 'contacted', 'quoted', 'won', 'lost'));
 
+-- private notes on a lead (who called, what was agreed)
+alter table public.leads add column if not exists note text check (char_length(note) <= 4000);
+grant update (note) on public.leads to authenticated;
+
+-- admins can change a teammate's role, but nobody can make or unmake an owner this way
+grant update (role) on public.memberships to authenticated;
+create policy mem_role on public.memberships for update to authenticated
+  using (role <> 'owner' and private.has_role(org_id, 'admin')) with check (role <> 'owner' and private.has_role(org_id, 'admin'));
+
 -- orders placed on a client's site. Written only by the server (public endpoint, after checks).
 create table if not exists public.orders (
   id           uuid primary key default gen_random_uuid(),
