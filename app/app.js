@@ -50,6 +50,14 @@
     bag: '<path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
     spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>',
     ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+    chevl: '<path d="M14.5 6l-6 6 6 6"/>',
+    chevd: '<path d="M6 9.5l6 6 6-6"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+    swap: '<path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',
+    out: '<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l4-4-4-4M14 12H4"/>',
     phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'
   };
   var ic = function (k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + I[k] + '</svg>'; };
@@ -90,21 +98,62 @@
         return '<button type="button" role="menuitem" data-site="' + x.id + '" aria-current="' + (x.id === s.id) + '"><span class="av">' + initials(x.name) + '</span><span>' + esc(x.name) + '<small>' + SITE_ST[x.status] + '</small></span></button>';
       }).join('') + '<button type="button" class="sw-add" data-act="newclient">+ Client nou</button><button type="button" class="sw-add" data-act="asclient">Vezi cum arată pentru client →</button></div>' : '') + '</div>';
   }
+  /* sidebar: a floating panel that folds into an icon rail (state kept in S.sbc); the open page becomes a tab
+     joined to the light quick-action rail; settings pages sit in one group that opens like a drawer */
   function shell(r, html) {
     var newLeads = site().leads.filter(function (l) { return l.status === 'nou'; }).length;
-    var nav = ROUTES.map(function (x) {
-      return '<a href="#/' + x[0] + '"' + (x[3] ? ' class="more"' : '') + (x[0] === r ? ' aria-current="page"' : '') + '>' + ic(x[2]) + '<span class="lbl">' + (x[0] === 'site' ? 'Site' : x[1].split(' ')[0]) + '</span>' +
+    var more = ROUTES.filter(function (x) { return x[3]; }), inMore = more.some(function (x) { return x[0] === r; });
+    if (S.sbg === undefined) S.sbg = inMore;
+    var grpOpen = S.sbg || inMore, col = !!S.sbc;
+    var link = function (x, sub) {
+      var full = x[0] === 'site' ? 'Site' : x[1];
+      return '<a href="#/' + x[0] + '"' + (x[3] ? ' class="more' + (sub ? ' sub' : '') + '"' : '') + (x[0] === r ? ' aria-current="page"' : '') + ' data-nm="' + esc(x[1].toLowerCase()) + '" title="' + esc(x[1]) + '">' +
+        '<span class="ib">' + ic(x[2]) + '</span><span class="lbl">' + (x[0] === 'site' ? 'Site' : x[1].split(' ')[0]) + '</span><span class="lbl-f">' + esc(full) + '</span>' +
         (x[0] === 'cereri' && newLeads ? '<span class="cnt">' + newLeads + '</span>' : '') + '</a>';
-    }).join('');
+    };
+    var nav = ROUTES.filter(function (x) { return !x[3] && x[0] !== 'ajutor'; }).map(function (x) { return link(x); }).join('') +
+      '<div class="nv-g' + (grpOpen ? ' open' : '') + (inMore ? ' has' : '') + '"><button type="button" class="nv-gb" data-act="sbgrp" aria-expanded="' + grpOpen + '" title="Setări"><span class="ib">' + ic('gear') + '</span><span class="lbl-f">Setări</span><i>' + ic('chevd') + '</i></button>' +
+      '<div class="nv-sub">' + more.map(function (x) { return link(x, 1); }).join('') + '</div></div>' +
+      ROUTES.filter(function (x) { return x[0] === 'ajutor'; }).map(function (x) { return link(x); }).join('');
+    var rail = (isClient() ? '<a class="rb hot" href="#/ajutor" title="Cere o modificare">' + ic('edit') + '</a>' : '<button type="button" class="rb hot" data-act="newclient" title="Client nou">' + ic('plus') + '</button>') +
+      '<a class="rb" href="#/site" title="Vezi site-ul">' + ic('eye') + '</a>' +
+      '<button type="button" class="rb" data-act="' + (isClient() ? 'asagency' : 'asclient') + '" title="' + (isClient() ? 'Înapoi la contul agenției' : 'Vezi ca client') + '">' + ic('swap') + '</button>';
     $('#app').innerHTML =
-      '<div class="sh"><aside class="sb"><a class="logo" href="#/acasa" aria-label="OHI, acasă">' + LOGO + '</a>' + switcher() +
+      '<div class="sh' + (col ? ' sbc' : '') + '"><aside class="sb sb2"><div class="sb2-p"><div class="sb2-main">' +
+      '<div class="sb2-top">' + switcher() + '<button type="button" class="sb2-tg" data-act="sbtog" aria-label="' + (col ? 'Deschide meniul' : 'Strânge meniul') + '" aria-expanded="' + !col + '">' + ic('chevl') + '</button></div>' +
+      '<label class="sb2-q"><span class="ib">' + ic('search') + '</span><input type="search" data-q placeholder="Caută…" aria-label="Caută în meniu" autocomplete="off"><kbd>⌘K</kbd></label>' +
       '<nav class="nv" aria-label="Meniu">' + nav + '</nav>' +
-      '<div class="sb-ft"><span class="av">' + initials(me().name) + '</span><span>' + esc(me().name) + '<small>' + esc(me().label) + '</small></span><button type="button" data-act="logout">Ieși</button></div></aside>' +
+      '<div class="sb-ft"><span class="av">' + initials(me().name) + '</span><span class="sb-me">' + esc(me().name) + '<small>' + esc(me().label) + '</small></span><button type="button" data-act="logout" title="Ieși">' + ic('out') + '<span>Ieși</span></button></div></div>' +
+      '<div class="sb2-rail">' + rail + '</div></div></aside>' +
       '<div><header class="mh"><a class="logo" href="#/acasa" aria-label="OHI">' + LOGO + '</a>' + switcher() + '</header>' +
       '<main class="mn" id="main">' + (isClient() ? '<div class="banner cl"><b>Demo</b> Așa vede ' + esc(demo.client.name) + ' contul ei. <button type="button" data-act="asagency">← Înapoi la contul agenției</button></div>' : '<div class="banner"><b>Demo</b> Datele sunt inventate și nimic nu se trimite.</div>') + html + '</main></div></div>';
-    // desktop labels: full names
-    $$('.sb .nv a').forEach(function (a, i) { var l = a.querySelector('.lbl'); if (window.innerWidth > 760) l.textContent = ROUTES[i][1]; });
+    sbWire();
   }
+  /* search filters the menu; Enter opens the first match; Cmd/Ctrl+K jumps to it. In the folded rail, icons swell
+     near the pointer like a dock. */
+  function sbWire() {
+    var q = $('.sb2 [data-q]'), links = $$('.sb2 .nv a');
+    if (q) {
+      q.addEventListener('input', function () {
+        var v = q.value.trim().toLowerCase(), g = $('.sb2 .nv-g');
+        links.forEach(function (a) { a.hidden = !!v && a.dataset.nm.indexOf(v) < 0; });
+        if (g) { g.classList.toggle('q', !!v); g.hidden = !!v && !$$('.nv-sub a', g).some(function (a) { return !a.hidden; }); }
+      });
+      q.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { var f = links.filter(function (a) { return !a.hidden; })[0]; if (f) { location.hash = f.getAttribute('href'); } }
+        if (e.key === 'Escape') { q.value = ''; q.dispatchEvent(new Event('input')); q.blur(); }
+      });
+      q.addEventListener('focus', function () { if (S.sbc) { S.sbc = false; save(); $('.sh').classList.remove('sbc'); } });
+    }
+    var nv = $('.sb2 .nv'); if (!nv || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var items = $$('.sb2 .nv > a .ib, .sb2 .nv-gb .ib');
+    nv.addEventListener('pointermove', function (e) {
+      if (!$('.sh.sbc')) return;
+      items.forEach(function (b) { var r = b.getBoundingClientRect(), d = Math.abs(e.clientY - (r.top + r.height / 2)); b.style.setProperty('--z', (1 + .32 * Math.max(0, 1 - d / 84)).toFixed(3)); });
+    });
+    nv.addEventListener('pointerleave', function () { items.forEach(function (b) { b.style.setProperty('--z', 1); }); });
+  }
+  document.addEventListener('keydown', function (e) { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { var q = $('.sb2 [data-q]'); if (q && q.offsetParent) { e.preventDefault(); q.focus(); } } });
 
   /* ---------- pages ---------- */
   function pageHome() {
@@ -470,6 +519,8 @@
     if (!t) { if (menuOpen && !e.target.closest('.sw')) { menuOpen = false; render(); } return; }
     var a = t.dataset.act;
     if (a === 'menu') { menuOpen = !menuOpen; render(); return; }
+    if (a === 'sbtog') { S.sbc = !S.sbc; menuOpen = false; save(); $('.sh').classList.toggle('sbc', S.sbc); t.setAttribute('aria-expanded', !S.sbc); t.setAttribute('aria-label', S.sbc ? 'Deschide meniul' : 'Strânge meniul'); return; }
+    if (a === 'sbgrp') { if (S.sbc) { S.sbc = false; S.sbg = true; save(); render(); return; } S.sbg = !t.closest('.nv-g').classList.contains('open'); save(); t.closest('.nv-g').classList.toggle('open', S.sbg); t.setAttribute('aria-expanded', S.sbg); return; }
     if (a === 'logout') { S.logged = false; save(); menuOpen = false; location.hash = ''; render(); return; }
     if (a === 'newclient') { menuOpen = false; render(); newSiteDialog(); return; }
     if (a === 'asclient') { menuOpen = false; S.as = 'client'; save(); location.hash = '#/acasa'; render(); toast('Acum vezi contul ca ' + demo.client.name + ' (clientul).'); return; }
