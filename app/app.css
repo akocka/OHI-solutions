@@ -556,3 +556,42 @@ h1,h2,h3{letter-spacing:-.025em}
 }
 @media(max-width:760px) and (prefers-reduced-motion:reduce){.sb2 .wv-s g{animation:none}.nv-blob{transition:none}}
 @media(max-width:760px){.toast{bottom:118px}}
+
+/* home: the two lists sit on the page, no boxes */
+.hm-box{background:none;border:0;padding:0;border-radius:0}
+.hm-cols{gap:28px 40px}
+.hm-box .ll .lr{border-radius:12px}
+/* quick changes: a chevron at the end of each */
+.qa2>*{align-items:center}
+.qa2 .qa-c{margin-left:auto;display:grid;color:var(--mute);transition:transform .2s,color .2s}
+.qa2 .qa-c svg{width:16px;height:16px;margin:0}
+.qa2>*:hover .qa-c{transform:translateX(3px);color:var(--ink)}
+
+/* requests: quotes / orders switch */
+.rq-t{display:inline-flex;gap:4px;padding:4px;margin:0 0 16px;border-radius:999px;background:rgba(20,19,17,.06)}
+.rq-t button{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border:0;border-radius:999px;background:none;cursor:pointer;font-weight:600;font-size:14px;color:var(--mute);transition:background-color .2s,color .2s,box-shadow .2s}
+.rq-t button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.rq-t button[aria-selected=true]{background:var(--paper,#fff);color:var(--ink);box-shadow:0 2px 8px -3px rgba(20,19,17,.25)}
+.rq-t .cnt{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--focus);color:var(--ink);font-size:11.5px;font-weight:700;display:grid;place-items:center}
+.st.o-noua{background:var(--ink);color:var(--bone)}.st.o-noua::before{background:var(--focus)}
+.st.o-lucru::before{background:#C9A227}.st.o-gata::before{background:#3B82C4}.st.o-livrata::before{background:#2F9E5B}.st.o-anulata{color:var(--mute)}
+.lr p b{font-weight:700;color:var(--ink)}
+@media(max-width:560px){.rq-t{display:flex}.rq-t button{flex:1;justify-content:center;padding:0 10px}}
+
+/* account menu */
+.sw-m{padding:8px;border-radius:18px;min-width:260px}
+.sw-cur{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:rgba(242,238,231,.07);margin:0 0 6px}
+.sw-cur .av{width:42px;height:42px;border-radius:12px;font-size:14px}
+.sw-cur small{display:block;font-size:11.5px;color:rgba(242,238,231,.5)}
+.sw-cur b{display:block;font-size:15.5px;color:var(--bone)}
+.sw-cur em{display:flex;align-items:center;gap:6px;font-style:normal;font-size:12px;color:rgba(242,238,231,.6)}
+.sw-cur .hm-dot{width:7px;height:7px}
+.sw-l{margin:8px 10px 4px;font-size:11.5px;font-weight:600;color:rgba(242,238,231,.45)}
+.sw-sep{height:1px;margin:6px 4px;background:rgba(242,238,231,.09)}
+.sw-m .sw-a{display:flex;align-items:center;gap:12px;width:100%;padding:11px 10px;border:0;border-radius:10px;background:none;color:var(--bone);cursor:pointer;text-align:left;text-decoration:none;font-size:14px}
+.sw-m .sw-a:hover{background:rgba(242,238,231,.08)}
+.sw-m .sw-a svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.sw-m .sw-out{color:#F3A47C}
+@media(max-width:760px){.mh .sw-m{left:auto;right:0;width:min(320px,calc(100vw - 28px))}}
+.rq-sm{display:none}
+@media(max-width:560px){.rq-lg{display:none}.rq-sm{display:inline}}

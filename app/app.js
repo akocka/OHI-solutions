@@ -8,7 +8,7 @@
   var load = function () { try { var s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } };
   var S = load() || { logged: false, siteId: demo.sites[0].id, sites: copy(demo.sites), tickets: copy(demo.tickets), notes: {} };
   var save = function () { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private mode: keep in memory */ } };
-  var draft = null, filter = 'toate', tab = 'texte', device = 'desk', menuOpen = false;
+  var draft = null, filter = 'toate', ltab = 'oferte', ofilter = 'toate', tab = 'texte', device = 'desk', menuOpen = false;
 
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -52,6 +52,8 @@
     ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
     search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
     chevl: '<path d="M14.5 6l-6 6 6 6"/>',
+    chevr: '<path d="M9.5 6l6 6-6 6"/>',
+    bag: '<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
     chevd: '<path d="M6 9.5l6 6 6-6"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
@@ -62,6 +64,28 @@
   };
   var ic = function (k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + I[k] + '</svg>'; };
   var STATUS = { nou: 'Nou', sunat: 'Sunat', oferta: 'Ofertă trimisă', client: 'Client', inchis: 'Închis' };
+  var OSTATUS = { noua: 'Nouă', lucru: 'În lucru', gata: 'Gata', livrata: 'Livrată', anulata: 'Anulată' };
+  /* what the Requests page shows follows the business type chosen at sign-up: quotes for work done to order,
+     orders for things sold; most small businesses get both */
+  function kinds(x) {
+    if (x.kinds) return x.kinds;
+    var t = (x.type || '').toLowerCase();
+    if (/pensiune|cazare|auto/.test(t)) return ['oferte'];
+    if (/magazin/.test(t)) return ['comenzi'];
+    return ['oferte', 'comenzi'];
+  }
+  var DEMO_ORDERS = {
+    'salon-ana': [
+      { id: 'C-318', name: 'Andreea V.', phone: '0700 000 111', items: [['Voucher cadou tuns și coafat', 1, 180]], when: '2026-11-24T12:40', status: 'noua', pay: 'Card online', ship: 'Pe e-mail' },
+      { id: 'C-317', name: 'Bianca S.', phone: '0700 000 112', items: [['Ser reparator păr', 1, 89], ['Șampon fără sulfați', 2, 54]], when: '2026-11-22T17:05', status: 'gata', pay: 'La ridicare', ship: 'Ridicare din salon' },
+      { id: 'C-312', name: 'Diana M.', phone: '0700 000 113', items: [['Voucher cadou vopsit', 1, 250]], when: '2026-11-18T09:30', status: 'livrata', pay: 'Card online', ship: 'Pe e-mail' }],
+    'atelier-lemn': [
+      { id: 'C-104', name: 'Paul N.', phone: '0700 000 311', items: [['Masă de cafea stejar', 1, 1450]], when: '2026-11-23T15:10', status: 'noua', pay: 'Transfer bancar', ship: 'Livrare Mureș' },
+      { id: 'C-101', name: 'Sorin C.', phone: '0700 000 312', items: [['Raft perete nuc', 2, 390]], when: '2026-11-19T10:00', status: 'lucru', pay: 'Ramburs', ship: 'Curier' }]
+  };
+  function orders(x) { if (!x.orders) x.orders = copy(DEMO_ORDERS[x.id] || []); return x.orders; }
+  function total(o) { return o.items.reduce(function (a, i) { return a + i[1] * i[2]; }, 0); }
+  function lei(n) { return n.toLocaleString('ro-RO') + ' lei'; }
   var SITE_ST = { live: 'Online', preview: 'Gata de aprobat', progress: 'În lucru' };
   var ROUTES = [
     ['acasa', 'Acasă', 'home'], ['cereri', 'Cereri', 'inbox'], ['site', 'Site-ul meu', 'edit'], ['functii', 'Pluginuri', 'plug'],
@@ -90,18 +114,27 @@
   var me = function () { return isClient() ? { name: demo.client.name, email: demo.client.email, label: 'Proprietar · ' + site().name } : { name: demo.user.name, email: demo.user.email, label: 'Cont agenție' }; };
 
   /* ---------- shell ---------- */
+  /* account menu: the business you are in, your other businesses, add one, settings, log out */
   function switcher() {
-    var s = site();
-    if (isClient()) return '<div class="sw"><div class="sw-b sw-one"><span class="av">' + initials(s.name) + '</span><span><b>' + esc(s.name) + '</b><small>' + esc(s.domain) + '</small></span></div></div>';
+    var s = site(), cl = isClient();
+    var others = cl ? [] : S.sites.filter(function (x) { return x.id !== s.id; });
     return '<div class="sw"><button class="sw-b" type="button" aria-haspopup="true" aria-expanded="' + menuOpen + '" data-act="menu"><span class="av">' + initials(s.name) + '</span><span><b>' + esc(s.name) + '</b><small>' + esc(s.domain) + '</small></span><i>▾</i></button>' +
-      (menuOpen ? '<div class="sw-m" role="menu">' + S.sites.map(function (x) {
-        return '<button type="button" role="menuitem" data-site="' + x.id + '" aria-current="' + (x.id === s.id) + '"><span class="av">' + initials(x.name) + '</span><span>' + esc(x.name) + '<small>' + SITE_ST[x.status] + '</small></span></button>';
-      }).join('') + '<button type="button" class="sw-add" data-act="newclient">+ Client nou</button><button type="button" class="sw-add" data-act="asclient">Vezi cum arată pentru client →</button></div>' : '') + '</div>';
+      (menuOpen ? '<div class="sw-m" role="menu">' +
+        '<div class="sw-cur"><span class="av">' + initials(s.name) + '</span><span><small>Contul principal</small><b>' + esc(s.name) + '</b><em><span class="hm-dot ' + s.status + '"></span>' + SITE_ST[s.status] + ' · ' + esc(s.domain) + '</em></span></div>' +
+        (others.length ? '<p class="sw-l">Celelalte firme</p>' + others.map(function (x) {
+          return '<button type="button" role="menuitem" data-site="' + x.id + '"><span class="av">' + initials(x.name) + '</span><span>' + esc(x.name) + '<small>' + SITE_ST[x.status] + '</small></span></button>';
+        }).join('') : '') +
+        '<div class="sw-sep"></div>' +
+        (cl ? '' : '<button type="button" role="menuitem" class="sw-a" data-act="newclient">' + ic('plus') + '<span>Adaugă o altă firmă</span></button>') +
+        '<a role="menuitem" class="sw-a" href="#/gazduire" data-act="menuclose">' + ic('gear') + '<span>Setări</span></a>' +
+        (cl ? '<button type="button" role="menuitem" class="sw-a" data-act="asagency">' + ic('swap') + '<span>Înapoi la contul agenției</span></button>' : '<button type="button" role="menuitem" class="sw-a" data-act="asclient">' + ic('eye') + '<span>Vezi cum arată pentru client</span></button>') +
+        '<button type="button" role="menuitem" class="sw-a sw-out" data-act="logout">' + ic('out') + '<span>Ieși din cont</span></button>' +
+      '</div>' : '') + '</div>';
   }
   /* sidebar: a floating panel that folds into an icon rail (state kept in S.sbc); the open page becomes a tab
      joined to the light quick-action rail; settings pages sit in one group that opens like a drawer */
   function shell(r, html) {
-    var newLeads = site().leads.filter(function (l) { return l.status === 'nou'; }).length;
+    var newLeads = site().leads.filter(function (l) { return l.status === 'nou'; }).length + (kinds(site()).indexOf('comenzi') > -1 ? orders(site()).filter(function (o) { return o.status === 'noua'; }).length : 0);
     var more = ROUTES.filter(function (x) { return x[3]; }), inMore = more.some(function (x) { return x[0] === r; });
     if (S.sbg === undefined) S.sbg = inMore;
     var grpOpen = S.sbg || inMore, col = !!S.sbc;
@@ -164,7 +197,17 @@
     blob.style.setProperty('--w', Math.min(cur.offsetWidth - 6, 74) + 'px'); blob.style.setProperty('--h', (cur.offsetHeight - 2) + 'px'); blob.style.setProperty('--t', (cur.offsetTop + 1) + 'px');
     var tx = cur.offsetLeft + cur.offsetWidth / 2, quiet = matchMedia('(prefers-reduced-motion: reduce)').matches;
     blob.classList.toggle('home', home);
-    if (nvPrev === null || quiet || nvPrev === tx) { blob.style.setProperty('--x', tx + 'px'); nvPrev = tx; return; }
+    if (nvPrev === null || quiet || nvPrev === tx) {
+      blob.style.transition = 'none'; blob.style.setProperty('--x', tx + 'px'); nvPrev = tx;
+      /* measure again once layout and fonts have settled, still without animating */
+      requestAnimationFrame(function () { requestAnimationFrame(function () {
+        var c2 = $('.sb2 .nv a[aria-current=page]'); if (!c2 || !blob.isConnected) return;
+        blob.style.setProperty('--w', Math.min(c2.offsetWidth - 6, 74) + 'px'); blob.style.setProperty('--h', (c2.offsetHeight - 2) + 'px'); blob.style.setProperty('--t', (c2.offsetTop + 1) + 'px');
+        nvPrev = c2.offsetLeft + c2.offsetWidth / 2; blob.style.setProperty('--x', nvPrev + 'px');
+        requestAnimationFrame(function () { blob.style.transition = ''; });
+      }); });
+      return;
+    }
     blob.style.setProperty('--x', nvPrev + 'px'); blob.style.setProperty('--d', (tx > nvPrev ? 1 : -1));
     void blob.offsetWidth;
     blob.classList.add('go'); blob.style.setProperty('--x', tx + 'px');
@@ -193,12 +236,12 @@
       '</section>' +
       '<div class="hm-cols"><section class="hm-box"><div class="hm-bh"><h2>Ultimele cereri</h2><a href="#/cereri">Vezi toate</a></div><div class="ll">' + latest + '</div></section>' +
         '<section class="hm-box"><div class="hm-bh"><h2>Schimbi rapid</h2></div><div class="qa2">' +
-          '<button type="button" data-go="site" data-tab="program">' + ic('clock') + '<span><b>Programul</b>Ore de lucru, zile libere</span></button>' +
-          '<button type="button" data-go="site" data-tab="preturi">' + ic('tag') + '<span><b>Prețuri</b>Servicii și tarife</span></button>' +
-          '<button type="button" data-go="site" data-tab="texte">' + ic('edit') + '<span><b>Texte</b>Titlu, descriere, despre</span></button>' +
-          '<a href="#/gazduire">' + ic('globe') + '<span><b>Domeniu</b>Adresa site-ului</span></a>' +
-          '<a href="#/integrari">' + ic('link') + '<span><b>Integrări</b>Google, e-mail, Stripe</span></a>' +
-          '<a href="#/echipa">' + ic('users') + '<span><b>Echipă</b>Cine are acces</span></a>' +
+          '<button type="button" data-go="site" data-tab="program">' + ic('clock') + '<span><b>Programul</b>Ore de lucru, zile libere</span><i class="qa-c">' + ic('chevr') + '</i></button>' +
+          '<button type="button" data-go="site" data-tab="preturi">' + ic('tag') + '<span><b>Prețuri</b>Servicii și tarife</span><i class="qa-c">' + ic('chevr') + '</i></button>' +
+          '<button type="button" data-go="site" data-tab="texte">' + ic('edit') + '<span><b>Texte</b>Titlu, descriere, despre</span><i class="qa-c">' + ic('chevr') + '</i></button>' +
+          '<a href="#/gazduire">' + ic('globe') + '<span><b>Domeniu</b>Adresa site-ului</span><i class="qa-c">' + ic('chevr') + '</i></a>' +
+          '<a href="#/integrari">' + ic('link') + '<span><b>Integrări</b>Google, e-mail, Stripe</span><i class="qa-c">' + ic('chevr') + '</i></a>' +
+          '<a href="#/echipa">' + ic('users') + '<span><b>Echipă</b>Cine are acces</span><i class="qa-c">' + ic('chevr') + '</i></a>' +
         '</div></section></div>';
   }
   /* 7-day visits as a small area chart with day initials */
@@ -213,13 +256,47 @@
     return '<button type="button" class="lr" data-lead="' + l.id + '"><span class="lr-top"><span class="st ' + l.status + '">' + STATUS[l.status] + '</span><b>' + esc(l.name) + '</b></span><small>' + when(l.when) + '</small><p>' + esc(l.what) + '</p></button>';
   }
   function pageLeads() {
-    var s = site(), list = s.leads.filter(function (l) { return filter === 'toate' || l.status === filter; });
-    var counts = function (k) { return s.leads.filter(function (l) { return k === 'toate' || l.status === k; }).length; };
-    return '<div class="tb"><div><h1>Cereri</h1><p>Tot ce trimit clienții prin formularele de pe site.</p></div></div>' +
-      '<div class="flt" role="group" aria-label="Filtru">' + ['toate', 'nou', 'sunat', 'oferta', 'client', 'inchis'].map(function (k) {
-        return '<button type="button" data-filter="' + k + '" aria-pressed="' + (filter === k) + '">' + (k === 'toate' ? 'Toate' : STATUS[k]) + ' · ' + counts(k) + '</button>';
+    var s = site(), K = kinds(s); if (K.indexOf(ltab) < 0) ltab = K[0];
+    var nq = s.leads.filter(function (l) { return l.status === 'nou'; }).length, no = K.indexOf('comenzi') > -1 ? orders(s).filter(function (o) { return o.status === 'noua'; }).length : 0;
+    var tabs = K.length > 1 ? '<div class="rq-t" role="tablist" aria-label="Tip">' +
+      '<button type="button" role="tab" data-ltab="oferte" aria-selected="' + (ltab === 'oferte') + '">' + ic('inbox') + '<span class="rq-lg">Cereri de ofertă</span><span class="rq-sm">Oferte</span>' + (nq ? '<span class="cnt">' + nq + '</span>' : '') + '</button>' +
+      '<button type="button" role="tab" data-ltab="comenzi" aria-selected="' + (ltab === 'comenzi') + '">' + ic('bag') + 'Comenzi' + (no ? '<span class="cnt">' + no + '</span>' : '') + '</button></div>' : '';
+    var head = '<div class="tb"><div><h1>' + (K.length > 1 ? 'Cereri' : ltab === 'oferte' ? 'Cereri de ofertă' : 'Comenzi') + '</h1><p>' +
+      (ltab === 'oferte' ? 'Ce îți cer clienții prin formularele de pe site: oferte, programări, întrebări.' : 'Ce cumpără clienții de pe site, de la plată până la livrare.') + '</p></div></div>' + tabs;
+    if (ltab === 'oferte') {
+      var list = s.leads.filter(function (l) { return filter === 'toate' || l.status === filter; });
+      var counts = function (k) { return s.leads.filter(function (l) { return k === 'toate' || l.status === k; }).length; };
+      return head + '<div class="flt" role="group" aria-label="Filtru">' + ['toate', 'nou', 'sunat', 'oferta', 'client', 'inchis'].map(function (k) {
+          return '<button type="button" data-filter="' + k + '" aria-pressed="' + (filter === k) + '">' + (k === 'toate' ? 'Toate' : STATUS[k]) + ' · ' + counts(k) + '</button>';
+        }).join('') + '</div>' +
+        '<section class="cd"><div class="ll">' + (list.map(leadRow).join('') || '<p class="empty">Nicio cerere aici.</p>') + '</div></section>';
+    }
+    var O = orders(s), ol = O.filter(function (o) { return ofilter === 'toate' || o.status === ofilter; });
+    var oc = function (k) { return O.filter(function (o) { return k === 'toate' || o.status === k; }).length; };
+    return head + '<div class="flt" role="group" aria-label="Filtru">' + ['toate', 'noua', 'lucru', 'gata', 'livrata', 'anulata'].map(function (k) {
+        return '<button type="button" data-ofilter="' + k + '" aria-pressed="' + (ofilter === k) + '">' + (k === 'toate' ? 'Toate' : OSTATUS[k]) + ' · ' + oc(k) + '</button>';
       }).join('') + '</div>' +
-      '<section class="cd"><div class="ll">' + (list.map(leadRow).join('') || '<p class="empty">Nicio cerere aici.</p>') + '</div></section>';
+      '<section class="cd"><div class="ll">' + (ol.map(function (o) {
+        return '<button type="button" class="lr" data-order="' + o.id + '"><span class="lr-top"><span class="st o-' + o.status + '">' + OSTATUS[o.status] + '</span><b>' + esc(o.name) + '</b></span><small>' + when(o.when) + '</small>' +
+          '<p>' + esc(o.items.map(function (i) { return (i[1] > 1 ? i[1] + ' × ' : '') + i[0]; }).join(', ')) + ' · <b>' + lei(total(o)) + '</b></p></button>';
+      }).join('') || '<p class="empty">' + (O.length ? 'Nicio comandă aici.' : 'Încă nu ai comenzi. Când cineva cumpără de pe site, comanda apare aici.') + '</p>') + '</div></section>';
+  }
+  function openOrder(id) {
+    var o = orders(site()).filter(function (x) { return x.id === id; })[0]; if (!o) return;
+    var bg = document.createElement('div'); bg.className = 'dw-bg';
+    var d = document.createElement('aside'); d.className = 'dw'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Comanda ' + o.id);
+    d.innerHTML = '<div class="dw-h"><div><small style="color:var(--mute)">' + esc(o.id) + ' · ' + when(o.when) + '</small><h2>' + esc(o.name) + '</h2></div><button class="x" type="button" aria-label="Închide">×</button></div>' +
+      '<table class="tbl" style="margin:0 0 16px"><tbody>' + o.items.map(function (i) { return '<tr><td>' + esc(i[0]) + '</td><td style="text-align:right;white-space:nowrap">' + i[1] + ' × ' + lei(i[2]) + '</td></tr>'; }).join('') +
+      '<tr><td><b>Total</b></td><td style="text-align:right"><b>' + lei(total(o)) + '</b></td></tr></tbody></table>' +
+      '<dl class="dl"><dt>Telefon</dt><dd>' + esc(o.phone) + '</dd><dt>Plată</dt><dd>' + esc(o.pay) + '</dd><dt>Livrare</dt><dd>' + esc(o.ship) + '</dd></dl>' +
+      '<div class="tb-a" style="margin:0 0 20px"><a class="bt bt-p" href="tel:' + esc(o.phone.replace(/\s/g, '')) + '">' + ic('phone') + 'Sună</a></div>' +
+      '<p style="font-size:13px;font-weight:600;margin:0 0 8px">Stare</p><div class="seg" role="group">' + Object.keys(OSTATUS).map(function (k) {
+        return '<button type="button" data-ost="' + k + '" aria-pressed="' + (o.status === k) + '">' + OSTATUS[k] + '</button>'; }).join('') + '</div>';
+    var close = function () { bg.remove(); d.remove(); document.removeEventListener('keydown', key); render(); };
+    var key = function (e) { if (e.key === 'Escape') close(); };
+    bg.addEventListener('click', close); d.querySelector('.x').addEventListener('click', close); document.addEventListener('keydown', key);
+    d.addEventListener('click', function (e) { var b = e.target.closest('[data-ost]'); if (!b) return; o.status = b.dataset.ost; save(); $$('[data-ost]', d).forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); toast('Comanda: ' + OSTATUS[o.status]); });
+    document.body.appendChild(bg); document.body.appendChild(d); d.querySelector('.x').focus();
   }
   function openLead(id) {
     var s = site(), l = s.leads.filter(function (x) { return x.id === id; })[0]; if (!l) return;
@@ -529,10 +606,11 @@
   window.__ohiRenderReady = function (w) { $$('iframe[data-pv]').forEach(function (f) { if (f.contentWindow === w) w.OHIRender.render(modelOf(f.dataset.pv === 'draft' ? draft : site()), {}); }); };
 
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-ig],[data-igc],[data-igtest],[data-trm],[data-act],[data-site],[data-lead],[data-filter],[data-go],[data-tab2],[data-dev],[data-ao],[data-add],[data-rm],[data-plug],[data-plset],[data-plcat],[data-dns],[data-rmdom]');
+    var t = e.target.closest('[data-ig],[data-igc],[data-igtest],[data-trm],[data-act],[data-site],[data-lead],[data-filter],[data-ofilter],[data-ltab],[data-order],[data-go],[data-tab2],[data-dev],[data-ao],[data-add],[data-rm],[data-plug],[data-plset],[data-plcat],[data-dns],[data-rmdom]');
     if (!t) { if (menuOpen && !e.target.closest('.sw')) { menuOpen = false; render(); } return; }
     var a = t.dataset.act;
     if (a === 'menu') { menuOpen = !menuOpen; render(); return; }
+    if (a === 'menuclose') { menuOpen = false; return; }
     if (a === 'rotok') { S.rotOk = true; save(); var rt = $('.rot'); if (rt) rt.remove(); return; }
     if (a === 'sbtog') { S.sbc = !S.sbc; menuOpen = false; save(); $('.sh').classList.toggle('sbc', S.sbc); t.setAttribute('aria-expanded', !S.sbc); t.setAttribute('aria-label', S.sbc ? 'Deschide meniul' : 'Strânge meniul'); return; }
     if (a === 'sbgrp') { if (S.sbc) { S.sbc = false; S.sbg = true; save(); render(); return; } S.sbg = !t.closest('.nv-g').classList.contains('open'); save(); t.closest('.nv-g').classList.toggle('open', S.sbg); t.setAttribute('aria-expanded', S.sbg); return; }
@@ -556,9 +634,12 @@
     if (a === 'open') { e.preventDefault(); toast('În platforma reală se deschide ' + site().domain + '.'); return; }
     if (a === 'publish') { site().content = copy(draft.content); site().model = modelOf(site()); save(); render(); toast('Publicat pe ' + site().domain); return; }
     if (a === 'discard') { draft = null; render(); toast('Modificările au fost anulate.'); return; }
-    if (t.dataset.site) { S.siteId = t.dataset.site; menuOpen = false; draft = null; filter = 'toate'; save(); render(); return; }
+    if (t.dataset.site) { S.siteId = t.dataset.site; menuOpen = false; draft = null; filter = 'toate'; ofilter = 'toate'; save(); render(); return; }
     if (t.dataset.lead) { openLead(t.dataset.lead); return; }
     if (t.dataset.filter) { filter = t.dataset.filter; render(); return; }
+    if (t.dataset.ofilter) { ofilter = t.dataset.ofilter; render(); return; }
+    if (t.dataset.ltab) { ltab = t.dataset.ltab; render(); return; }
+    if (t.dataset.order) { openOrder(t.dataset.order); return; }
     if (t.dataset.go) { tab = t.dataset.tab || tab; location.hash = '#/' + t.dataset.go; return; }
     if (t.dataset.tab2) { tab = t.dataset.tab2; render(); return; }
     if (t.dataset.dev) { device = t.dataset.dev; render(); return; }
