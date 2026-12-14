@@ -2,3 +2,5 @@ supabase/
 api-tests/
 *.md
 tools/
+_brand/
+_logo/
