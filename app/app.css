@@ -508,3 +508,48 @@ h1,h2,h3{letter-spacing:-.025em}
   .sbc .sb2 .nv a,.sbc .sb2 .nv-gb{width:40px;height:40px}
   .sbc .sb2 .ib{width:34px;height:34px}
 }
+
+/* home: slim status row when the site waits for approval */
+.hm-pv{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 14px;margin:0 0 22px;border-radius:var(--r);background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.hm-pv .bt{margin-left:auto}
+
+/* ---------- phone bar: home in the middle as a round water-filled button; a drop slides between tabs ---------- */
+.nv-blob,.sb2 .wv{display:none}
+@media(max-width:760px){
+  .sb.sb2{background:linear-gradient(180deg,#2A211A,#17120E);border-radius:26px 26px 0 0;box-shadow:0 -14px 30px -18px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08);padding-top:8px}
+  .sb2 .nv{position:relative;align-items:flex-end}
+  .sb2 .nv a[href="#/cereri"]{order:1}.sb2 .nv a[href="#/site"]{order:2}.sb2 .nv a[href="#/acasa"]{order:3}.sb2 .nv a[href="#/functii"]{order:4}.sb2 .nv a[href="#/ajutor"]{order:5}
+  .sb2 .nv a{z-index:1;background:none!important;color:rgba(246,237,227,.6);transition:color .3s}
+  .sb2 .nv a[aria-current=page]{color:#fff}
+  .sb2 .nv a[aria-current=page]::before{display:none}
+  .sb2 .nv a svg{transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
+  .sb2 .nv a.landed svg{animation:bob .7s cubic-bezier(.3,1.6,.5,1)}
+  @keyframes bob{0%{transform:translateY(0)}35%{transform:translateY(-4px) scale(1.12)}100%{transform:none}}
+  /* the drop */
+  .nv-blob{display:block;position:absolute;z-index:0;left:0;top:2px;width:58px;height:46px;margin-left:-29px;border-radius:23px;translate:var(--x,-200px) 0;
+    background:radial-gradient(60% 70% at 35% 25%,rgba(255,255,255,.28),transparent 60%),linear-gradient(180deg,rgba(224,102,44,.55),rgba(196,82,31,.38));
+    box-shadow:inset 0 1px 1px rgba(255,255,255,.35),inset 0 -6px 12px rgba(120,40,10,.35),0 6px 16px -6px rgba(224,102,44,.6);transition:translate .52s cubic-bezier(.65,0,.25,1),opacity .3s}
+  .nv-blob.go{animation:swim .52s cubic-bezier(.65,0,.25,1)}
+  @keyframes swim{0%{scale:1 1;border-radius:23px}35%{scale:1.75 .66;border-radius:30px 18px 18px 30px}70%{scale:.86 1.12}100%{scale:1 1}}
+  .nv-blob.splash{animation:jelly .7s cubic-bezier(.3,1.6,.5,1)}
+  @keyframes jelly{0%{scale:1.15 .82}30%{scale:.92 1.1}60%{scale:1.05 .96}100%{scale:1 1}}
+  .nv-blob::before,.nv-blob::after{content:"";position:absolute;inset:0;border-radius:inherit;border:2px solid rgba(255,190,150,.55);opacity:0}
+  .nv-blob.splash::before{animation:ring .7s ease-out}
+  .nv-blob.splash::after{animation:ring .7s .12s ease-out}
+  @keyframes ring{0%{opacity:.8;scale:1}100%{opacity:0;scale:1.6 1.9}}
+  .nv-blob.home{opacity:0}
+  /* home: a round button in the middle, raised, with water inside that sways; on home the water rises */
+  .sb2 .nv a[href="#/acasa"]{flex:0 0 74px;padding-top:0;margin-top:-26px;gap:4px}
+  .sb2 .nv a[href="#/acasa"] .ib{display:grid;place-items:center;position:relative;overflow:hidden;width:60px;height:60px;border-radius:50%;
+    background:radial-gradient(70% 70% at 35% 25%,#4A3829,#241B14);box-shadow:0 0 0 5px #221A14,0 12px 24px -8px rgba(0,0,0,.7),inset 0 1px 1px rgba(255,255,255,.15);transition:box-shadow .4s}
+  .sb2 .nv a[href="#/acasa"] svg{position:relative;z-index:2;width:24px;height:24px;color:#F6EDE3;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+  .sb2 .wv{display:block;position:absolute;z-index:1;left:-50%;width:200%;height:200%;top:78%;border-radius:42%;background:linear-gradient(180deg,#F07A3E,#C4521F);animation:spin 7s linear infinite;transition:top .9s cubic-bezier(.3,1.3,.5,1)}
+  .sb2 .wv.w2{opacity:.45;border-radius:38%;animation-duration:11s;top:72%;background:#FFB27E}
+  .sb2 .nv a[href="#/acasa"][aria-current=page] .wv{top:34%}
+  .sb2 .nv a[href="#/acasa"][aria-current=page] .wv.w2{top:26%}
+  .sb2 .nv a[href="#/acasa"][aria-current=page] .ib{box-shadow:0 0 0 5px #221A14,0 14px 28px -8px rgba(224,102,44,.75),inset 0 1px 1px rgba(255,255,255,.2)}
+  @keyframes spin{to{rotate:360deg}}
+  .sb2 .nv a[href="#/acasa"] .lbl{font-weight:600}
+}
+@media(max-width:760px) and (prefers-reduced-motion:reduce){.sb2 .wv{animation:none}.nv-blob{transition:none}}
+@media(max-width:760px){.toast{bottom:118px}}

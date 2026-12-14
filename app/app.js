@@ -108,7 +108,7 @@
     var link = function (x, sub) {
       var full = x[0] === 'site' ? 'Site' : x[1];
       return '<a href="#/' + x[0] + '"' + (x[3] ? ' class="more' + (sub ? ' sub' : '') + '"' : '') + (x[0] === r ? ' aria-current="page"' : '') + ' data-nm="' + esc(x[1].toLowerCase()) + '" title="' + esc(x[1]) + '">' +
-        '<span class="ib">' + ic(x[2]) + '</span><span class="lbl">' + (x[0] === 'site' ? 'Site' : x[1].split(' ')[0]) + '</span><span class="lbl-f">' + esc(full) + '</span>' +
+        '<span class="ib">' + (x[0] === 'acasa' ? '<span class="wv"></span><span class="wv w2"></span>' : '') + ic(x[2]) + '</span><span class="lbl">' + (x[0] === 'site' ? 'Site' : x[1].split(' ')[0]) + '</span><span class="lbl-f">' + esc(full) + '</span>' +
         (x[0] === 'cereri' && newLeads ? '<span class="cnt">' + newLeads + '</span>' : '') + '</a>';
     };
     var nav = ROUTES.filter(function (x) { return !x[3] && x[0] !== 'ajutor'; }).map(function (x) { return link(x); }).join('') +
@@ -122,7 +122,7 @@
       '<div class="sh' + (col ? ' sbc' : '') + '"><aside class="sb sb2"><div class="sb2-p"><div class="sb2-main">' +
       '<div class="sb2-top">' + switcher() + '<button type="button" class="sb2-tg" data-act="sbtog" aria-label="' + (col ? 'Deschide meniul' : 'Strânge meniul') + '" aria-expanded="' + !col + '">' + ic('chevl') + '</button></div>' +
       '<label class="sb2-q"><span class="ib">' + ic('search') + '</span><input type="search" data-q placeholder="Caută…" aria-label="Caută în meniu" autocomplete="off"><kbd>⌘K</kbd></label>' +
-      '<nav class="nv" aria-label="Meniu">' + nav + '</nav>' +
+      '<nav class="nv" aria-label="Meniu"><span class="nv-blob" aria-hidden="true"></span>' + nav + '</nav>' +
       '<div class="sb-ft"><span class="av">' + initials(me().name) + '</span><span class="sb-me">' + esc(me().name) + '<small>' + esc(me().label) + '</small></span><button type="button" data-act="logout" title="Ieși">' + ic('out') + '<span>Ieși</span></button></div></div>' +
       '<div class="sb2-rail">' + rail + '</div></div></aside>' +
       (S.rotOk ? '' : '<div class="rot" role="dialog" aria-modal="true" aria-labelledby="rot-h"><div class="rot-c"><div class="rot-ph" aria-hidden="true"><i></i></div><h2 id="rot-h">Întoarce telefonul</h2><p>Contul tău arată cel mai bine pe orizontală sau pe calculator.</p><button type="button" data-act="rotok">Continuă pe verticală</button></div></div>') +
@@ -146,6 +146,7 @@
       });
       q.addEventListener('focus', function () { if (S.sbc) { S.sbc = false; save(); $('.sh').classList.remove('sbc'); } });
     }
+    swim();
     var nv = $('.sb2 .nv'); if (!nv || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     var items = $$('.sb2 .nv > a .ib, .sb2 .nv-gb .ib');
     nv.addEventListener('pointermove', function (e) {
@@ -154,6 +155,22 @@
     });
     nv.addEventListener('pointerleave', function () { items.forEach(function (b) { b.style.setProperty('--z', 1); }); });
   }
+  /* phone bar: a drop of water slides from the last tab to the new one, stretching on the way and splashing when it lands */
+  var nvPrev = null;
+  function swim() {
+    var blob = $('.sb2 .nv-blob'), cur = $('.sb2 .nv a[aria-current=page]');
+    if (!blob || !cur || !matchMedia('(max-width:760px)').matches) return;
+    var nav = blob.parentNode, home = cur.getAttribute('href') === '#/acasa';
+    var tx = cur.offsetLeft + cur.offsetWidth / 2, quiet = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    blob.classList.toggle('home', home);
+    if (nvPrev === null || quiet || nvPrev === tx) { blob.style.setProperty('--x', tx + 'px'); nvPrev = tx; return; }
+    blob.style.setProperty('--x', nvPrev + 'px'); blob.style.setProperty('--d', (tx > nvPrev ? 1 : -1));
+    void blob.offsetWidth;
+    blob.classList.add('go'); blob.style.setProperty('--x', tx + 'px');
+    setTimeout(function () { blob.classList.remove('go'); blob.classList.add('splash'); cur.classList.add('landed'); setTimeout(function () { blob.classList.remove('splash'); }, 700); }, 520);
+    nvPrev = tx; nav.dataset.ok = 1;
+  }
+  addEventListener('resize', function () { nvPrev = null; swim(); });
   document.addEventListener('keydown', function (e) { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { var q = $('.sb2 [data-q]'); if (q && q.offsetParent) { e.preventDefault(); q.focus(); } } });
 
   /* ---------- pages ---------- */
@@ -167,12 +184,7 @@
     return (isClient() ? '<section class="ag2"><div><b>Site-ul tău e făcut și îngrijit de ' + esc(demo.client.agency) + '.</b><span>Pentru o schimbare mai mare sau o idee nouă, le scrii direct de aici.</span></div><a class="bt bt-s" href="#/ajutor">Cere o modificare</a></section>' : '') +
       '<header class="hm-h"><div><p class="hm-d">' + esc(today) + '</p><h1>' + hello + ', ' + esc(me().name) + '</h1></div>' +
         (nl.length ? '<a class="hm-new" href="#/cereri"><span class="dot"></span>' + nl.length + ' ' + (nl.length === 1 ? 'cerere nouă' : 'cereri noi') + '</a>' : '<span class="hm-quiet">Nicio cerere nouă. Totul e la zi.</span>') + '</header>' +
-      '<section class="hm-win" aria-label="Site-ul ' + esc(s.name) + '">' +
-        '<div class="hm-bar"><span class="hm-url"><span class="hm-dot ' + s.status + '"></span>' + esc(s.domain) + '</span><span class="hm-st">' + SITE_ST[s.status] + '</span>' +
-          '<div class="hm-act">' + (s.status === 'preview' ? '<button class="bt bt-p" type="button" data-act="approve">Aprobă și publică</button>' : '') +
-          '<a class="bt bt-l" href="/app/render.html?site=' + encodeURIComponent(s.id) + '" target="_blank" rel="noopener">' + ic('ext') + '<span>Deschide site-ul</span></a>' +
-          '<a class="bt bt-p" href="/app/builder.html?site=' + encodeURIComponent(s.id) + '">' + ic('edit') + 'Editează</a></div></div>' +
-        '<div class="hm-view"><iframe src="/app/render.html" title="Previzualizare ' + esc(s.name) + '" tabindex="-1" data-pv></iframe></div></section>' +
+      (s.status === 'preview' ? '<section class="hm-pv"><span class="hm-url"><span class="hm-dot ' + s.status + '"></span>' + esc(s.domain) + '</span><span>Site-ul e gata de verificat.</span><button class="bt bt-p" type="button" data-act="approve">Aprobă și publică</button></section>' : '') +
       '<section class="hm-nums" aria-label="Pe scurt">' +
         '<div class="hm-n"><span class="hm-l">Vizite în ultimele 7 zile</span><b data-count="' + total + '">' + total + '</b>' + area(s.visits) + '</div>' +
         '<div class="hm-n"><span class="hm-l">Cereri noi</span><b data-count="' + nl.length + '">' + nl.length + '</b><span class="hm-s">' + s.leads.length + ' în total, ' + s.leads.filter(function (l) { return l.status === 'rezolvat'; }).length + ' rezolvate</span></div>' +
