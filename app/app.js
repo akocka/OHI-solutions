@@ -108,7 +108,7 @@
     var link = function (x, sub) {
       var full = x[0] === 'site' ? 'Site' : x[1];
       return '<a href="#/' + x[0] + '"' + (x[3] ? ' class="more' + (sub ? ' sub' : '') + '"' : '') + (x[0] === r ? ' aria-current="page"' : '') + ' data-nm="' + esc(x[1].toLowerCase()) + '" title="' + esc(x[1]) + '">' +
-        '<span class="ib">' + (x[0] === 'acasa' ? '<span class="wv"></span><span class="wv w2"></span>' : '') + ic(x[2]) + '</span><span class="lbl">' + (x[0] === 'site' ? 'Site' : x[1].split(' ')[0]) + '</span><span class="lbl-f">' + esc(full) + '</span>' +
+        '<span class="ib">' + (x[0] === 'acasa' ? '<svg class="wv-s" viewBox="0 0 60 60" aria-hidden="true"><defs><linearGradient id="wvg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9A5E"/><stop offset=".45" stop-color="#E0662C"/><stop offset="1" stop-color="#9E3E14"/></linearGradient></defs><g class="wv-lv"><g class="wv-b"><path d="M0 30 C10 26 20 26 30 30 S50 34 60 30 S80 26 90 30 S110 34 120 30 V80 H0Z" fill="#FFB27E" opacity=".45"/></g><g class="wv-f"><path d="M0 30 C10 26 20 26 30 30 S50 34 60 30 S80 26 90 30 S110 34 120 30 V80 H0Z" fill="url(#wvg)"/><path d="M0 30 C10 26 20 26 30 30 S50 34 60 30 S80 26 90 30 S110 34 120 30" fill="none" stroke="#FFD3B4" stroke-width="1.2" opacity=".8"/></g></g></svg>' : '') + ic(x[2]) + '</span><span class="lbl">' + (x[0] === 'site' ? 'Site' : x[1].split(' ')[0]) + '</span><span class="lbl-f">' + esc(full) + '</span>' +
         (x[0] === 'cereri' && newLeads ? '<span class="cnt">' + newLeads + '</span>' : '') + '</a>';
     };
     var nav = ROUTES.filter(function (x) { return !x[3] && x[0] !== 'ajutor'; }).map(function (x) { return link(x); }).join('') +
@@ -161,6 +161,7 @@
     var blob = $('.sb2 .nv-blob'), cur = $('.sb2 .nv a[aria-current=page]');
     if (!blob || !cur || !matchMedia('(max-width:760px)').matches) return;
     var nav = blob.parentNode, home = cur.getAttribute('href') === '#/acasa';
+    blob.style.setProperty('--w', Math.min(cur.offsetWidth - 6, 74) + 'px'); blob.style.setProperty('--h', (cur.offsetHeight - 2) + 'px'); blob.style.setProperty('--t', (cur.offsetTop + 1) + 'px');
     var tx = cur.offsetLeft + cur.offsetWidth / 2, quiet = matchMedia('(prefers-reduced-motion: reduce)').matches;
     blob.classList.toggle('home', home);
     if (nvPrev === null || quiet || nvPrev === tx) { blob.style.setProperty('--x', tx + 'px'); nvPrev = tx; return; }
