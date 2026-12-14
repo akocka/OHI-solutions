@@ -125,6 +125,7 @@
       '<nav class="nv" aria-label="Meniu">' + nav + '</nav>' +
       '<div class="sb-ft"><span class="av">' + initials(me().name) + '</span><span class="sb-me">' + esc(me().name) + '<small>' + esc(me().label) + '</small></span><button type="button" data-act="logout" title="Ieși">' + ic('out') + '<span>Ieși</span></button></div></div>' +
       '<div class="sb2-rail">' + rail + '</div></div></aside>' +
+      (S.rotOk ? '' : '<div class="rot" role="dialog" aria-modal="true" aria-labelledby="rot-h"><div class="rot-c"><div class="rot-ph" aria-hidden="true"><i></i></div><h2 id="rot-h">Întoarce telefonul</h2><p>Contul tău arată cel mai bine pe orizontală sau pe calculator.</p><button type="button" data-act="rotok">Continuă pe verticală</button></div></div>') +
       '<div><header class="mh"><a class="logo" href="#/acasa" aria-label="OHI">' + LOGO + '</a>' + switcher() + '</header>' +
       '<main class="mn" id="main">' + (isClient() ? '<div class="banner cl"><b>Demo</b> Așa vede ' + esc(demo.client.name) + ' contul ei. <button type="button" data-act="asagency">← Înapoi la contul agenției</button></div>' : '<div class="banner"><b>Demo</b> Datele sunt inventate și nimic nu se trimite.</div>') + html + '</main></div></div>';
     sbWire();
@@ -519,6 +520,7 @@
     if (!t) { if (menuOpen && !e.target.closest('.sw')) { menuOpen = false; render(); } return; }
     var a = t.dataset.act;
     if (a === 'menu') { menuOpen = !menuOpen; render(); return; }
+    if (a === 'rotok') { S.rotOk = true; save(); var rt = $('.rot'); if (rt) rt.remove(); return; }
     if (a === 'sbtog') { S.sbc = !S.sbc; menuOpen = false; save(); $('.sh').classList.toggle('sbc', S.sbc); t.setAttribute('aria-expanded', !S.sbc); t.setAttribute('aria-label', S.sbc ? 'Deschide meniul' : 'Strânge meniul'); return; }
     if (a === 'sbgrp') { if (S.sbc) { S.sbc = false; S.sbg = true; save(); render(); return; } S.sbg = !t.closest('.nv-g').classList.contains('open'); save(); t.closest('.nv-g').classList.toggle('open', S.sbg); t.setAttribute('aria-expanded', S.sbg); return; }
     if (a === 'logout') { S.logged = false; save(); menuOpen = false; location.hash = ''; render(); return; }

@@ -479,3 +479,32 @@ h1,h2,h3{letter-spacing:-.025em}
   .sb2 .ib{display:contents}
 }
 @media(prefers-reduced-motion:reduce){.sh,.sb2 *{transition:none!important}}
+
+/* phone held upright: ask to turn it (or use a computer); sideways it gets the full sidebar, sized for a short screen */
+.rot{display:none}
+@media(max-width:760px) and (orientation:portrait){
+  .rot{display:grid;place-items:center;position:fixed;inset:0;z-index:200;padding:24px;background:radial-gradient(120% 60% at 30% 0%,rgba(224,102,44,.45),transparent 60%),linear-gradient(180deg,#4A3324,#2F261C 50%,#1C1611);color:#F6EDE3;text-align:center}
+  .rot-c{max-width:300px}
+  .rot-ph{width:64px;height:104px;margin:0 auto 28px;border:3px solid #F6EDE3;border-radius:14px;position:relative;animation:rot 2.6s cubic-bezier(.6,0,.2,1) infinite}
+  .rot-ph i{position:absolute;left:50%;bottom:7px;width:14px;height:3px;border-radius:2px;background:#E0662C;translate:-50% 0}
+  .rot h2{font:700 24px/1.2 var(--f);margin:0 0 8px}
+  .rot p{margin:0 0 26px;color:rgba(246,237,227,.72);font-size:15px;line-height:1.5}
+  .rot button{border:0;background:none;color:rgba(246,237,227,.6);font:500 14px var(--f);text-decoration:underline;text-underline-offset:3px;padding:12px;cursor:pointer}
+}
+@keyframes rot{0%,20%{transform:rotate(0)}50%,70%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+@media(prefers-reduced-motion:reduce){.rot-ph{animation:none;transform:rotate(-90deg)}}
+@media(min-width:761px) and (max-height:520px){
+  .sb.sb2{padding:6px 0 6px 6px}
+  .sb2-p{border-radius:22px;padding:6px}
+  .sb2-q{display:none}
+  .sb2-top{margin-bottom:8px}
+  .sb2 .sw-b .av{width:34px;height:34px}
+  .sb2 .nv{gap:4px}
+  .sb2 .nv a,.sb2 .nv-gb{height:36px}
+  .sb2 .ib{width:28px;height:28px;flex-basis:28px}
+  .sb2-rail{gap:8px;padding:8px 0}
+  .rb{width:32px;height:32px}
+  .sh:not(.sbc){--sbw:270px}
+  .sbc .sb2 .nv a,.sbc .sb2 .nv-gb{width:40px;height:40px}
+  .sbc .sb2 .ib{width:34px;height:34px}
+}
