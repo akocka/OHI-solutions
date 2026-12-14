@@ -94,7 +94,18 @@
   var route = function () { var r = (location.hash || '').replace(/^#\/?/, ''); return ROUTES.some(function (x) { return x[0] === r; }) ? r : 'acasa'; };
 
   /* ---------- login ---------- */
+  /* the moving 3D piece on the login screens: ?look=ohi shows the character, otherwise the ribbon sculpture */
+  function vis(on) {
+    document.body.classList.toggle('auth', !!on);
+    if (!on) return;
+    var look = /[?&]look=ohi\b/.test(location.search) ? 'ohi' : 'sculpt', el = $('#lgv');
+    if (!el) { el = document.createElement('div'); el.id = 'lgv'; el.className = 'lgv lgv-' + look; el.setAttribute('aria-hidden', 'true'); document.body.appendChild(el);
+      var sc = document.createElement('script'); sc.type = 'module'; sc.src = look === 'ohi' ? '/mascot3d.js' : '/sculpt3d.js'; document.head.appendChild(sc); }
+    var go = function () { var m = window.OHI3D && window.OHI3D[look === 'ohi' ? 'mascot' : 'sculpt']; if (m) m(el); else setTimeout(go, 120); };
+    setTimeout(go, 0);
+  }
   function login() {
+    vis(true);
     document.title = 'Conectare | OHI';
     $('#app').innerHTML =
       '<div class="lg"><aside class="lg-side"><a class="logo" href="/">' + LOGO + '</a>' +
@@ -584,6 +595,7 @@
   /* ---------- render + events ---------- */
   function render() {
     if (!S.logged) return login();
+    vis(false);
     var r = route(), titles = {}; ROUTES.forEach(function (x) { titles[x[0]] = x[1]; });
     document.title = titles[r] + ' · ' + site().name + ' | OHI';
     shell(r, { acasa: pageHome, cereri: pageLeads, site: pageSite, functii: pageAddons, gazduire: pageHosting, facturi: pageBilling, ajutor: pageHelp, integrari: pageIntegrations, echipa: pageTeam }[r]());
