@@ -443,7 +443,7 @@
       try {
         var D = JSON.parse(live.textContent);
         render(D.model, { live: true, siteSlug: D.slug, siteId: D.slug, page: D.page, post: D.post, notFound: D.nf, keepTitle: true, loadedAt: Date.now(),
-          href: function (kind, slug) { return kind === 'home' ? '/' : kind === 'post' ? '/noutati/' + encodeURIComponent(slug) : '/' + encodeURIComponent(slug); } });
+          href: function (kind, slug) { var b = D.base || ''; return kind === 'home' ? b + '/' : kind === 'post' ? b + '/noutati/' + encodeURIComponent(slug) : b + '/' + encodeURIComponent(slug); } });
       } catch (e) { /* keep the plain HTML the server sent */ }
       return;
     }

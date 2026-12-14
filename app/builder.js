@@ -1,23 +1,28 @@
-/* OHI visual editor (prototype). Edits a site model { brand, blocks } and shows it live through render.html.
-   Saves only in this browser for now; the real platform saves to the database and publishes to the client's domain. */
-(function () {
+/* OHI visual editor. Edits a site model { brand, blocks, pages, posts } and shows it live through render.html.
+   Every change is saved to the site's draft in the database (a second after you stop); Publish makes it public. */
+window.__ohiBuilderRun = function (row) {
   'use strict';
-  var M = window.OHIModel, LIB = M.LIB, KEY = 'ohi-demo-v1';
+  var M = window.OHIModel, LIB = M.LIB, SB = window.OHI_SB;
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
   var copy = function (o) { return JSON.parse(JSON.stringify(o)); };
-  var load = function () { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
-  var S = load() || { logged: true, siteId: window.OHI_DEMO.sites[0].id, sites: copy(window.OHI_DEMO.sites), tickets: copy(window.OHI_DEMO.tickets), notes: {} };
-  var sid = new URLSearchParams(location.search).get('site') || S.siteId;
-  var site = S.sites.filter(function (x) { return x.id === sid; })[0] || S.sites[0];
-  /* a client whose agency locked the design may change only texts and photos */
-  var LOCK = S.as === 'client' && site.lock === 'content';
-  if (LOCK) document.documentElement.classList.add('locked');
-  if (!site.model) site.model = M.fromSite(site);
+  var site = { id: row.id, slug: row.slug, name: row.name, status: row.status, domain: location.host + '/s/' + row.slug, model: row.draft && row.draft.blocks ? row.draft : null };
+  var LOCK = false;
+  if (!site.model) site.model = M.fromSite({ name: row.name, content: { heroTitle: row.name, heroText: '', about: '', phone: '', address: '', hours: [], prices: [] }, addons: {} });
   M.normalize(site.model);
-  var model = site.model, cur = 'home', selEl = null, sel = null, tab = 'sec', dev = 'desk', past = [], future = [], win = null, typing = false, published = JSON.stringify(model);
-  var save = function () { site.model = model; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Spațiu plin în browser: pozele mari nu se pot păstra în demo.'); } };
+  var model = site.model, cur = 'home', selEl = null, sel = null, tab = 'sec', dev = 'desk', past = [], future = [], win = null, typing = false, published = row.published ? JSON.stringify(M.normalize(row.published) || row.published) : '';
+  /* save to the database a second after the last change; one request at a time */
+  var saveT = null, saving = null, saved = JSON.stringify(model);
+  var flush = function () {
+    clearTimeout(saveT); var body = JSON.stringify(model); if (body === saved) return saving || Promise.resolve();
+    if (body.length > 1900000) { toast('Site-ul e prea mare: pozele sunt prea grele. Folosește poze mai mici.'); return Promise.reject(new Error('too_large')); }
+    var go = function () { return SB.update('sites', 'id=eq.' + site.id, { draft: JSON.parse(body) }).then(function () { saved = body; topState(); }); };
+    saving = (saving || Promise.resolve()).then(go, go).then(function () { saving = null; }, function (e) { saving = null; toast('Nu s-a putut salva. Verifică internetul; încercăm din nou la următoarea schimbare.'); throw e; });
+    return saving;
+  };
+  var save = function () { site.model = model; clearTimeout(saveT); saveT = setTimeout(function () { flush().catch(function () {}); }, 1000); };
+  addEventListener('beforeunload', function (e) { if (JSON.stringify(model) !== saved) { flush().catch(function () {}); e.preventDefault(); e.returnValue = ''; } });
   var toast = function (t) { var o = $('.toast'); if (o) o.remove(); var d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2600); };
   var I = {
     back: '<path d="M15 18l-6-6 6-6"/>', desk: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>', tab: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/>',
@@ -55,7 +60,7 @@
       '<div class="mid"><span class="dev-g" style="display:contents"><button class="ib" data-dev="desk" title="Calculator">' + ic('desk') + '</button><button class="ib" data-dev="tab" title="Tabletă">' + ic('tab') + '</button><button class="ib" data-dev="mob" title="Telefon">' + ic('mob') + '</button></span>' +
       '<button class="ib" data-a="undo" title="Anulează (Ctrl+Z)">' + ic('undo') + '</button><button class="ib" data-a="redo" title="Refă (Ctrl+Shift+Z)">' + ic('redo') + '</button>' +
       '<button class="ib" data-a="replay" title="Rulează animațiile din nou">' + ic('play') + '</button></div>' +
-      '<div class="rt"><a class="bt bt-d" href="/app/render.html?site=' + encodeURIComponent(site.id) + '" target="_blank" rel="noopener">' + ic('ext') + 'Previzualizare</a><button class="bt bt-p" data-a="publish">Publică</button></div></header>' +
+      '<div class="rt"><a class="bt bt-d" href="/s/' + encodeURIComponent(site.slug) + '" target="_blank" rel="noopener">' + ic('ext') + 'Previzualizare</a><button class="bt bt-p" data-a="publish">Publică</button></div></header>' +
       '<div class="body"><aside class="pn l" id="pl"></aside><main class="cv" id="cv" data-dev="' + dev + '"><div class="frame"><iframe id="fr" src="/app/render.html" title="Previzualizarea site-ului"></iframe></div><p class="hint">Click pe o secțiune ca s-o alegi · click pe un text, buton sau poză ca să-l stilizezi · dublu-click ca să scrii direct</p></main><aside class="pn r" id="pr"></aside></div></div>';
     topState();
   }
@@ -446,9 +451,12 @@
     if (d.a === 'lib') return library();
     if (d.a === 'gen') return generate();
     if (d.a === 'publish') {
-      published = JSON.stringify(model); site.status = 'live';
-      site.versions = [{ at: new Date().toISOString(), note: 'Publicare', model: copy(model) }].concat(site.versions || []).slice(0, 10);
-      save(); topState(); if (tab === 'site') panels(); toast('Publicat pe ' + site.domain + ' (demo)'); return;
+      t.disabled = true; t.textContent = 'Se publică…';
+      flush().then(function () { return SB.api('publish', { siteId: site.id }); }).then(function (j) {
+        published = JSON.stringify(model); site.status = j.status; t.disabled = false; topState(); if (tab === 'site') panels();
+        toast(j.status === 'live' ? 'Publicat pe site.' : 'Publicat pe adresa de previzualizare: ' + site.domain);
+      }, function (e) { t.disabled = false; topState(); toast(e && e.code === 'not_configured' ? 'Publicarea nu e încă pornită pe server.' : 'Nu s-a putut publica. Încearcă din nou.'); });
+      return;
     }
     if (d.gopage !== undefined) { go(d.gopage); return; }
     if (d.a === 'newpage') return newPageDialog();
@@ -566,4 +574,15 @@
 
   shell(); panels(); fit(); save();
   setTimeout(function () { var h = $('.hint'); if (h) { h.style.opacity = 0; setTimeout(function () { h.remove(); }, 700); } }, 6000);
+};
+/* load the site (the database only returns it to people in that business), then start the editor */
+(function () {
+  var SB = window.OHI_SB, sid = new URLSearchParams(location.search).get('site') || '';
+  var stop = function (t) { document.body.innerHTML = '<div style="font:16px/1.5 system-ui;padding:40px;max-width:420px;margin:auto"><p>' + t + '</p><p><a href="/app/">Înapoi în cont</a></p></div>'; };
+  if (!SB.session()) { location.replace('/app/'); return; }
+  if (!/^[0-9a-f-]{36}$/.test(sid)) return stop('Nu am găsit site-ul.');
+  SB.select('sites', 'select=id,slug,name,status,draft,published&id=eq.' + sid).then(function (r) {
+    if (!r[0]) return stop('Nu ai acces la acest site, sau nu există.');
+    window.__ohiBuilderRun(r[0]);
+  }, function () { stop('Nu am putut încărca site-ul. Verifică internetul și reîncarcă pagina.'); });
 })();

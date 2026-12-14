@@ -27,6 +27,16 @@ async function db(path) {
   return r.json();
 }
 
+// preview address on our own host: /s/<slug>. Published sites (preview or live), never indexed.
+async function lookupSlug(slug) {
+  const key = 'slug:' + slug, hit = cache.get(key);
+  if (hit && Date.now() - hit.at < TTL) return hit.data;
+  const [site] = await db('sites?select=id,slug,name,status,published&slug=eq.' + encodeURIComponent(slug));
+  const data = site && ['live', 'preview'].includes(site.status) && site.published ? { site, model: site.published } : null;
+  cache.set(key, { at: Date.now(), data });
+  return data;
+}
+
 // host -> { site, model, primary } or null. Only published sites on verified domains.
 async function lookup(host) {
   const hit = cache.get(host);
@@ -46,8 +56,8 @@ async function lookup(host) {
 
 const imgUrl = (v) => (typeof v === 'string' && /^https:\/\//.test(v) ? v : '');
 
-function page(host, d, route, nf) {
-  const m = d.model, base = 'https://' + host, brand = (m.brand && m.brand.name) || d.site.name;
+function page(host, d, route, nf, pre = '') {
+  const m = d.model, base = 'https://' + host + pre, brand = (m.brand && m.brand.name) || d.site.name;
   const pg = route.page ? (m.pages || []).find((p) => p.slug === route.page) : null;
   const po = route.post ? (m.posts || []).find((p) => p.slug === route.post && p.published) : null;
   const seo = po ? { title: po.title + ' · ' + brand, desc: po.excerpt, img: po.cover } : pg ? Object.assign({ title: pg.title + ' · ' + brand }, pg.seo) : Object.assign({ title: brand }, m.seo);
@@ -56,18 +66,18 @@ function page(host, d, route, nf) {
   const canonical = base + (po ? '/noutati/' + po.slug : pg ? '/' + pg.slug : '/');
   const og = imgUrl(seo.img) || imgUrl(hero && hero.d && hero.d.img);
   const st = m.settings || {};
-  const links = [['/', 'Acasă']].concat((m.pages || []).filter((p) => p.nav !== false).map((p) => ['/' + p.slug, p.title]));
+  const links = [[pre + '/', 'Acasă']].concat((m.pages || []).filter((p) => p.nav !== false).map((p) => [pre + '/' + p.slug, p.title]));
   // plain HTML first (for search engines and very slow phones), then the renderer draws the full design
   return '<!DOCTYPE html><html lang="' + esc(st.lang || 'ro') + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<title>' + esc(seo.title || brand) + '</title><meta name="description" content="' + esc(seo.desc || '') + '"><link rel="canonical" href="' + esc(canonical) + '">' +
-    (seo.noindex ? '<meta name="robots" content="noindex">' : '') +
+    (seo.noindex || pre ? '<meta name="robots" content="noindex">' : '') +
     (st.gsv ? '<meta name="google-site-verification" content="' + esc(st.gsv) + '">' : '') +
     '<meta property="og:type" content="' + (po ? 'article' : 'website') + '"><meta property="og:title" content="' + esc(seo.title || brand) + '"><meta property="og:description" content="' + esc(seo.desc || '') + '"><meta property="og:url" content="' + esc(canonical) + '">' +
     (og ? '<meta property="og:image" content="' + esc(og) + '">' : '') +
     '<meta name="theme-color" content="' + esc((m.brand && m.brand.colors && m.brand.colors.bg) || '#ffffff') + '">' +
     '<link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/app/render.css"></head><body>' +
     '<main id="site"><nav><ul>' + links.map((l) => '<li><a href="' + esc(l[0]) + '">' + esc(l[1]) + '</a></li>').join('') + '</ul></nav><h1>' + esc(h1) + '</h1>' + (seo.desc ? '<p>' + esc(seo.desc) + '</p>' : '') + '</main>' +
-    '<script type="application/json" id="ohi-data">' + jsonForScript({ model: m, slug: d.site.slug, page: pg ? pg.slug : null, post: po ? po.slug : null, nf: !!nf }) + '</script>' +
+    '<script type="application/json" id="ohi-data">' + jsonForScript({ model: m, slug: d.site.slug, base: pre, page: pg ? pg.slug : null, post: po ? po.slug : null, nf: !!nf }) + '</script>' +
     '<script src="/app/render.js" defer></script></body></html>';
 }
 
@@ -86,7 +96,20 @@ function headers(type, cacheable) {
 export default async function middleware(request) {
   const url = new URL(request.url);
   const host = (request.headers.get('host') || url.host).toLowerCase().replace(/:\d+$/, '');
-  if (ownHost(host)) return;                                      // our sites: continue as usual
+  if (ownHost(host)) {                                            // our sites: continue as usual, except preview links
+    const pm = url.pathname.match(/^\/s\/([a-z0-9][a-z0-9-]{1,38}[a-z0-9])(\/.*)?$/);
+    if (!pm || !process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return;
+    let pd;
+    try { pd = await lookupSlug(pm[1]); } catch (e) { console.error('[ohi-host]', e.message); return new Response('Site temporar indisponibil.', { status: 503, headers: headers('text/plain; charset=utf-8', false) }); }
+    if (!pd) return new Response('Site-ul nu e publicat încă.', { status: 404, headers: headers('text/plain; charset=utf-8', false) });
+    const pre = '/s/' + pm[1], rest = decodeURIComponent(pm[2] || '/').replace(/\/+$/, '') || '/';
+    const parts2 = rest.split('/').filter(Boolean), m2 = pd.model;
+    let r2 = {};
+    if (parts2.length === 2 && parts2[0] === 'noutati') r2 = { post: parts2[1] }; else if (parts2.length === 1) r2 = { page: parts2[0] }; else if (parts2.length) r2 = { missing: true };
+    const ok2 = !r2.missing && (!r2.page || (m2.pages || []).some((p) => p.slug === r2.page)) && (!r2.post || (m2.posts || []).some((p) => p.slug === r2.post && p.published));
+    const h2 = headers('text/html; charset=utf-8', true); h2['X-Robots-Tag'] = 'noindex';
+    return new Response(page(host, pd, ok2 ? r2 : {}, !ok2, pre), { status: ok2 ? 200 : 404, headers: h2 });
+  }
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return;
 
   let d;

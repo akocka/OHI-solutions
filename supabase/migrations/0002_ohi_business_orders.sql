@@ -66,6 +66,13 @@ revoke all on function public.create_business(text, text, text) from public, ano
 revoke all on function private.default_kinds(text) from public, anon, authenticated;
 grant execute on function public.create_business(text, text, text) to authenticated;
 
+-- server-only lookup for team invites: is there already an account with this e-mail?
+create or replace function public.ohi_user_id(p_email text) returns uuid language sql stable security definer set search_path = '' as $$
+  select id from auth.users where lower(email) = lower(p_email) limit 1;
+$$;
+revoke all on function public.ohi_user_id(text) from public, anon, authenticated;
+do $$ begin if exists (select 1 from pg_roles where rolname = 'service_role') then grant execute on function public.ohi_user_id(text) to service_role; end if; end $$;
+
 revoke all on public.orders from anon, authenticated;
 grant select on public.orders to authenticated;
 grant update (status) on public.orders to authenticated;

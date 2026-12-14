@@ -57,4 +57,10 @@ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000e1
 select t.ok(t.blocked($$update public.memberships set role = 'admin' where user_id = '00000000-0000-0000-0000-0000000000e1'$$), 'an editor cannot promote himself');
 select t.ok(t.blocked($$update public.memberships set role = 'editor' where user_id = '00000000-0000-0000-0000-00000000000c'$$), 'Dan''s team cannot touch Ana''s team');
 reset role;
+set role authenticated;
+select t.ok(t.blocked($$select public.ohi_user_id('ana@example.test')$$), 'signed-in users cannot look up other accounts by e-mail');
+reset role;
+set role anon;
+select t.ok(t.blocked($$select public.ohi_user_id('ana@example.test')$$), 'anon cannot look up accounts by e-mail');
+reset role;
 \echo 'ALL BUSINESS/ORDER TESTS PASSED'

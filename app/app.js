@@ -1,19 +1,18 @@
-/* OHI client dashboard: clickable prototype.
-   No real accounts or server yet: demo data from data.js, changes kept only in this browser. */
+/* OHI account area. Real accounts: Supabase Auth + database (see sb.js), our server functions in /api.
+   Only small view preferences (menu folded, last business) are kept in this browser. */
 (function () {
   'use strict';
-  var KEY = 'ohi-demo-v1';
-  var demo = window.OHI_DEMO;
+  var SB = window.OHI_SB, UIKEY = 'ohi-ui';
   var copy = function (o) { return JSON.parse(JSON.stringify(o)); };
-  var load = function () { try { var s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } };
-  var S = load() || { logged: false, siteId: demo.sites[0].id, sites: copy(demo.sites), tickets: copy(demo.tickets), notes: {} };
-  var save = function () { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private mode: keep in memory */ } };
-  var draft = null, filter = 'toate', ltab = 'oferte', ofilter = 'toate', tab = 'texte', device = 'desk', menuOpen = false;
+  var S = { sites: [], loaded: false, me: null, notes: {} };
+  try { var ui = JSON.parse(localStorage.getItem(UIKEY) || '{}'); ['sbc', 'sbg', 'rotOk', 'siteId'].forEach(function (k) { if (k in ui) S[k] = ui[k]; }); } catch (e) { /* no storage */ }
+  var save = function () { try { localStorage.setItem(UIKEY, JSON.stringify({ sbc: S.sbc, sbg: S.sbg, rotOk: S.rotOk, siteId: S.siteId })); } catch (e) { /* private mode */ } };
+  var draft = null, filter = 'toate', ltab = 'oferte', ofilter = 'toate', tab = 'texte', device = 'desk', menuOpen = false, authMode = 'in', busy = false;
 
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
-  var site = function () { return S.sites.filter(function (x) { return x.id === S.siteId; })[0] || S.sites[0]; };
+  var site = function () { return S.sites.filter(function (x) { return x.id === S.siteId; })[0] || S.sites[0] || null; };
   /* every site has a block model (made by the visual editor); quick edits are copied into it */
   var modelOf = function (x) {
     var src = x.model ? copy(x.model) : window.OHIModel.fromSite(x), c = x.content || {};
@@ -24,11 +23,12 @@
     if (ho) { ho.d.hours = copy(c.hours || []); ho.d.address = c.address; ho.d.phone = c.phone; }
     return src;
   };
-  var initials = function (n) { return n.split(' ').map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase(); };
+  var initials = function (n) { return String(n || '?').trim().split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase(); };
   var when = function (iso) {
     var d = new Date(iso), m = ['ian', 'feb', 'mar', 'apr', 'mai', 'iun', 'iul', 'aug', 'sep', 'oct', 'nov', 'dec'];
     return d.getDate() + ' ' + m[d.getMonth()] + ', ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   };
+  var fail = function (e) { toast(e && e.code === 'not_configured' ? 'Contul nu e încă legat la baza de date.' : 'Nu s-a putut salva. Verifică internetul și încearcă din nou.'); if (window.console) console.error(e); };
   var toast = function (t) { var old = $('.toast'); if (old) old.remove(); var d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2600); };
 
   var LOGO = '<svg viewBox="0 18 359 170" aria-hidden="true"><rect x="24" y="46" width="112" height="112" rx="30" fill="none" stroke="currentColor" stroke-width="26" transform="rotate(-10 80 102)"/><path d="M233.9 160V61h21.45v99ZM168.95 160V61h21.6v99ZM181.7 118.75v-17.7h60.75v17.7ZM277.4 160V61h22.05v99Z" fill="currentColor"/><circle cx="332.4" cy="150" r="13" fill="#FF6B1A"/></svg>';
@@ -67,51 +67,120 @@
   var OSTATUS = { noua: 'Nouă', lucru: 'În lucru', gata: 'Gata', livrata: 'Livrată', anulata: 'Anulată' };
   /* what the Requests page shows follows the business type chosen at sign-up: quotes for work done to order,
      orders for things sold; most small businesses get both */
-  function kinds(x) {
-    if (x.kinds) return x.kinds;
-    var t = (x.type || '').toLowerCase();
-    if (/pensiune|cazare|auto/.test(t)) return ['oferte'];
-    if (/magazin/.test(t)) return ['comenzi'];
-    return ['oferte', 'comenzi'];
-  }
-  var DEMO_ORDERS = {
-    'salon-ana': [
-      { id: 'C-318', name: 'Andreea V.', phone: '0700 000 111', items: [['Voucher cadou tuns și coafat', 1, 180]], when: '2026-11-24T12:40', status: 'noua', pay: 'Card online', ship: 'Pe e-mail' },
-      { id: 'C-317', name: 'Bianca S.', phone: '0700 000 112', items: [['Ser reparator păr', 1, 89], ['Șampon fără sulfați', 2, 54]], when: '2026-11-22T17:05', status: 'gata', pay: 'La ridicare', ship: 'Ridicare din salon' },
-      { id: 'C-312', name: 'Diana M.', phone: '0700 000 113', items: [['Voucher cadou vopsit', 1, 250]], when: '2026-11-18T09:30', status: 'livrata', pay: 'Card online', ship: 'Pe e-mail' }],
-    'atelier-lemn': [
-      { id: 'C-104', name: 'Paul N.', phone: '0700 000 311', items: [['Masă de cafea stejar', 1, 1450]], when: '2026-11-23T15:10', status: 'noua', pay: 'Transfer bancar', ship: 'Livrare Mureș' },
-      { id: 'C-101', name: 'Sorin C.', phone: '0700 000 312', items: [['Raft perete nuc', 2, 390]], when: '2026-11-19T10:00', status: 'lucru', pay: 'Ramburs', ship: 'Curier' }]
-  };
-  function orders(x) { if (!x.orders) x.orders = copy(DEMO_ORDERS[x.id] || []); return x.orders; }
+  function kinds(x) { return (x.kinds || ['quotes']).map(function (k) { return k === 'orders' ? 'comenzi' : 'oferte'; }); }
+  function orders(x) { return x.orders || []; }
   function total(o) { return o.items.reduce(function (a, i) { return a + i[1] * i[2]; }, 0); }
   function lei(n) { return n.toLocaleString('ro-RO') + ' lei'; }
-  var SITE_ST = { live: 'Online', preview: 'Gata de aprobat', progress: 'În lucru' };
+  var SITE_ST = { live: 'Online', preview: 'Previzualizare publicată', progress: 'Nepublicat' };
   var ROUTES = [
     ['acasa', 'Acasă', 'home'], ['cereri', 'Cereri', 'inbox'], ['site', 'Site-ul meu', 'edit'], ['functii', 'Pluginuri', 'plug'],
-    ['gazduire', 'Domeniu și găzduire', 'globe', 1], ['integrari', 'Integrări', 'link', 1], ['echipa', 'Echipă', 'users', 1], ['facturi', 'Plan și facturi', 'card', 1], ['ajutor', 'Ajutor', 'help']
+    ['gazduire', 'Domeniu și găzduire', 'globe', 1], ['echipa', 'Echipă', 'users', 1], ['facturi', 'Plan și facturi', 'card', 1], ['ajutor', 'Ajutor', 'help']
   ];
-  var route = function () { var r = (location.hash || '').replace(/^#\/?/, ''); return ROUTES.some(function (x) { return x[0] === r; }) ? r : 'acasa'; };
+  var route = function () { var r = (location.hash || '').replace(/^#\/?/, ''); return ROUTES.some(function (x) { return x[0] === r; }) || r === 'parola-noua' || r === 'setari' ? r : 'acasa'; };
 
-  /* ---------- login ---------- */
-  function login() {
-    document.title = 'Conectare | OHI';
+  /* ---------- sign in, sign up, forgotten password ---------- */
+  var AUTH_ERR = { invalid_credentials: 'E-mailul sau parola nu se potrivesc.', email_not_confirmed: 'Confirmă întâi adresa: ți-am trimis un link pe e-mail.', user_already_exists: 'Există deja un cont cu acest e-mail. Intră în cont sau resetează parola.',
+    weak_password: 'Parola e prea slabă: folosește cel puțin 8 caractere, cu litere și cifre.', over_email_send_rate_limit: 'Am trimis deja un e-mail. Încearcă din nou peste un minut.', over_request_rate_limit: 'Prea multe încercări. Încearcă din nou peste un minut.', not_configured: 'Contul nu e încă legat la baza de date. Revino în curând.' };
+  var authErr = function (e) { return AUTH_ERR[e && e.code] || (e && e.status === 429 ? AUTH_ERR.over_request_rate_limit : 'Nu a mers. Verifică datele și încearcă din nou.'); };
+  function login(note) {
+    document.title = (authMode === 'up' ? 'Cont nou' : authMode === 'forgot' ? 'Parolă uitată' : 'Conectare') + ' | OHI';
+    var f = {
+      in: '<h1>Intră în cont</h1><p>Cu e-mailul și parola contului tău OHI.</p>' +
+        '<label class="fl"><span>E-mail</span><input class="in" type="email" name="email" autocomplete="email" required placeholder="nume@firma.ro"></label>' +
+        '<label class="fl"><span>Parola <button type="button" class="lk" data-auth="forgot">Ai uitat parola?</button></span><input class="in" type="password" name="pw" autocomplete="current-password" required minlength="8"></label>' +
+        '<button class="bt bt-p bt-w" type="submit">Intră în cont</button><p class="lg-alt">Nu ai cont? <button type="button" class="lk" data-auth="up">Creează unul</button></p>',
+      up: '<h1>Cont nou</h1><p>Durează un minut. Apoi îți adaugi firma și site-ul.</p>' +
+        '<label class="fl"><span>Numele tău</span><input class="in" name="name" autocomplete="name" required maxlength="80" placeholder="Ana Pop"></label>' +
+        '<label class="fl"><span>E-mail</span><input class="in" type="email" name="email" autocomplete="email" required placeholder="nume@firma.ro"></label>' +
+        '<label class="fl"><span>Parolă <small>cel puțin 8 caractere</small></span><input class="in" type="password" name="pw" autocomplete="new-password" required minlength="8"></label>' +
+        '<label class="ck"><input type="checkbox" name="ok" required> Am citit <a href="/confidentialitate" target="_blank" rel="noopener">politica de confidențialitate</a>.</label>' +
+        '<button class="bt bt-p bt-w" type="submit">Creează contul</button><p class="lg-alt">Ai deja cont? <button type="button" class="lk" data-auth="in">Intră în cont</button></p>',
+      forgot: '<h1>Parolă uitată</h1><p>Îți trimitem pe e-mail un link cu care îți alegi o parolă nouă.</p>' +
+        '<label class="fl"><span>E-mail</span><input class="in" type="email" name="email" autocomplete="email" required placeholder="nume@firma.ro"></label>' +
+        '<button class="bt bt-p bt-w" type="submit">Trimite linkul</button><p class="lg-alt"><button type="button" class="lk" data-auth="in">Înapoi la conectare</button></p>'
+    }[authMode];
     $('#app').innerHTML =
       '<div class="lg"><aside class="lg-side"><a class="logo" href="/">' + LOGO + '</a>' +
-      '<div><h2>Site-ul tău, <em>într-un singur loc.</em></h2><p>Vezi cererile clienților, schimbă textele și prețurile, pornește funcții noi. Noi ne ocupăm de găzduire, siguranță și actualizări.</p></div>' +
+      '<div><h2>Site-ul tău, <em>într-un singur loc.</em></h2><p>Vezi cererile și comenzile clienților, schimbă textele și prețurile, pornește funcții noi. Noi ne ocupăm de găzduire, siguranță și actualizări.</p></div>' +
       '<p style="font-size:13px">© 2026 Creative OHI</p></aside>' +
-      '<main class="lg-main"><form class="lg-box" id="lf" novalidate><h1>Intră în cont</h1><p>Îți trimitem un link de conectare pe e-mail. Fără parole de ținut minte.</p>' +
-      '<label class="fl"><span>E-mail</span><input class="in" type="email" name="email" autocomplete="email" required placeholder="nume@firma.ro"></label>' +
-      '<button class="bt bt-p bt-w" type="submit">Trimite linkul de conectare</button>' +
-      '<span class="demo-tag">Demo: alege cum vrei să vezi platforma. Datele sunt inventate.</span>' +
-      '<div class="demo-as"><button class="bt bt-s" type="submit">Intră ca agenție<small>Andrei, cu 3 clienți</small></button><button class="bt bt-s" type="button" id="asc">Intră ca client<small>Ana, proprietara Salon Ana</small></button></div></form></main></div>';
-    $('#lf').addEventListener('submit', function (e) { e.preventDefault(); S.logged = true; S.as = 'agency'; save(); location.hash = '#/acasa'; render(); toast('Bine ai venit, ' + demo.user.name + '!'); });
-    $('#asc').addEventListener('click', function () { S.logged = true; S.as = 'client'; S.siteId = demo.client.siteId; save(); location.hash = '#/acasa'; render(); toast('Bine ai venit, ' + demo.client.name + '!'); });
+      '<main class="lg-main"><form class="lg-box" id="lf" data-mode="' + authMode + '" novalidate><a class="logo lg-ml" href="/">' + LOGO + '</a>' + f + '<p class="lg-msg" role="status" aria-live="polite">' + esc(note || '') + '</p></form></main></div>';
+  }
+  function authSubmit(form) {
+    var mode = form.dataset.mode, msg = $('.lg-msg'), btn = form.querySelector('[type=submit]');
+    var email = (form.email.value || '').trim().toLowerCase(), pw = form.pw ? form.pw.value : '';
+    var say = function (t) { msg.textContent = t; };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { say('Scrie o adresă de e-mail validă.'); form.email.focus(); return; }
+    if (mode !== 'forgot' && pw.length < 8) { say('Parola are cel puțin 8 caractere.'); form.pw.focus(); return; }
+    if (mode === 'up' && form.name.value.trim().length < 2) { say('Scrie-ți numele.'); form.name.focus(); return; }
+    if (mode === 'up' && !form.ok.checked) { say('Bifează că ai citit politica de confidențialitate.'); return; }
+    btn.disabled = true; say('Un moment…');
+    var done = function () { btn.disabled = false; };
+    if (mode === 'in') SB.signIn(email, pw).then(function () { done(); boot(); }, function (e) { done(); say(authErr(e)); });
+    if (mode === 'up') SB.signUp(email, pw, form.name.value.trim()).then(function (j) { done(); if (j && j.access_token) boot(); else { authMode = 'in'; login('Ți-am trimis un e-mail de confirmare la ' + email + '. Deschide linkul din el, apoi intră în cont.'); } }, function (e) { done(); say(authErr(e)); });
+    if (mode === 'forgot') SB.recover(email).then(function () { done(); say('Dacă există un cont cu ' + email + ', ți-am trimis linkul. Verifică și folderul Spam.'); }, function (e) { done(); say(authErr(e)); });
+  }
+  /* after a reset link: choose a new password */
+  function newPassword() {
+    document.title = 'Parolă nouă | OHI';
+    $('#app').innerHTML = '<div class="lg"><aside class="lg-side"><a class="logo" href="/">' + LOGO + '</a><div><h2>Încă un pas.</h2><p>Alege parola nouă pentru contul tău.</p></div><p></p></aside>' +
+      '<main class="lg-main"><form class="lg-box" id="npf" novalidate><h1>Parolă nouă</h1><p>Cel puțin 8 caractere.</p><label class="fl"><span>Parola nouă</span><input class="in" type="password" name="pw" autocomplete="new-password" required minlength="8"></label>' +
+      '<button class="bt bt-p bt-w" type="submit">Salvează parola</button><p class="lg-msg" role="status" aria-live="polite"></p></form></main></div>';
   }
 
-  /* who is looking: the agency (many clients) or one client (only their site) */
-  var isClient = function () { return S.as === 'client'; };
-  var me = function () { return isClient() ? { name: demo.client.name, email: demo.client.email, label: 'Proprietar · ' + site().name } : { name: demo.user.name, email: demo.user.email, label: 'Cont agenție' }; };
+  /* ---------- load everything this person may see (the database filters by account) ---------- */
+  var LST = { new: 'nou', contacted: 'sunat', quoted: 'oferta', won: 'client', lost: 'inchis' }, LST_DB = {}; Object.keys(LST).forEach(function (k) { LST_DB[LST[k]] = k; });
+  var OST = { new: 'noua', in_progress: 'lucru', ready: 'gata', delivered: 'livrata', cancelled: 'anulata' }, OST_DB = {}; Object.keys(OST).forEach(function (k) { OST_DB[OST[k]] = k; });
+  var KIND_NAME = { salon: 'Salon și înfrumusețare', pensiune: 'Pensiune sau cazare', restaurant: 'Restaurant sau cafenea', auto: 'Service auto', atelier: 'Atelier, construcții, meșteri', magazin: 'Magazin', firma: 'Firmă' };
+  var PLAN_NAME = { trial: 'Probă', start: 'Start', pro: 'Pro', agency: 'Agenție' };
+  function contentOf(m) {
+    var first = function (t) { return (m.blocks || []).filter(function (b) { return b.type === t; })[0]; };
+    var h = first('hero'), pr = first('prices'), ho = first('hours');
+    return { heroTitle: h ? h.d.title || '' : '', heroText: h ? h.d.text || '' : '', prices: pr ? copy(pr.d.items || []) : [], hours: ho ? copy(ho.d.hours || []) : [], phone: ho ? ho.d.phone || '' : '', address: ho ? ho.d.address || '' : '' };
+  }
+  function mapSite(r, orgs, leads, ords) {
+    var model = r.draft && r.draft.blocks ? r.draft : null, dom = (r.domains || []).filter(function (d) { return d.status === 'active'; })[0];
+    var addons = {}; (r.plugins || []).forEach(function (p) { addons[p.key] = p.enabled; });
+    var org = orgs[r.org_id] || {};
+    return { id: r.id, slug: r.slug, org: r.org_id, role: org.role, plan: PLAN_NAME[org.plan] || 'Probă', planKey: org.plan, name: r.name, kind: r.kind, kinds: r.kinds, type: KIND_NAME[r.kind] || 'Firmă',
+      status: r.status === 'live' ? 'live' : r.status === 'preview' ? 'preview' : 'progress', publishedAt: r.published_at,
+      domain: dom ? dom.hostname : location.host + '/s/' + r.slug, domainRows: r.domains || [], plugins: r.plugins || [], addons: addons,
+      model: model, content: model ? contentOf(model) : { heroTitle: '', heroText: '', prices: [], hours: [], phone: '', address: '' },
+      leads: leads.filter(function (l) { return l.site_id === r.id; }).map(function (l) { return { id: l.id, name: l.name || 'Fără nume', phone: l.phone || '', email: l.email || '', what: l.message || '', when: l.created_at, status: LST[l.status] || 'nou', source: l.source || 'formular', note: l.note || '' }; }),
+      orders: ords.filter(function (o) { return o.site_id === r.id; }).map(function (o) { return { id: o.id, no: o.number, name: o.name || 'Fără nume', phone: o.phone || '', email: o.email || '', items: (o.items || []).map(function (i) { return [String(i.n || ''), +i.q || 1, (+i.p || 0) / 100]; }), when: o.created_at, status: OST[o.status] || 'noua', pay: o.payment || '—', ship: o.delivery || '—', address: o.address || '' }; }) };
+  }
+  function loadAll() {
+    return Promise.all([
+      SB.loadUser(),
+      SB.select('memberships', 'select=org_id,role,orgs(name,plan)&user_id=eq.' + SB.user().id),
+      SB.select('sites', 'select=id,org_id,slug,name,status,kind,kinds,draft,published_at,domains(hostname,status),plugins(key,enabled,settings)&order=created_at'),
+      SB.select('leads', 'select=id,site_id,name,phone,email,message,source,status,note,created_at&order=created_at.desc&limit=500'),
+      SB.select('orders', 'select=id,site_id,number,name,phone,email,items,total_cents,payment,delivery,address,status,created_at&order=created_at.desc&limit=500')
+    ]).then(function (r) {
+      var u = r[0] || {}, orgs = {};
+      (r[1] || []).forEach(function (m) { orgs[m.org_id] = { role: m.role, name: m.orgs && m.orgs.name, plan: m.orgs && m.orgs.plan }; });
+      S.me = { id: u.id, email: u.email, name: (u.user_metadata && u.user_metadata.full_name) || (u.email || '').split('@')[0] };
+      S.orgs = orgs;
+      S.sites = (r[2] || []).map(function (x) { return mapSite(x, orgs, r[3] || [], r[4] || []); });
+      if (!S.sites.some(function (x) { return x.id === S.siteId; })) S.siteId = S.sites[0] && S.sites[0].id;
+      S.loaded = true; save();
+    });
+  }
+  function boot() {
+    var kind = SB.fromLink();
+    if (kind === 'recovery' || kind === 'invite') { history.replaceState(null, '', '/app/#/parola-noua'); }
+    else if (kind) history.replaceState(null, '', '/app/#/acasa');
+    if (!SB.session()) { S.loaded = false; return login(); }
+    if (route() === 'parola-noua') return newPassword();
+    $('#app').innerHTML = '<div class="boot" role="status"><span class="spin"></span>Se încarcă contul…</div>';
+    loadAll().then(function () { render(); if (!S.sites.length) newSiteDialog(true); }, function (e) {
+      if (e && (e.status === 401 || e.code === 'refresh_token_not_found' || e.code === 'bad_jwt')) { SB.signOut(); return login('Sesiunea a expirat. Intră din nou în cont.'); }
+      $('#app').innerHTML = '<div class="boot"><p>' + (e && e.code === 'not_configured' ? 'Contul nu e încă legat la baza de date.' : 'Nu am putut încărca contul.') + '</p><button class="bt bt-p" type="button" data-act="retry">Încearcă din nou</button></div>';
+    });
+  }
+
+  var isClient = function () { return false; };
+  var me = function () { var s = site(), roles = { owner: 'Proprietar', admin: 'Administrator', editor: 'Editor', viewer: 'Doar vizualizare' }; return { name: (S.me && S.me.name) || '', email: (S.me && S.me.email) || '', label: s ? roles[s.role] || '' : '' }; };
+  var can = function (min) { var s = site(), R = { owner: 0, admin: 1, editor: 2, viewer: 3 }; return !!s && R[s.role] <= R[min]; };
 
   /* ---------- shell ---------- */
   /* account menu: the business you are in, your other businesses, add one, settings, log out */
@@ -126,9 +195,9 @@
         }).join('') : '') +
         '<div class="sw-sep"></div>' +
         (cl ? '' : '<button type="button" role="menuitem" class="sw-a" data-act="newclient">' + ic('plus') + '<span>Adaugă o altă firmă</span></button>') +
-        '<a role="menuitem" class="sw-a" href="#/gazduire" data-act="menuclose">' + ic('gear') + '<span>Setări</span></a>' +
-        (cl ? '<button type="button" role="menuitem" class="sw-a" data-act="asagency">' + ic('swap') + '<span>Înapoi la contul agenției</span></button>' : '<button type="button" role="menuitem" class="sw-a" data-act="asclient">' + ic('eye') + '<span>Vezi cum arată pentru client</span></button>') +
+        '<a role="menuitem" class="sw-a" href="#/setari" data-act="menuclose">' + ic('gear') + '<span>Setări</span></a>' +
         '<button type="button" role="menuitem" class="sw-a sw-out" data-act="logout">' + ic('out') + '<span>Ieși din cont</span></button>' +
+        '<p class="sw-me">' + esc(me().email) + '</p>' +
       '</div>' : '') + '</div>';
   }
   /* sidebar: a floating panel that folds into an icon rail (state kept in S.sbc); the open page becomes a tab
@@ -148,9 +217,9 @@
       '<div class="nv-g' + (grpOpen ? ' open' : '') + (inMore ? ' has' : '') + '"><button type="button" class="nv-gb" data-act="sbgrp" aria-expanded="' + grpOpen + '" title="Setări"><span class="ib">' + ic('gear') + '</span><span class="lbl-f">Setări</span><i>' + ic('chevd') + '</i></button>' +
       '<div class="nv-sub">' + more.map(function (x) { return link(x, 1); }).join('') + '</div></div>' +
       ROUTES.filter(function (x) { return x[0] === 'ajutor'; }).map(function (x) { return link(x); }).join('');
-    var rail = (isClient() ? '<a class="rb hot" href="#/ajutor" title="Cere o modificare">' + ic('edit') + '</a>' : '<button type="button" class="rb hot" data-act="newclient" title="Client nou">' + ic('plus') + '</button>') +
-      '<a class="rb" href="#/site" title="Vezi site-ul">' + ic('eye') + '</a>' +
-      '<button type="button" class="rb" data-act="' + (isClient() ? 'asagency' : 'asclient') + '" title="' + (isClient() ? 'Înapoi la contul agenției' : 'Vezi ca client') + '">' + ic('swap') + '</button>';
+    var rail = '<button type="button" class="rb hot" data-act="newclient" title="Adaugă o firmă">' + ic('plus') + '</button>' +
+      '<a class="rb" href="/s/' + encodeURIComponent(site().slug) + '" target="_blank" rel="noopener" title="Vezi site-ul publicat">' + ic('eye') + '</a>' +
+      '<a class="rb" href="#/ajutor" title="Ajutor">' + ic('help') + '</a>';
     $('#app').innerHTML =
       '<div class="sh' + (col ? ' sbc' : '') + '"><aside class="sb sb2"><div class="sb2-p"><div class="sb2-main">' +
       '<div class="sb2-top">' + switcher() + '<button type="button" class="sb2-tg" data-act="sbtog" aria-label="' + (col ? 'Deschide meniul' : 'Strânge meniul') + '" aria-expanded="' + !col + '">' + ic('chevl') + '</button></div>' +
@@ -160,7 +229,7 @@
       '<div class="sb2-rail">' + rail + '</div></div></aside>' +
       (S.rotOk ? '' : '<div class="rot" role="dialog" aria-modal="true" aria-labelledby="rot-h"><div class="rot-c"><div class="rot-ph" aria-hidden="true"><i></i></div><h2 id="rot-h">Întoarce telefonul</h2><p>Contul tău arată cel mai bine pe orizontală sau pe calculator.</p><button type="button" data-act="rotok">Continuă pe verticală</button></div></div>') +
       '<div><header class="mh"><a class="logo" href="#/acasa" aria-label="OHI">' + LOGO + '</a>' + switcher() + '</header>' +
-      '<main class="mn" id="main">' + (isClient() ? '<div class="banner cl"><b>Demo</b> Așa vede ' + esc(demo.client.name) + ' contul ei. <button type="button" data-act="asagency">← Înapoi la contul agenției</button></div>' : '<div class="banner"><b>Demo</b> Datele sunt inventate și nimic nu se trimite.</div>') + html + '</main></div></div>';
+      '<main class="mn" id="main">' + html + '</main></div></div>';
     sbWire();
   }
   /* search filters the menu; Enter opens the first match; Cmd/Ctrl+K jumps to it. In the folded rail, icons swell
@@ -219,38 +288,32 @@
 
   /* ---------- pages ---------- */
   function pageHome() {
-    var s = site(), nl = s.leads.filter(function (l) { return l.status === 'nou'; }), on = Object.keys(s.addons).filter(function (k) { return s.addons[k]; });
-    var total = s.visits.reduce(function (a, b) { return a + b; }, 0), h = new Date().getHours();
+    var s = site(), nl = s.leads.filter(function (l) { return l.status === 'nou'; }), K = kinds(s), O = orders(s), no = O.filter(function (o) { return o.status === 'noua'; });
+    var on = Object.keys(s.addons).filter(function (k) { return s.addons[k]; }), h = new Date().getHours();
     var hello = h < 11 ? 'Bună dimineața' : h < 18 ? 'Bună ziua' : 'Bună seara';
     var today = new Date().toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' });
     var latest = s.leads.slice(0, 4).map(leadRow).join('') || '<p class="empty">Încă nu ai cereri. Când cineva completează un formular pe site, apare aici.</p>';
-    var plugNames = { form: 'formular', booking: 'programări', prices: 'prețuri', map: 'hartă', gallery: 'galerie', reviews: 'recenzii', calc: 'calculator rate', payments: 'plăți', shop: 'magazin', blog: 'blog', chat: 'chat' };
-    return (isClient() ? '<section class="ag2"><div><b>Site-ul tău e făcut și îngrijit de ' + esc(demo.client.agency) + '.</b><span>Pentru o schimbare mai mare sau o idee nouă, le scrii direct de aici.</span></div><a class="bt bt-s" href="#/ajutor">Cere o modificare</a></section>' : '') +
-      '<header class="hm-h"><div><p class="hm-d">' + esc(today) + '</p><h1>' + hello + ', ' + esc(me().name) + '</h1></div>' +
-        (nl.length ? '<a class="hm-new" href="#/cereri"><span class="dot"></span>' + nl.length + ' ' + (nl.length === 1 ? 'cerere nouă' : 'cereri noi') + '</a>' : '<span class="hm-quiet">Nicio cerere nouă. Totul e la zi.</span>') + '</header>' +
-      (s.status === 'preview' ? '<section class="hm-pv"><span class="hm-url"><span class="hm-dot ' + s.status + '"></span>' + esc(s.domain) + '</span><span>Site-ul e gata de verificat.</span><button class="bt bt-p" type="button" data-act="approve">Aprobă și publică</button></section>' : '') +
+    var plugNames = {}; PLUG.forEach(function (c) { c[1].forEach(function (p) { plugNames[p[0]] = p[2].toLowerCase(); }); });
+    var news = nl.length + (K.indexOf('comenzi') > -1 ? no.length : 0);
+    var st = s.status === 'live' ? '' : '<section class="hm-pv"><span class="hm-url"><span class="hm-dot ' + s.status + '"></span>' + esc(s.domain) + '</span><span>' +
+      (s.status === 'preview' ? 'Site-ul e publicat ca previzualizare. Devine public pe domeniul tău după ce alegi un plan.' : 'Site-ul nu e publicat încă. Completează textele și prețurile, apoi publică.') + '</span>' +
+      (s.status === 'progress' && can('editor') ? '<a class="bt bt-p" href="#/site">Pregătește site-ul</a>' : '<a class="bt bt-s" href="#/facturi">Vezi planurile</a>') + '</section>';
+    return '<header class="hm-h"><div><p class="hm-d">' + esc(today) + '</p><h1>' + hello + ', ' + esc(me().name.split(' ')[0]) + '</h1></div>' +
+        (news ? '<a class="hm-new" href="#/cereri"><span class="dot"></span>' + news + ' ' + (news === 1 ? 'lucru nou' : 'lucruri noi') + '</a>' : '<span class="hm-quiet">Nimic nou. Totul e la zi.</span>') + '</header>' + st +
       '<section class="hm-nums" aria-label="Pe scurt">' +
-        '<div class="hm-n"><span class="hm-l">Vizite în ultimele 7 zile</span><b data-count="' + total + '">' + total + '</b>' + area(s.visits) + '</div>' +
-        '<div class="hm-n"><span class="hm-l">Cereri noi</span><b data-count="' + nl.length + '">' + nl.length + '</b><span class="hm-s">' + s.leads.length + ' în total, ' + s.leads.filter(function (l) { return l.status === 'rezolvat'; }).length + ' rezolvate</span></div>' +
-        '<div class="hm-n"><span class="hm-l">Pluginuri pornite</span><b data-count="' + on.length + '">' + on.length + '</b><span class="hm-s">' + esc(on.map(function (k) { return plugNames[k] || k; }).join(', ')) + '</span></div>' +
+        (K.indexOf('oferte') > -1 ? '<div class="hm-n"><span class="hm-l">Cereri noi</span><b data-count="' + nl.length + '">' + nl.length + '</b><span class="hm-s">' + s.leads.length + ' în total, ' + s.leads.filter(function (l) { return l.status === 'client'; }).length + ' devenite clienți</span></div>' : '') +
+        (K.indexOf('comenzi') > -1 ? '<div class="hm-n"><span class="hm-l">Comenzi noi</span><b data-count="' + no.length + '">' + no.length + '</b><span class="hm-s">' + O.length + ' în total, ' + lei(O.filter(function (o) { return o.status !== 'anulata'; }).reduce(function (a, o) { return a + total(o); }, 0)) + '</span></div>' : '') +
+        '<div class="hm-n"><span class="hm-l">Pluginuri pornite</span><b data-count="' + on.length + '">' + on.length + '</b><span class="hm-s">' + esc(on.map(function (k) { return plugNames[k] || k; }).join(', ') || 'niciunul încă') + '</span></div>' +
       '</section>' +
       '<div class="hm-cols"><section class="hm-box"><div class="hm-bh"><h2>Ultimele cereri</h2><a href="#/cereri">Vezi toate</a></div><div class="ll">' + latest + '</div></section>' +
         '<section class="hm-box"><div class="hm-bh"><h2>Schimbi rapid</h2></div><div class="qa2">' +
           '<button type="button" data-go="site" data-tab="program">' + ic('clock') + '<span><b>Programul</b>Ore de lucru, zile libere</span><i class="qa-c">' + ic('chevr') + '</i></button>' +
           '<button type="button" data-go="site" data-tab="preturi">' + ic('tag') + '<span><b>Prețuri</b>Servicii și tarife</span><i class="qa-c">' + ic('chevr') + '</i></button>' +
-          '<button type="button" data-go="site" data-tab="texte">' + ic('edit') + '<span><b>Texte</b>Titlu, descriere, despre</span><i class="qa-c">' + ic('chevr') + '</i></button>' +
+          '<button type="button" data-go="site" data-tab="texte">' + ic('edit') + '<span><b>Texte</b>Titlul și textul de pe prima pagină</span><i class="qa-c">' + ic('chevr') + '</i></button>' +
           '<a href="#/gazduire">' + ic('globe') + '<span><b>Domeniu</b>Adresa site-ului</span><i class="qa-c">' + ic('chevr') + '</i></a>' +
-          '<a href="#/integrari">' + ic('link') + '<span><b>Integrări</b>Google, e-mail, Stripe</span><i class="qa-c">' + ic('chevr') + '</i></a>' +
+          '<a href="#/functii">' + ic('plug') + '<span><b>Pluginuri</b>Programări, plăți, magazin</span><i class="qa-c">' + ic('chevr') + '</i></a>' +
           '<a href="#/echipa">' + ic('users') + '<span><b>Echipă</b>Cine are acces</span><i class="qa-c">' + ic('chevr') + '</i></a>' +
         '</div></section></div>';
-  }
-  /* 7-day visits as a small area chart with day initials */
-  function area(v) {
-    var W = 280, H = 64, max = Math.max.apply(null, v.concat([1])), n = v.length, pts = v.map(function (x, i) { return [Math.round(i / (n - 1) * W), Math.round(H - 6 - x / max * (H - 14))]; });
-    var line = pts.map(function (p, i) { return (i ? 'L' : 'M') + p[0] + ' ' + p[1]; }).join(' ');
-    var days = ['D', 'L', 'Ma', 'Mi', 'J', 'V', 'S'], d0 = new Date().getDay();
-    var labels = v.map(function (x, i) { return '<span>' + days[(d0 - (n - 1 - i) + 70) % 7] + '</span>'; }).join('');
-    return '<div class="hm-chart"><svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><path class="ar" d="' + line + ' L' + W + ' ' + H + ' L0 ' + H + ' Z"/><path class="ln" d="' + line + '"/><circle cx="' + pts[n - 1][0] + '" cy="' + pts[n - 1][1] + '" r="3.5"/></svg><div class="hm-days">' + labels + '</div></div>';
   }
   function leadRow(l) {
     return '<button type="button" class="lr" data-lead="' + l.id + '"><span class="lr-top"><span class="st ' + l.status + '">' + STATUS[l.status] + '</span><b>' + esc(l.name) + '</b></span><small>' + when(l.when) + '</small><p>' + esc(l.what) + '</p></button>';
@@ -285,36 +348,43 @@
     var o = orders(site()).filter(function (x) { return x.id === id; })[0]; if (!o) return;
     var bg = document.createElement('div'); bg.className = 'dw-bg';
     var d = document.createElement('aside'); d.className = 'dw'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Comanda ' + o.id);
-    d.innerHTML = '<div class="dw-h"><div><small style="color:var(--mute)">' + esc(o.id) + ' · ' + when(o.when) + '</small><h2>' + esc(o.name) + '</h2></div><button class="x" type="button" aria-label="Închide">×</button></div>' +
+    d.innerHTML = '<div class="dw-h"><div><small style="color:var(--mute)">Comanda nr. ' + esc(o.no) + ' · ' + when(o.when) + '</small><h2>' + esc(o.name) + '</h2></div><button class="x" type="button" aria-label="Închide">×</button></div>' +
       '<table class="tbl" style="margin:0 0 16px"><tbody>' + o.items.map(function (i) { return '<tr><td>' + esc(i[0]) + '</td><td style="text-align:right;white-space:nowrap">' + i[1] + ' × ' + lei(i[2]) + '</td></tr>'; }).join('') +
       '<tr><td><b>Total</b></td><td style="text-align:right"><b>' + lei(total(o)) + '</b></td></tr></tbody></table>' +
-      '<dl class="dl"><dt>Telefon</dt><dd>' + esc(o.phone) + '</dd><dt>Plată</dt><dd>' + esc(o.pay) + '</dd><dt>Livrare</dt><dd>' + esc(o.ship) + '</dd></dl>' +
-      '<div class="tb-a" style="margin:0 0 20px"><a class="bt bt-p" href="tel:' + esc(o.phone.replace(/\s/g, '')) + '">' + ic('phone') + 'Sună</a></div>' +
+      '<dl class="dl">' + (o.phone ? '<dt>Telefon</dt><dd>' + esc(o.phone) + '</dd>' : '') + (o.email ? '<dt>E-mail</dt><dd>' + esc(o.email) + '</dd>' : '') + '<dt>Plată</dt><dd>' + esc(o.pay) + '</dd><dt>Livrare</dt><dd>' + esc(o.ship) + '</dd>' + (o.address ? '<dt>Adresă</dt><dd>' + esc(o.address) + '</dd>' : '') + '</dl>' +
+      '<div class="tb-a" style="margin:0 0 20px">' + (o.phone ? '<a class="bt bt-p" href="tel:' + esc(o.phone.replace(/\s/g, '')) + '">' + ic('phone') + 'Sună</a>' : '') + (o.email ? '<a class="bt bt-s" href="mailto:' + esc(o.email) + '">E-mail</a>' : '') + '</div>' +
       '<p style="font-size:13px;font-weight:600;margin:0 0 8px">Stare</p><div class="seg" role="group">' + Object.keys(OSTATUS).map(function (k) {
         return '<button type="button" data-ost="' + k + '" aria-pressed="' + (o.status === k) + '">' + OSTATUS[k] + '</button>'; }).join('') + '</div>';
     var close = function () { bg.remove(); d.remove(); document.removeEventListener('keydown', key); render(); };
     var key = function (e) { if (e.key === 'Escape') close(); };
     bg.addEventListener('click', close); d.querySelector('.x').addEventListener('click', close); document.addEventListener('keydown', key);
-    d.addEventListener('click', function (e) { var b = e.target.closest('[data-ost]'); if (!b) return; o.status = b.dataset.ost; save(); $$('[data-ost]', d).forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); toast('Comanda: ' + OSTATUS[o.status]); });
+    d.addEventListener('click', function (e) { var b = e.target.closest('[data-ost]'); if (!b || !can('editor')) return; var old = o.status; o.status = b.dataset.ost; $$('[data-ost]', d).forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
+      SB.update('orders', 'id=eq.' + o.id, { status: OST_DB[o.status] }).then(function () { toast('Comanda: ' + OSTATUS[o.status]); }, function (er) { o.status = old; $$('[data-ost]', d).forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.ost === old); }); fail(er); }); });
     document.body.appendChild(bg); document.body.appendChild(d); d.querySelector('.x').focus();
   }
   function openLead(id) {
     var s = site(), l = s.leads.filter(function (x) { return x.id === id; })[0]; if (!l) return;
-    var wa = 'https://wa.me/4' + l.phone.replace(/\D/g, '');
+    var digits = l.phone.replace(/\D/g, ''), wa = digits ? 'https://wa.me/' + (digits.indexOf('40') === 0 ? digits : '4' + digits) : '';
     var bg = document.createElement('div'); bg.className = 'dw-bg';
     var d = document.createElement('aside'); d.className = 'dw'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Cererea ' + l.id);
-    d.innerHTML = '<div class="dw-h"><div><small style="color:var(--mute)">' + esc(l.id) + ' · ' + esc(l.source) + '</small><h2>' + esc(l.name) + '</h2></div><button class="x" type="button" aria-label="Închide">×</button></div>' +
+    d.innerHTML = '<div class="dw-h"><div><small style="color:var(--mute)">' + esc(l.source) + '</small><h2>' + esc(l.name) + '</h2></div><button class="x" type="button" aria-label="Închide">×</button></div>' +
       '<p style="margin:0 0 18px;font-size:16px">' + esc(l.what) + '</p>' +
-      '<dl class="dl"><dt>Telefon</dt><dd>' + esc(l.phone) + '</dd><dt>Primită</dt><dd>' + when(l.when) + '</dd></dl>' +
-      '<div class="tb-a" style="margin:0 0 20px"><a class="bt bt-p" href="tel:' + esc(l.phone.replace(/\s/g, '')) + '">' + ic('phone') + 'Sună</a><a class="bt bt-s" href="' + esc(wa) + '" target="_blank" rel="noopener">WhatsApp</a></div>' +
+      '<dl class="dl">' + (l.phone ? '<dt>Telefon</dt><dd>' + esc(l.phone) + '</dd>' : '') + (l.email ? '<dt>E-mail</dt><dd>' + esc(l.email) + '</dd>' : '') + '<dt>Primită</dt><dd>' + when(l.when) + '</dd></dl>' +
+      '<div class="tb-a" style="margin:0 0 20px">' + (l.phone ? '<a class="bt bt-p" href="tel:' + esc(l.phone.replace(/\s/g, '')) + '">' + ic('phone') + 'Sună</a>' : '') + (wa ? '<a class="bt bt-s" href="' + esc(wa) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') + (l.email ? '<a class="bt bt-s" href="mailto:' + esc(l.email) + '">E-mail</a>' : '') + '</div>' +
       '<p style="font-size:13px;font-weight:600;margin:0 0 8px">Stare</p><div class="seg" role="group">' + Object.keys(STATUS).map(function (k) {
         return '<button type="button" data-st="' + k + '" aria-pressed="' + (l.status === k) + '">' + STATUS[k] + '</button>'; }).join('') + '</div>' +
-      '<label class="fl"><span>Notițe <small>(le vezi doar tu)</small></span><textarea class="in" id="ln" placeholder="ex. A cerut programare vineri la 17:00">' + esc(S.notes[l.id] || '') + '</textarea></label>';
+      '<label class="fl"><span>Notițe <small>(le vede doar echipa ta)</small></span><textarea class="in" id="ln" maxlength="4000" placeholder="ex. A cerut programare vineri la 17:00"' + (can('editor') ? '' : ' disabled') + '>' + esc(l.note) + '</textarea></label>' +
+      (can('admin') ? '<button class="bt bt-g lk-del" type="button" data-del>Șterge cererea (la cererea clientului)</button>' : '');
     var close = function () { bg.remove(); d.remove(); document.removeEventListener('keydown', key); render(); };
     var key = function (e) { if (e.key === 'Escape') close(); };
     bg.addEventListener('click', close); d.querySelector('.x').addEventListener('click', close); document.addEventListener('keydown', key);
-    d.addEventListener('click', function (e) { var b = e.target.closest('[data-st]'); if (!b) return; l.status = b.dataset.st; save(); $$('[data-st]', d).forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); toast('Stare: ' + STATUS[l.status]); });
-    d.querySelector('#ln').addEventListener('input', function (e) { S.notes[l.id] = e.target.value; save(); });
+    d.addEventListener('click', function (e) {
+      if (e.target.closest('[data-del]')) { confirmBox('Ștergi definitiv cererea de la ' + l.name + '?', 'Folosește asta când clientul îți cere să-i ștergi datele. Nu se poate anula.', 'Șterge', function () { SB.remove('leads', 'id=eq.' + l.id).then(function () { s.leads = s.leads.filter(function (x) { return x !== l; }); close(); toast('Cererea a fost ștearsă.'); }, fail); }); return; }
+      var b = e.target.closest('[data-st]'); if (!b || !can('editor')) return; var old = l.status; l.status = b.dataset.st;
+      $$('[data-st]', d).forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
+      SB.update('leads', 'id=eq.' + l.id, { status: LST_DB[l.status] }).then(function () { toast('Stare: ' + STATUS[l.status]); }, function (er) { l.status = old; $$('[data-st]', d).forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.st === old); }); fail(er); });
+    });
+    var nt; d.querySelector('#ln').addEventListener('input', function (e) { l.note = e.target.value; clearTimeout(nt); nt = setTimeout(function () { SB.update('leads', 'id=eq.' + l.id, { note: l.note }).then(function () { toast('Notița a fost salvată.'); }, fail); }, 900); });
     document.body.appendChild(bg); document.body.appendChild(d); d.querySelector('.x').focus();
   }
 
@@ -329,46 +399,48 @@
     var panel = {
       texte: '<label class="fl"><span>Titlul mare</span><input class="in" data-f="heroTitle" value="' + esc(c.heroTitle) + '" maxlength="80"></label>' +
         '<label class="fl"><span>Textul de sub titlu</span><textarea class="in" data-f="heroText" maxlength="200">' + esc(c.heroText) + '</textarea></label>' +
-        '<label class="fl"><span>Despre noi</span><textarea class="in" data-f="about" maxlength="600">' + esc(c.about) + '</textarea></label>',
+        '<p class="mini-t">Restul textelor, pozele și secțiunile le schimbi în editorul vizual.</p>',
       preturi: listRows('prices', 'Serviciu', 'Preț'),
       program: listRows('hours', 'Zile', 'Ore'),
       contact: '<label class="fl"><span>Telefon</span><input class="in" data-f="phone" value="' + esc(c.phone) + '" inputmode="tel"></label>' +
         '<label class="fl"><span>Adresă</span><input class="in" data-f="address" value="' + esc(c.address) + '"></label>'
     }[tab];
     var dirty = JSON.stringify(draft.content) !== JSON.stringify(s.content);
-    return '<div class="tb"><div><h1>Site-ul meu</h1><p>Schimbări rapide aici. Pentru design, secțiuni, culori și animații, deschide editorul vizual.</p></div><div class="tb-a"><a class="bt bt-p" href="/app/builder.html?site=' + encodeURIComponent(s.id) + '">' + ic('edit') + 'Deschide editorul vizual</a></div></div>' +
-      (isClient() ? (s.lock === 'content' ? '<p class="lock-note">' + ic('lock') + 'Designul e stabilit de ' + esc(demo.client.agency) + '. Poți schimba liber textele, pozele, prețurile și programul.</p>' : '') :
-        '<section class="cd lockc"><div><b>Ce poate schimba clientul</b><span>' + (s.lock === 'content' ? 'Doar texte, poze, prețuri și program. Designul rămâne cum l-ai făcut tu.' : 'Tot: texte, design, secțiuni, culori.') + '</span></div><div class="tgl2"><span>Blochează designul</span><button class="tg" role="switch" type="button" aria-checked="' + (s.lock === 'content') + '" data-act="lock" aria-label="Blochează designul pentru client"></button></div></section>') +
+    if (!can('editor')) return '<div class="tb"><div><h1>Site-ul meu</h1><p>Ai acces doar pentru vizualizare. Cere unui administrator al firmei să-ți schimbe rolul dacă vrei să editezi.</p></div><div class="tb-a"><a class="bt bt-s" href="/s/' + encodeURIComponent(s.slug) + '" target="_blank" rel="noopener">' + ic('ext') + 'Vezi site-ul</a></div></div>';
+    return '<div class="tb"><div><h1>Site-ul meu</h1><p>Schimbări rapide aici. Pentru design, secțiuni, culori și poze, deschide editorul vizual.</p>' +
+        (s.publishedAt ? '<p class="mini-t">Publicat ultima dată: ' + when(s.publishedAt) + ' · <a href="/s/' + encodeURIComponent(s.slug) + '" target="_blank" rel="noopener">vezi site-ul</a></p>' : '<p class="mini-t">Nepublicat încă.</p>') +
+      '</div><div class="tb-a"><a class="bt bt-p" href="/app/builder.html?site=' + encodeURIComponent(s.id) + '">' + ic('edit') + 'Deschide editorul vizual</a></div></div>' +
       '<div class="ed"><section class="cd"><div class="ed-tabs" role="tablist">' + T.map(function (t) {
         return '<button type="button" role="tab" data-tab2="' + t[0] + '" aria-selected="' + (tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
         '<div id="edp">' + panel + '</div>' +
-        '<div class="save"' + (dirty ? '' : ' hidden') + ' id="sv"><span>Ai modificări nepublicate</span><button class="bt bt-g" type="button" data-act="discard">Renunță</button><button class="bt bt-p" type="button" data-act="publish">Publică</button></div></section>' +
+        '<div class="save" id="sv"><span>' + (dirty ? 'Ai modificări nesalvate' : 'Totul e salvat') + '</span>' + (dirty ? '<button class="bt bt-g" type="button" data-act="discard">Renunță</button><button class="bt bt-s" type="button" data-act="savedraft">Salvează</button>' : '') + '<button class="bt bt-p" type="button" data-act="publish">Publică</button></div></section>' +
       '<section class="pv" aria-label="Previzualizare"><div class="pv-bar"><b>Previzualizare</b>' + esc(s.domain) + '<div class="pv-dev" role="group"><button type="button" data-dev="desk" aria-pressed="' + (device === 'desk') + '">Calculator</button><button type="button" data-dev="mob" aria-pressed="' + (device === 'mob') + '">Telefon</button></div></div>' +
       '<div class="pv-fr' + (device === 'mob' ? ' mob' : '') + '"><iframe src="/app/render.html" title="Previzualizare site" data-pv="draft"></iframe></div></section></div>';
   }
   function updateDraftUI() {
-    var s = site(), dirty = JSON.stringify(draft.content) !== JSON.stringify(s.content), sv = $('#sv'); if (sv) sv.hidden = !dirty;
+    var s = site(), dirty = JSON.stringify(draft.content) !== JSON.stringify(s.content), sv = $('#sv');
+    if (sv && sv.dataset.d !== String(dirty)) { sv.dataset.d = dirty; sv.innerHTML = '<span>' + (dirty ? 'Ai modificări nesalvate' : 'Totul e salvat') + '</span>' + (dirty ? '<button class="bt bt-g" type="button" data-act="discard">Renunță</button><button class="bt bt-s" type="button" data-act="savedraft">Salvează</button>' : '') + '<button class="bt bt-p" type="button" data-act="publish">Publică</button>'; }
     var f = $('[data-pv="draft"]'); if (f && f.contentWindow && f.contentWindow.OHIRender) f.contentWindow.OHIRender.render(modelOf(draft), {});
   }
 
   /* plugins: each one is a feature OHI builds and maintains; some also add a section to the site */
   var PLUG = [
     ['Clienți', [
-      ['form', 'form', 'Formular de cereri', 'Cererile apar în cont, pe e-mail și pe telefon.', 'Gratuit'],
+      ['form', 'form', 'Formular de cereri', 'Cererile clienților apar aici, în Cereri.', 'Gratuit', 'form'],
       ['booking', 'cal', 'Programări online', 'Clienții aleg serviciul și ora; tu confirmi.', 'În plan', 'booking'],
       ['reviews', 'star', 'Recenzii Google', 'Cere recenzii după fiecare client și arată-le pe site.', 'În plan'],
       ['whatsapp', 'chat', 'WhatsApp', 'Buton de WhatsApp și cererile trimise pe WhatsApp.', 'Gratuit'],
       ['newsletter', 'mail', 'Newsletter', 'Strânge adrese de e-mail și trimite noutăți.', 'În plan']]],
     ['Vânzări și plăți', [
       ['payments', 'card', 'Plăți online', 'Avans sau plată integrală cu cardul, direct pe site.', 'Comision procesator', null, 1],
-      ['shop', 'bag', 'Magazin', 'Produse cu poză și preț, comandă pe formular sau WhatsApp.', 'Gratuit'],
+      ['shop', 'bag', 'Magazin', 'Produse cu poză și preț, pe care clienții le comandă.', 'Gratuit', 'products'],
       ['rates', 'calc', 'Calculator rate', 'Rata lunară orientativă și cerere de ofertă.', 'Gratuit', 'calc'],
       ['vouchers', 'tag', 'Vouchere cadou', 'Vinzi carduri cadou pe care clienții le folosesc la tine.', 'Curând', null, 0, 1]]],
     ['Conținut', [
-      ['prices', 'tag', 'Prețuri sau meniu', 'Liste de prețuri, meniuri, pe categorii.', 'Gratuit'],
-      ['map', 'pin', 'Hartă și program', 'Adresa, harta și orele de lucru.', 'Gratuit'],
+      ['prices', 'tag', 'Prețuri sau meniu', 'Liste de prețuri, meniuri, pe categorii.', 'Gratuit', 'prices'],
+      ['map', 'pin', 'Hartă și program', 'Adresa, harta și orele de lucru.', 'Gratuit', 'hours'],
       ['langs', 'lang', 'Trei limbi', 'Site-ul în română, maghiară și engleză.', 'În plan'],
-      ['blog', 'edit', 'Noutăți (blog)', 'Articole scurte, bune și pentru Google.', 'Gratuit']]],
+      ['blog', 'edit', 'Noutăți (blog)', 'Articole scurte, bune și pentru Google.', 'Gratuit', 'blog']]],
     ['Marketing', [
       ['seo', 'search', 'SEO local', 'Pagini și texte ca să te găsească lumea din oraș.', 'În plan'],
       ['gbp', 'pin', 'Profil Google', 'Program, poze și postări sincronizate cu Google.', 'Curând', null, 0, 1],
@@ -388,129 +460,146 @@
     PLUG.forEach(function (c) { c[1].forEach(function (p) { list.push({ cat: c[0], p: p }); }); });
     list = list.filter(function (x) { return (plugCat === 'Toate' || (plugCat === 'Instalate' ? on(x.p[0]) : x.cat === plugCat)) && (!plugQ || (x.p[2] + ' ' + x.p[3]).toLowerCase().indexOf(plugQ.toLowerCase()) > -1); });
     var card = function (x) {
-      var p = x.p, inst = on(p[0]), soon = p[7];
+      var p = x.p, inst = on(p[0]), soon = p[7], req = !p[5] && (s.plugins.filter(function (r) { return r.key === p[0]; })[0] || {}).settings, asked = req && req.requested;
       return '<div class="pg' + (inst ? ' on' : '') + '"><div class="pg-h"><span class="ao-ic">' + ic(p[1]) + '</span><div><h3>' + esc(p[2]) + '</h3><small>' + esc(x.cat) + ' · ' + esc(p[4]) + '</small></div></div><p>' + esc(p[3]) + '</p><div class="pg-a">' +
-        (soon ? '<span class="soon" style="margin:0">În curând</span>' : inst ? '<span class="st live">Instalat</span>' + (p[6] ? '<button class="bt bt-s" type="button" data-plset="' + p[0] + '">Setări</button>' : '') + '<button class="bt bt-g" type="button" data-plug="' + p[0] + '">Dezinstalează</button>' : '<button class="bt bt-p" type="button" data-plug="' + p[0] + '">Instalează</button>') + '</div></div>';
+        (soon ? '<span class="soon" style="margin:0">În curând</span>' : !can('admin') ? (inst ? '<span class="st live">Instalat</span>' : '<span class="mini-t">Doar administratorii pot instala</span>') :
+          inst ? '<span class="st live">Instalat</span><button class="bt bt-g" type="button" data-plug="' + p[0] + '">Dezinstalează</button>' :
+          p[5] ? '<button class="bt bt-p" type="button" data-plug="' + p[0] + '">Instalează</button>' :
+          asked ? '<span class="st progress">Cerut · îl pornim noi</span>' : '<button class="bt bt-s" type="button" data-plug="' + p[0] + '">Cere activarea</button>') + '</div></div>';
     };
     return '<div class="tb"><div><h1>Pluginuri</h1><p>Funcții noi pentru site, instalate cu un click. Le facem și le întreținem noi, așa că nu strică nimic.</p></div></div>' +
       '<div class="pg-bar"><input class="in" type="search" placeholder="Caută: plăți, recenzii, WhatsApp…" value="' + esc(plugQ) + '" data-plq aria-label="Caută pluginuri"><div class="flt" role="group" aria-label="Categorii">' + cats.map(function (c) { return '<button type="button" data-plcat="' + esc(c) + '" aria-pressed="' + (plugCat === c) + '">' + esc(c) + '</button>'; }).join('') + '</div></div>' +
       '<div class="pg-grid">' + (list.map(card).join('') || '<p class="empty">Niciun plugin găsit.</p>') + '</div>';
   }
+  /* a plugin with its own section is switched on/off here (saved, and the section added to the draft);
+     the others need setting up by OHI, so the button opens a request to the team instead */
   function plugToggle(k) {
-    var s = site(), was = !!s.addons[k], meta; PLUG.forEach(function (c) { c[1].forEach(function (p) { if (p[0] === k) meta = p; }); });
-    s.addons[k] = !was;
-    var bt = meta && meta[5];
-    if (bt) {
-      var m = s.model || window.OHIModel.fromSite(s), ex = m.blocks.filter(function (b) { return b.type === bt; })[0];
-      if (!was && !ex) m.blocks.splice(Math.max(1, m.blocks.length - 2), 0, window.OHIModel.block(bt, {}, { bg: 'surface', align: 'center' }));
-      else if (ex) ex.hidden = was;
-      s.model = m;
+    var s = site(), meta; PLUG.forEach(function (c) { c[1].forEach(function (p) { if (p[0] === k) meta = p; }); });
+    if (!meta || !can('admin') || busy) return;
+    var row = s.plugins.filter(function (r) { return r.key === k; })[0], was = !!s.addons[k], bt = meta[5];
+    var write = function (body) { return row ? SB.update('plugins', 'site_id=eq.' + s.id + '&key=eq.' + k, body) : SB.insert('plugins', Object.assign({ site_id: s.id, key: k }, body)); };
+    busy = true;
+    if (!bt) {
+      return SB.insert('tickets', { org_id: s.org, site_id: s.id, subject: 'Activare plugin: ' + meta[2] }).then(function (t) {
+        return SB.insert('ticket_messages', { ticket_id: t[0].id, body: 'Vreau să pornesc pluginul „' + meta[2] + '” pentru ' + s.name + '.' }).then(function () { return write({ enabled: false, settings: { requested: true } }); });
+      }).then(function (r) { busy = false; if (!row) s.plugins.push(r[0]); else row.settings = { requested: true }; render(); toast('Am primit cererea pentru ' + meta[2] + '. Te anunțăm când e pornit.'); }, function (e) { busy = false; fail(e); });
     }
-    if (draft && draft.id === s.id) draft.addons = copy(s.addons);
-    save(); render(); toast((was ? 'Dezinstalat: ' : 'Instalat: ') + meta[2] + (bt && !was ? ' · am adăugat și secțiunea pe site' : ''));
-    if (!was && meta[6]) plugSettings(k);
-  }
-  function plugSettings(k) {
-    var s = site(); s.pay = s.pay || { provider: 'stripe', mode: 'test', deposit: '30', currency: 'RON' };
-    var P = s.pay, bg = document.createElement('div'); bg.className = 'dw-bg';
-    var d = document.createElement('aside'); d.className = 'dw'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Setări plăți');
-    var opt = function (v, l, cur) { return '<option value="' + v + '"' + (cur === v ? ' selected' : '') + '>' + l + '</option>'; };
-    d.innerHTML = '<div class="dw-h"><div><small style="color:var(--mute)">Plugin</small><h2>Plăți online</h2></div><button class="x" type="button" aria-label="Închide">×</button></div>' +
-      '<p style="margin:0 0 18px;color:var(--mute)">Banii ajung direct în contul firmei tale, prin procesatorul ales. OHI nu atinge banii și nu vede datele cardului.</p>' +
-      '<label class="fl"><span>Procesator de plăți</span><select class="in" data-pay="provider">' + opt('stripe', 'Stripe', P.provider) + opt('netopia', 'NETOPIA Payments', P.provider) + opt('transfer', 'Doar transfer bancar (fără card)', P.provider) + '</select></label>' +
-      '<label class="fl"><span>Ce plătește clientul online</span><select class="in" data-pay="deposit">' + opt('30', 'Avans 30%', P.deposit) + opt('50', 'Avans 50%', P.deposit) + opt('100', 'Tot prețul', P.deposit) + '</select></label>' +
-      '<label class="fl"><span>Monedă</span><select class="in" data-pay="currency">' + opt('RON', 'Lei (RON)', P.currency) + opt('EUR', 'Euro (EUR)', P.currency) + '</select></label>' +
-      '<div class="tgl" style="display:flex;align-items:center;justify-content:space-between;margin:6px 0 18px"><span><b>Mod de test</b><br><small style="color:var(--mute)">Plăți de probă, fără bani reali</small></span><button type="button" class="tg" role="switch" aria-checked="' + (P.mode === 'test') + '" data-paytest aria-label="Mod de test"></button></div>' +
-      '<div class="banner" style="margin:0 0 16px">Pentru plăți reale conectezi contul firmei la procesator. Comisioanele le stabilește procesatorul.</div>' +
-      '<button class="bt bt-p bt-w" type="button" data-payconnect>Conectează contul ' + (P.provider === 'netopia' ? 'NETOPIA' : P.provider === 'transfer' ? 'bancar' : 'Stripe') + '</button>';
-    var close = function () { bg.remove(); d.remove(); document.removeEventListener('keydown', key); };
-    var key = function (e) { if (e.key === 'Escape') close(); };
-    bg.addEventListener('click', close); d.querySelector('.x').addEventListener('click', close); document.addEventListener('keydown', key);
-    d.addEventListener('change', function (e) { var t = e.target; if (t.dataset.pay) { P[t.dataset.pay] = t.value; save(); d.querySelector('[data-payconnect]').textContent = 'Conectează contul ' + (P.provider === 'netopia' ? 'NETOPIA' : P.provider === 'transfer' ? 'bancar' : 'Stripe'); } });
-    d.addEventListener('click', function (e) {
-      if (e.target.closest('[data-paytest]')) { P.mode = P.mode === 'test' ? 'live' : 'test'; save(); e.target.closest('[data-paytest]').setAttribute('aria-checked', P.mode === 'test'); toast(P.mode === 'test' ? 'Mod de test pornit' : 'Mod de test oprit'); }
-      if (e.target.closest('[data-payconnect]')) toast('În platforma reală se deschide pagina procesatorului, unde firma își conectează contul.');
-    });
-    document.body.appendChild(bg); document.body.appendChild(d); d.querySelector('.x').focus();
+    var m = s.model ? copy(s.model) : window.OHIModel.fromSite(s), ex = m.blocks.filter(function (b) { return b.type === bt; })[0];
+    if (!was && !ex) m.blocks.splice(Math.max(1, m.blocks.length - 2), 0, window.OHIModel.block(bt, {}, { bg: 'surface', align: 'center' }));
+    else if (ex) ex.hidden = was;
+    write({ enabled: !was }).then(function (r) {
+      return SB.update('sites', 'id=eq.' + s.id, { draft: m }).then(function () {
+        busy = false; s.addons[k] = !was; if (!row) s.plugins.push(r[0]); s.model = m; s.content = contentOf(m); draft = null; render();
+        toast((was ? 'Dezinstalat: ' : 'Instalat: ') + meta[2] + (!was ? '. Secțiunea apare pe site după ce publici.' : '. Dispare de pe site după ce publici.'));
+      });
+    }).catch(function (e) { busy = false; fail(e); });
   }
 
-  /* domains: the client keeps their own domain; OHI hosts the site and the certificate */
+  /* domains: the client keeps their own domain; OHI hosts the site and the certificate (via /api/domain) */
+  var DOM_ERR = { plan_required: 'Domeniul propriu e inclus în planurile plătite. Până atunci site-ul are adresa de previzualizare.', taken: 'Domeniul e deja legat de alt site.', hostname: 'Scrie domeniul așa: firmata.ro', forbidden: 'Doar administratorii firmei pot lega domenii.', not_configured: 'Legarea domeniilor nu e încă pornită pe server.', slow_down: 'Prea multe încercări. Încearcă peste câteva minute.' };
+  var domFail = function (e) { toast(DOM_ERR[e && e.code] || 'Nu a mers. Încearcă din nou.'); };
   function pageHosting() {
-    var s = site(); s.domains = s.domains || [{ name: s.domain, status: s.status === 'live' ? 'ok' : 'wait', main: true }, { name: 'www.' + s.domain, status: s.status === 'live' ? 'ok' : 'wait', redirect: s.domain }];
-    var row = function (d, i) {
-      return '<tr><td><b>' + esc(d.name) + '</b>' + (d.main ? ' <span class="st" style="margin-left:6px">Principal</span>' : '') + (d.redirect ? '<br><small style="color:var(--mute)">trimite către ' + esc(d.redirect) + '</small>' : '') + '</td>' +
-        '<td>' + (d.status === 'ok' ? '<span class="st live">Conectat · HTTPS activ</span>' : d.status === 'check' ? '<span class="st progress">Se verifică</span>' : '<span class="st preview">Așteaptă setările DNS</span>') + '</td>' +
-        '<td style="text-align:right">' + (d.status !== 'ok' ? '<button class="bt bt-s" type="button" data-dns="' + i + '">Instrucțiuni</button> ' : '') + (d.main ? '' : '<button class="bt bt-g" type="button" data-rmdom="' + i + '">Scoate</button>') + '</td></tr>';
+    var s = site(), rows = s.domainRows, prev = location.host + '/s/' + s.slug;
+    var row = function (d) {
+      return '<tr><td><b>' + esc(d.hostname) + '</b></td>' +
+        '<td>' + (d.status === 'active' ? '<span class="st live">Conectat · HTTPS activ</span>' : d.status === 'error' ? '<span class="st inchis">Eroare</span>' : '<span class="st preview">Așteaptă setările DNS</span>') + '</td>' +
+        '<td style="text-align:right">' + (can('admin') ? (d.status !== 'active' ? '<button class="bt bt-s" type="button" data-dns="' + esc(d.hostname) + '">Instrucțiuni</button> ' : '') + '<button class="bt bt-g" type="button" data-rmdom="' + esc(d.hostname) + '">Scoate</button>' : '') + '</td></tr>';
     };
-    return '<div class="tb"><div><h1>Domeniu și găzduire</h1><p>Domeniul rămâne al tău. Noi găzduim site-ul, certificatul HTTPS și actualizările.</p></div><div class="tb-a"><button class="bt bt-p" type="button" data-act="adddom">+ Conectează un domeniu</button></div></div>' +
-      '<section class="cd" style="margin:0 0 16px"><h2>Domeniile tale</h2><p class="sub">Poți avea mai multe adrese; una e principală, celelalte trimit către ea.</p><table class="tbl team"><thead><tr><th>Domeniu</th><th>Stare</th><th></th></tr></thead><tbody>' + s.domains.map(row).join('') + '</tbody></table></section>' +
+    return '<div class="tb"><div><h1>Domeniu și găzduire</h1><p>Domeniul rămâne al tău. Noi găzduim site-ul, certificatul HTTPS și actualizările.</p></div>' + (can('admin') ? '<div class="tb-a"><button class="bt bt-p" type="button" data-act="adddom">+ Conectează un domeniu</button></div>' : '') + '</div>' +
+      '<section class="cd" style="margin:0 0 16px"><h2>Domeniile tale</h2>' + (rows.length ? '<table class="tbl team"><thead><tr><th>Domeniu</th><th>Stare</th><th></th></tr></thead><tbody>' + rows.map(row).join('') + '</tbody></table>' : '<p class="empty">Niciun domeniu legat încă. Site-ul merge oricum pe adresa de previzualizare de mai jos.</p>') + '</section>' +
       '<div class="g g3"><section class="cd"><h2>Găzduire inclusă</h2><ul class="chk"><li>Certificat HTTPS automat</li><li>Site rapid, servit din rețea globală</li><li>Protecție anti-atac inclusă</li></ul></section>' +
-      '<section class="cd"><h2>Adresă de test</h2><p class="sub">Merge și fără domeniu, cât lucrăm la site.</p><p style="margin:0;font-weight:600">' + esc(s.id) + '.ohi.ro</p><small style="color:var(--mute)">exemplu de adresă, de stabilit</small></section>' +
+      '<section class="cd"><h2>Adresa de previzualizare</h2><p class="sub">Merge și fără domeniu, după ce publici.</p><p style="margin:0;font-weight:600;word-break:break-all"><a href="/s/' + encodeURIComponent(s.slug) + '" target="_blank" rel="noopener">' + esc(prev) + '</a></p></section>' +
       '<section class="cd"><h2>Nu ai domeniu?</h2><p class="sub">Te ajutăm să cumperi unul pe numele firmei tale, ca să rămână al tău.</p><a class="bt bt-s" href="#/ajutor">Scrie-ne</a></section></div>';
   }
-  function domainDialog(i) {
-    var s = site(), isNew = i === undefined, d = isNew ? null : s.domains[i];
+  function domainDialog(name) {
+    var s = site(), isNew = !name;
     var bg = document.createElement('div'); bg.className = 'dw-bg';
     var w = document.createElement('aside'); w.className = 'dw'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'Conectează domeniul');
-    var step2 = function (name) {
-      return '<p style="margin:0 0 14px">Intră în contul unde ai cumpărat <b>' + esc(name) + '</b> (de ex. ROTLD, GoDaddy, Namecheap) și schimbă <b>serverele de nume</b> cu acestea:</p>' +
-        '<table class="tbl" style="margin:0 0 14px"><thead><tr><th>Server de nume</th></tr></thead><tbody><tr><td><code>ns1.vercel-dns.com</code></td></tr><tr><td><code>ns2.vercel-dns.com</code></td></tr></tbody></table>' +
-        '<p style="margin:0 0 18px;color:var(--mute);font-size:13.5px">Dacă nu poți schimba serverele de nume, îți arătăm înregistrările DNS exacte pentru domeniul tău după ce îl adaugi. Schimbarea poate dura până la 48 de ore; noi verificăm singuri și îți scriem când e gata.</p>' +
-        '<button class="bt bt-p bt-w" type="button" data-domcheck>Am făcut setările, verifică</button>';
+    var step2 = function (host, ver) {
+      var apex = host.split('.').length === 2;
+      return '<p style="margin:0 0 14px">Intră în contul unde ai cumpărat <b>' + esc(host) + '</b> (de ex. ROTLD, GoDaddy, Namecheap) și adaugă înregistrarea DNS:</p>' +
+        '<table class="tbl" style="margin:0 0 14px"><thead><tr><th>Tip</th><th>Nume</th><th>Valoare</th></tr></thead><tbody>' +
+        (apex ? '<tr><td>A</td><td><code>@</code></td><td><code>76.76.21.21</code></td></tr>' : '<tr><td>CNAME</td><td><code>' + esc(host.split('.')[0]) + '</code></td><td><code>cname.vercel-dns.com</code></td></tr>') +
+        (ver || []).map(function (v) { return '<tr><td>' + esc(v.type) + '</td><td><code>' + esc(v.domain) + '</code></td><td><code>' + esc(v.value) + '</code></td></tr>'; }).join('') + '</tbody></table>' +
+        '<p style="margin:0 0 18px;color:var(--mute);font-size:13.5px">Valorile sunt cele recomandate de Vercel, unde e găzduit site-ul. Schimbarea poate dura până la 48 de ore. Apasă „Verifică” după ce ai salvat.</p>' +
+        '<button class="bt bt-p bt-w" type="button" data-domcheck="' + esc(host) + '">Am făcut setările, verifică</button>';
     };
-    w.innerHTML = '<div class="dw-h"><div><small style="color:var(--mute)">Domeniu</small><h2>' + (isNew ? 'Conectează un domeniu' : esc(d.name)) + '</h2></div><button class="x" type="button" aria-label="Închide">×</button></div><div id="dstep">' +
-      (isNew ? '<label class="fl"><span>Domeniul tău</span><input class="in" id="dname" placeholder="firmata.ro" autocomplete="off" spellcheck="false"></label><button class="bt bt-p bt-w" type="button" data-domadd>Continuă</button>' : step2(d.name)) + '</div>';
-    var close = function () { bg.remove(); w.remove(); document.removeEventListener('keydown', key); render(); };
+    w.innerHTML = '<div class="dw-h"><div><small style="color:var(--mute)">Domeniu</small><h2>' + (isNew ? 'Conectează un domeniu' : esc(name)) + '</h2></div><button class="x" type="button" aria-label="Închide">×</button></div><div id="dstep">' +
+      (isNew ? '<label class="fl"><span>Domeniul tău</span><input class="in" id="dname" placeholder="firmata.ro" autocomplete="off" spellcheck="false"></label><button class="bt bt-p bt-w" type="button" data-domadd>Continuă</button>' : step2(name)) + '</div>';
+    var close = function () { bg.remove(); w.remove(); document.removeEventListener('keydown', key); boot(); };
     var key = function (e) { if (e.key === 'Escape') close(); };
     bg.addEventListener('click', close); w.querySelector('.x').addEventListener('click', close); document.addEventListener('keydown', key);
     w.addEventListener('click', function (e) {
-      if (e.target.closest('[data-domadd]')) {
+      var add = e.target.closest('[data-domadd]'), chk = e.target.closest('[data-domcheck]');
+      if (add) {
         var v = w.querySelector('#dname').value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
-        if (!/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(v)) { toast('Scrie domeniul așa: firmata.ro'); return; }
-        s.domains.push({ name: v, status: 'wait', redirect: s.domains[0].name }); i = s.domains.length - 1; save(); w.querySelector('#dstep').innerHTML = step2(v);
+        if (!/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(v)) { toast(DOM_ERR.hostname); return; }
+        add.disabled = true; add.textContent = 'Se adaugă…';
+        SB.api('domain', { siteId: s.id, hostname: v, action: 'add' }).then(function (j) { w.querySelector('#dstep').innerHTML = step2(v, j.verification); }, function (er) { add.disabled = false; add.textContent = 'Continuă'; domFail(er); });
       }
-      if (e.target.closest('[data-domcheck]')) {
-        var dd = s.domains[i]; dd.status = 'check'; save(); var b = e.target.closest('[data-domcheck]'); b.disabled = true; b.textContent = 'Se verifică…';
-        setTimeout(function () { dd.status = 'ok'; save(); toast(dd.name + ' e conectat, cu HTTPS (demo)'); close(); }, 1600);
+      if (chk) {
+        chk.disabled = true; chk.textContent = 'Se verifică…';
+        SB.api('domain', { siteId: s.id, hostname: chk.dataset.domcheck, action: 'check' }).then(function (j) {
+          if (j.verified) { toast(chk.dataset.domcheck + ' e conectat.'); close(); } else { chk.disabled = false; chk.textContent = 'Verifică din nou'; toast('Încă nu vedem setările. Poate dura până la 48 de ore.'); }
+        }, function (er) { chk.disabled = false; chk.textContent = 'Verifică din nou'; domFail(er); });
       }
     });
     document.body.appendChild(bg); document.body.appendChild(w); (w.querySelector('#dname') || w.querySelector('.x')).focus();
   }
+  var cache = {};
+  /* things not loaded up front (invoices, tickets, team) are fetched when their page opens */
+  function lazy(key, fn) {
+    if (cache[key] && cache[key].state === 'ok') return cache[key].data;
+    if (!cache[key]) { cache[key] = { state: 'wait' }; fn().then(function (d) { cache[key] = { state: 'ok', data: d }; render(); }, function (e) { cache[key] = { state: 'err' }; render(); if (window.console) console.error(e); }); }
+    return cache[key].state === 'err' ? 'err' : null;
+  }
+  var waitBox = function (d) { return d === 'err' ? '<p class="empty">Nu am putut încărca. <button class="lk" type="button" data-act="retry">Încearcă din nou</button></p>' : '<p class="empty">Se încarcă…</p>'; };
   function pageBilling() {
-    var s = site();
-    return '<div class="tb"><div><h1>Plan și facturi</h1><p>Ce plătești și ce e inclus.</p></div></div>' +
-      '<div class="g g2" style="margin:0 0 16px"><section class="cd"><h2>Site ' + esc(s.plan) + '</h2><p class="sub">Plată unică, deja achitată</p><ul class="chk"><li>Site-ul și designul sunt ale tale</li><li>Contract de cesiune</li></ul></section>' +
-      '<section class="cd"><h2>Plan lunar</h2><p class="sub">Contul, cererile, editarea și funcțiile. Prețul se stabilește la lansare.</p><span class="st preview">În pregătire</span></section></div>' +
-      '<section class="cd"><h2>Facturi</h2><p class="sub">Descarci oricând factura în PDF.</p><table class="tbl"><thead><tr><th>Număr</th><th class="hide-m">Data</th><th>Ce</th><th>Sumă</th><th class="hide-m">Stare</th></tr></thead><tbody>' +
-      demo.invoices.map(function (f) { return '<tr><td>' + esc(f.no) + '</td><td class="hide-m">' + esc(f.date) + '</td><td>' + esc(f.what) + '</td><td>' + esc(f.sum) + '</td><td class="hide-m ok">' + esc(f.status) + '</td></tr>'; }).join('') +
-      '</tbody></table></section>';
+    var s = site(), inv = can('admin') ? lazy('inv:' + s.org, function () { return SB.select('invoices', 'select=number,amount_cents,currency,status,issued_at&org_id=eq.' + s.org + '&order=issued_at.desc'); }) : [];
+    var stN = { draft: 'Ciornă', open: 'De plată', paid: 'Plătită', void: 'Anulată' };
+    return '<div class="tb"><div><h1>Plan și facturi</h1><p>Ce plan are firma și facturile emise de Creative OHI.</p></div></div>' +
+      '<div class="g g2" style="margin:0 0 16px"><section class="cd"><h2>Planul ' + esc(s.plan) + '</h2><p class="sub">' + (s.planKey === 'trial' ? 'Perioadă de probă: site-ul se publică pe adresa de previzualizare.' : 'Site-ul se publică pe domeniul tău.') + '</p><a class="bt bt-s" href="#/ajutor">Schimbă planul</a></section>' +
+      '<section class="cd"><h2>Plată</h2><p class="sub">Planurile se plătesc pe factură, prin transfer bancar. Plata cu cardul vine în curând.</p></section></div>' +
+      '<section class="cd"><h2>Facturi</h2>' + (!can('admin') ? '<p class="empty">Facturile le văd doar administratorii firmei.</p>' : !inv || inv === 'err' ? waitBox(inv) : inv.length ? '<table class="tbl"><thead><tr><th>Număr</th><th class="hide-m">Data</th><th>Sumă</th><th>Stare</th></tr></thead><tbody>' +
+        inv.map(function (f) { return '<tr><td>' + esc(f.number) + '</td><td class="hide-m">' + esc(new Date(f.issued_at).toLocaleDateString('ro-RO')) + '</td><td>' + (f.amount_cents / 100).toLocaleString('ro-RO') + ' ' + esc(f.currency) + '</td><td' + (f.status === 'paid' ? ' class="ok"' : '') + '>' + (stN[f.status] || esc(f.status)) + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="empty">Nicio factură încă.</p>') + '</section>';
   }
   function pageHelp() {
+    var s = site(), tk = lazy('tk:' + s.org, function () { return SB.select('tickets', 'select=id,subject,status,created_at&org_id=eq.' + s.org + '&order=created_at.desc&limit=50'); });
+    var stN = { open: 'Primit', waiting: 'Așteptăm răspunsul tău', closed: 'Rezolvat' };
     return '<div class="tb"><div><h1>Ajutor</h1><p>Spune-ne ce vrei schimbat și ne ocupăm noi. Îți răspunde un om, de obicei în aceeași zi.</p></div></div>' +
-      '<div class="g g2"><section class="cd"><h2>Cere o modificare</h2><p class="sub">ex. o pagină nouă, poze noi, un text de schimbat</p>' +
-      '<form id="hf" novalidate><label class="fl"><span>Ce ai nevoie?</span><textarea class="in" name="t" maxlength="800" required></textarea></label><button class="bt bt-p" type="submit">Trimite</button></form></section>' +
-      '<section class="cd"><h2>Cererile tale</h2><p class="sub">Starea modificărilor cerute</p><div class="ll">' + S.tickets.slice().reverse().map(function (t) {
-        return '<div class="lr" style="cursor:default"><span class="lr-top"><b>' + esc(t.title) + '</b></span><small>' + esc(t.status) + '</small><p style="color:var(--mute)">' + esc(t.id) + ' · ' + esc(t.when) + '</p></div>';
-      }).join('') + '</div></section></div>';
+      '<div class="g g2"><section class="cd"><h2>Cere o modificare</h2><p class="sub">ex. o pagină nouă, poze noi, un text de schimbat, alt plan</p>' +
+      '<form id="hf" novalidate><label class="fl"><span>Ce ai nevoie?</span><textarea class="in" name="t" maxlength="2000" required></textarea></label><button class="bt bt-p" type="submit">Trimite</button></form></section>' +
+      '<section class="cd"><h2>Cererile tale</h2><p class="sub">Starea modificărilor cerute</p><div class="ll">' + (!tk || tk === 'err' ? waitBox(tk) : tk.map(function (t) {
+        return '<div class="lr" style="cursor:default"><span class="lr-top"><b>' + esc(t.subject) + '</b></span><small>' + (stN[t.status] || esc(t.status)) + '</small><p style="color:var(--mute)">' + when(t.created_at) + '</p></div>';
+      }).join('') || '<p class="empty">Nicio cerere încă.</p>') + '</div></section></div>';
+  }
+  /* settings: your name, password, and the business name */
+  function pageSettings() {
+    var s = site();
+    return '<div class="tb"><div><h1>Setări</h1><p>Contul tău și datele firmei.</p></div></div>' +
+      '<div class="g g2"><section class="cd"><h2>Contul tău</h2><p class="sub">' + esc(me().email) + '</p><form id="pf" novalidate><label class="fl"><span>Numele tău</span><input class="in" name="n" maxlength="80" value="' + esc(me().name) + '"></label><button class="bt bt-p" type="submit">Salvează</button></form>' +
+        '<form id="pwf" novalidate style="margin-top:22px"><label class="fl"><span>Parolă nouă <small>cel puțin 8 caractere</small></span><input class="in" type="password" name="pw" autocomplete="new-password" minlength="8"></label><button class="bt bt-s" type="submit">Schimbă parola</button></form></section>' +
+      '<section class="cd"><h2>Firma</h2><p class="sub">' + esc(s.type) + ' · plan ' + esc(s.plan) + '</p>' + (can('admin') ? '<form id="of" novalidate><label class="fl"><span>Numele firmei</span><input class="in" name="n" maxlength="120" value="' + esc(s.name) + '"></label><button class="bt bt-p" type="submit">Salvează</button></form>' : '<p class="mini-t">Doar administratorii pot schimba datele firmei.</p>') +
+        (can('admin') ? '<div class="tgl2" style="margin-top:22px"><span>Primesc comenzi pe site</span><button class="tg" role="switch" type="button" aria-checked="' + (kinds(s).indexOf('comenzi') > -1) + '" data-kind="orders" aria-label="Comenzi"></button></div><div class="tgl2"><span>Primesc cereri de ofertă</span><button class="tg" role="switch" type="button" aria-checked="' + (kinds(s).indexOf('oferte') > -1) + '" data-kind="quotes" aria-label="Cereri de ofertă"></button></div>' : '') + '</section></div>';
   }
 
   /* ---------- new site from a template ---------- */
-  function newSiteDialog() {
+  function newSiteDialog(first) {
     var M = window.OHIModel, ov = document.createElement('div'); ov.className = 'dw-bg nsd-bg';
     var w = document.createElement('div'); w.className = 'nsd'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'Site nou');
     var pick = M.TEMPLATES[0].id;
     var cards = function () { return M.TEMPLATES.map(function (t) {
       var pal = M.PALETTES.filter(function (p) { return p.id === t.pal; })[0].colors;
       return '<button type="button" class="tpl" data-tpl="' + t.id + '" aria-pressed="' + (pick === t.id) + '"><i style="background:' + pal.bg + '"><span style="background:' + pal.accent + '"></span><span style="background:' + pal.surface + '"></span><span style="background:' + pal.dark + '"></span></i><b>' + esc(t.name) + '</b><small>' + esc(t.desc) + '</small></button>'; }).join(''); };
-    w.innerHTML = '<div class="dw-h"><div><small style="color:var(--mute)">Site nou</small><h2>Pentru cine e site-ul?</h2></div><button class="x" type="button" aria-label="Închide">×</button></div>' +
+    w.innerHTML = '<div class="dw-h"><div><small style="color:var(--mute)">' + (first ? 'Bun venit! Primul pas' : 'Firmă nouă') + '</small><h2>' + (first ? 'Adaugă-ți firma' : 'Adaugă o altă firmă') + '</h2></div>' + (first ? '' : '<button class="x" type="button" aria-label="Închide">×</button>') + '</div>' +
       '<form id="nsf" novalidate><label class="fl"><span>Numele afacerii</span><input class="in" name="n" required maxlength="60" placeholder="ex. Salon Bianca"></label>' +
       '<div class="two-c"><label class="fl"><span>Orașul</span><input class="in" name="c" maxlength="40" placeholder="ex. Târgu Mureș"></label><label class="fl"><span>Telefon</span><input class="in" name="t" inputmode="tel" maxlength="20" placeholder="07xx xxx xxx"></label></div>' +
-      '<span class="lbl2">Alege un șablon</span><div class="tpls" id="tpls">' + cards() + '</div>' +
+      '<span class="lbl2">Ce fel de afacere e? <small>(decide și ce primești pe site: cereri de ofertă, comenzi sau amândouă)</small></span><div class="tpls" id="tpls">' + cards() + '</div>' +
       '<label class="fl" style="margin-top:14px"><span>Sau descrie-l cu cuvintele tale <em>(opțional, îl folosește AI-ul)</em></span><textarea class="in" name="d" maxlength="500" placeholder="ce faci, ce vrei să găsească clienții pe site"></textarea></label>' +
-      '<button class="bt bt-p bt-w" type="submit">Creează site-ul</button><p class="note">Primești un site cu Acasă, Despre noi și Contact. Îl schimbi apoi cum vrei în editor.</p></form>';
+      '<button class="bt bt-p bt-w" type="submit">Creează firma și site-ul</button><p class="note">Primești un site cu Acasă, Despre noi și Contact. Îl schimbi apoi cum vrei, și îl publici când e gata.</p>' + (first ? '<p class="note"><button type="button" class="lk" data-act="logout">Ieși din cont</button></p>' : '') + '</form>';
     var close = function () { ov.remove(); w.remove(); document.removeEventListener('keydown', key); };
     var key = function (e) { if (e.key === 'Escape') close(); };
-    ov.addEventListener('click', close); w.querySelector('.x').addEventListener('click', close); document.addEventListener('keydown', key);
+    if (!first) { ov.addEventListener('click', close); w.querySelector('.x').addEventListener('click', close); document.addEventListener('keydown', key); }
     w.addEventListener('click', function (e) { var b = e.target.closest('[data-tpl]'); if (!b) return; pick = b.dataset.tpl; $$('[data-tpl]', w).forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); });
     w.querySelector('#nsf').addEventListener('submit', function (e) {
       e.preventDefault(); var f = e.target, name = f.n.value.trim(), city = f.c.value.trim(), tel = f.t.value.trim();
@@ -520,83 +609,59 @@
       var m = M.generate(prompt, true); m.brand.name = name;
       m.blocks.forEach(function (b) { if (b.type === 'nav') b.d.logo = name; if (b.type === 'footer') { b.d.name = name; b.d.line = city; } });
       var hero = m.blocks.filter(function (b) { return b.type === 'hero'; })[0], hrs = m.blocks.filter(function (b) { return b.type === 'hours'; })[0], pr = m.blocks.filter(function (b) { return b.type === 'prices'; })[0];
-      var id = M.slugify(name), n = 2; while (S.sites.some(function (x) { return x.id === id; })) id = M.slugify(name) + '-' + n++;
-      var nsite = { id: id, name: name, type: T.name, domain: 'domeniul-tau.ro', status: 'progress', plan: 'Start', template: T.name, since: new Date().toISOString().slice(0, 10),
-        content: { heroTitle: hero.d.title, heroText: hero.d.text, about: '', phone: tel || hrs.d.phone, address: hrs.d.address, hours: hrs.d.hours, prices: pr.d.items },
-        leads: [], visits: [0, 0, 0, 0, 0, 0, 0], addons: { form: true, booking: m.blocks.some(function (b) { return b.type === 'booking'; }), prices: true, map: true }, domains: [], model: m };
-      S.sites.push(nsite); S.siteId = id; save(); close(); location.hash = '#/acasa'; render(); toast('Site-ul „' + name + '” e gata de editat.');
+      var base = (M.slugify(name) || 'firma').replace(/^-+|-+$/g, '').slice(0, 30); if (base.length < 3) base = (base + '-site').slice(0, 30);
+      var btn = f.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Se creează…';
+      var tries = 0, make = function () {
+        var slug = tries ? base + '-' + Math.random().toString(36).slice(2, 6) : base;
+        return SB.rpc('create_business', { p_name: name, p_kind: pick, p_slug: slug }).catch(function (er) { if (er && er.code === '23505' && tries++ < 4) return make(); throw er; });
+      };
+      make().then(function (sid) { return SB.update('sites', 'id=eq.' + sid, { draft: m }).then(function () { return sid; }); }).then(function (sid) {
+        S.siteId = sid; save(); close(); location.hash = '#/acasa'; boot(); toast('Firma „' + name + '” a fost creată. Completează site-ul și publică-l când e gata.');
+      }, function (er) { btn.disabled = false; btn.textContent = 'Creează firma și site-ul'; toast(er && er.code === '54000' ? 'Poți avea cel mult 5 firme pe un cont.' : 'Nu am putut crea firma. Încearcă din nou.'); });
     });
     document.body.appendChild(ov); document.body.appendChild(w); w.querySelector('[name=n]').focus();
-  }
-
-  /* ---------- integrations ---------- */
-  function pageIntegrations() {
-    var s = site(), g = s.integrations = s.integrations || { notify: true, email: demo.user.email, hook: '', gcal: 'off', stripe: 'off', gsv: '' };
-    var card = function (icon, title, sub, body, badge) { return '<section class="cd ig"><div class="ig-h"><span class="ig-i">' + ic(icon) + '</span><div><h2>' + title + '</h2><p class="sub">' + sub + '</p></div>' + (badge || '') + '</div>' + body + '</section>'; };
-    var conn = function (st) { return st === 'on' ? '<span class="st live">Conectat</span>' : st === 'wait' ? '<span class="st preview">Așteaptă aprobarea</span>' : ''; };
-    return '<div class="tb"><div><h1>Integrări</h1><p>Leagă site-ul de aplicațiile cu care lucrezi deja. Nu îți cerem niciodată parola: te conectezi direct la Google sau Stripe și poți retrage accesul oricând.</p></div></div>' +
-      '<div class="g g2">' +
-      card('mail', 'Cereri pe e-mail', 'Fiecare cerere de pe site îți vine și pe e-mail. Când dai Răspunde, scrii direct clientului.',
-        '<div class="tgl2"><span>Trimite-mi cererile pe e-mail</span><button class="tg" role="switch" aria-checked="' + !!g.notify + '" data-ig="notify" aria-label="Cereri pe e-mail"></button></div>' +
-        (g.notify ? '<label class="fl"><span>Adresa</span><input class="in" type="email" data-igf="email" value="' + esc(g.email) + '"></label>' : ''), '<span class="st live">Fără conectare</span>') +
-      card('cal', 'Google Calendar', 'Programările de pe site intră direct în calendarul tău, iar orele ocupate dispar din formular.',
-        (g.gcal === 'on' ? '<p class="mini-t">Conectat la ' + esc(demo.user.email) + '. Calendarul: Programări.</p><button class="bt bt-g" type="button" data-igc="gcal">Deconectează</button>' : '<button class="bt bt-p" type="button" data-igc="gcal">Conectează Google</button>'), conn(g.gcal)) +
-      card('link', 'Make, Zapier, n8n (webhook)', 'Trimite fiecare cerere unde vrei: Google Sheets, CRM, WhatsApp Business și altele.',
-        '<label class="fl"><span>Adresa webhook</span><input class="in" data-igf="hook" value="' + esc(g.hook) + '" placeholder="https://hook.eu2.make.com/…" spellcheck="false"></label><button class="bt bt-s" type="button" data-igtest>Trimite o cerere de test</button>') +
-      card('card', 'Stripe (plăți cu cardul)', 'Banii ajung direct în contul tău Stripe. OHI nu atinge banii și nu vede datele cardului.',
-        (g.stripe === 'on' ? '<p class="mini-t">Cont Stripe conectat (mod de test).</p><button class="bt bt-g" type="button" data-igc="stripe">Deconectează</button>' : '<button class="bt bt-p" type="button" data-igc="stripe">Conectează Stripe</button>'), conn(g.stripe)) +
-      card('search', 'Google Search Console', 'Vezi cum te găsesc oamenii în Google. Lipește codul de verificare din Search Console.',
-        '<label class="fl"><span>Cod de verificare (meta)</span><input class="in" data-igf="gsv" value="' + esc(g.gsv) + '" placeholder="ex. AbC123…" spellcheck="false"></label><p class="mini-t">Sitemap-ul și pagina robots.txt le facem noi automat.</p>') +
-      card('chart', 'Statistici OHI', 'Vizite, pagini văzute și de unde vin oamenii. Fără cookie-uri, deci fără banner obligatoriu pentru ele.',
-        '<a class="bt bt-s" href="#/acasa">Vezi statisticile</a>', '<span class="st live">Inclus</span>') +
-      '</div>' +
-      '<section class="cd" style="margin-top:16px"><h2>În curând</h2><p class="sub">Google Analytics, Meta Pixel, Facebook și Instagram, Google Business Profile, facturare SmartBill și FGO. Le pornim pe rând, cu acordul vizitatorilor acolo unde legea o cere.</p></section>';
-  }
-  function igConnect(k) {
-    var s = site(), g = s.integrations, names = { gcal: 'Google', stripe: 'Stripe' };
-    if (g[k] === 'on') { g[k] = 'off'; save(); render(); toast('Deconectat de la ' + names[k] + '.'); return; }
-    var ov = document.createElement('div'); ov.className = 'dw-bg nsd-bg'; var w = document.createElement('div'); w.className = 'nsd'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
-    var what = k === 'gcal' ? ['Să vadă orele ocupate din calendarul tău', 'Să adauge programările făcute pe site'] : ['Să creeze plăți în contul tău Stripe', 'Să vadă dacă o plată a reușit (nu vede cardurile)'];
-    w.innerHTML = '<div class="dw-h"><div><small style="color:var(--mute)">Demo</small><h2>Conectare ' + names[k] + '</h2></div><button class="x" type="button" aria-label="Închide">×</button></div>' +
-      '<p>În platforma reală se deschide pagina oficială ' + names[k] + '. Acolo vezi exact ce poate face OHI și apeși „Permite”:</p><ul class="chk">' + what.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' +
-      '<p class="note">OHI nu primește niciodată parola ta. Accesul se poate retrage oricând, din contul ' + names[k] + ' sau de aici.</p><button class="bt bt-p bt-w" type="button" data-ok>Continuă (demo)</button>';
-    var close = function () { ov.remove(); w.remove(); };
-    ov.addEventListener('click', close); w.querySelector('.x').addEventListener('click', close);
-    w.querySelector('[data-ok]').addEventListener('click', function () { g[k] = 'on'; save(); close(); render(); toast('Conectat la ' + names[k] + ' (demo).'); });
-    document.body.appendChild(ov); document.body.appendChild(w); w.querySelector('[data-ok]').focus();
   }
 
   /* ---------- team ---------- */
   var ROLES = [['owner', 'Proprietar', 'Tot, inclusiv facturi, plăți și ștergerea site-ului.'], ['admin', 'Administrator', 'Tot, în afară de ștergerea contului. Poate porni pluginuri și conecta domenii.'], ['editor', 'Editor', 'Schimbă texte, poze și secțiuni; răspunde la cereri.'], ['viewer', 'Doar vizualizare', 'Vede site-ul și cererile, fără să schimbe ceva.']];
   function pageTeam() {
-    var s = site(), team = s.team = s.team || [{ name: demo.user.name, email: demo.user.email, role: 'owner', you: true }];
+    var s = site(), team = lazy('team:' + s.org, function () {
+      return SB.select('memberships', 'select=user_id,role&org_id=eq.' + s.org).then(function (ms) {
+        return SB.select('profiles', 'select=id,full_name&id=in.(' + ms.map(function (m) { return m.user_id; }).join(',') + ')').then(function (ps) {
+          var nm = {}; ps.forEach(function (p) { nm[p.id] = p.full_name; });
+          return ms.map(function (m) { return { id: m.user_id, role: m.role, name: nm[m.user_id] || '', you: m.user_id === S.me.id }; });
+        });
+      });
+    });
     var rname = function (r) { return (ROLES.filter(function (x) { return x[0] === r; })[0] || [0, r])[1]; };
-    return '<div class="tb"><div><h1>Echipă</h1><p>Cine are acces la contul ' + esc(s.name) + '. Fiecare intră cu e-mailul lui, fără parole împărțite.</p></div></div>' +
-      '<div class="g g2"><section class="cd"><h2>Oameni</h2><table class="tbl team"><thead><tr><th>Persoana</th><th>Rol</th><th></th></tr></thead><tbody>' + team.map(function (m, i) {
-        return '<tr><td><b>' + esc(m.name || m.email) + '</b>' + (m.you ? ' <span class="st">Tu</span>' : '') + '<br><small style="color:var(--mute)">' + esc(m.email) + (m.pending ? ' · invitație trimisă' : '') + '</small></td>' +
-          '<td>' + (m.role === 'owner' ? rname(m.role) : '<select class="in sm" data-trole="' + i + '" aria-label="Rol">' + ROLES.slice(1).map(function (r) { return '<option value="' + r[0] + '"' + (m.role === r[0] ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select>') + '</td>' +
-          '<td style="text-align:right">' + (m.role === 'owner' ? '' : '<button class="bt bt-g" type="button" data-trm="' + i + '">Scoate</button>') + '</td></tr>'; }).join('') + '</tbody></table></section>' +
-      '<section class="cd"><h2>Invită pe cineva</h2><form id="tf" novalidate><label class="fl"><span>E-mail</span><input class="in" type="email" name="e" required placeholder="coleg@firma.ro"></label>' +
-      '<label class="fl"><span>Rol</span><select class="in" name="r">' + ROLES.slice(1).map(function (r) { return '<option value="' + r[0] + '"' + (r[0] === 'editor' ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select></label><button class="bt bt-p" type="submit">Trimite invitația</button></form>' +
+    var admin = can('admin');
+    return '<div class="tb"><div><h1>Echipă</h1><p>Cine are acces la ' + esc(s.name) + '. Fiecare intră cu e-mailul și parola lui, fără parole împărțite.</p></div></div>' +
+      '<div class="g g2"><section class="cd"><h2>Oameni</h2>' + (!team || team === 'err' ? waitBox(team) : '<table class="tbl team"><thead><tr><th>Persoana</th><th>Rol</th><th></th></tr></thead><tbody>' + team.map(function (m) {
+        return '<tr><td><b>' + esc(m.name || 'Fără nume') + '</b>' + (m.you ? ' <span class="st">Tu</span>' : '') + '</td>' +
+          '<td>' + (m.role === 'owner' || !admin || m.you ? rname(m.role) : '<select class="in sm" data-trole="' + m.id + '" aria-label="Rol">' + ROLES.slice(1).map(function (r) { return '<option value="' + r[0] + '"' + (m.role === r[0] ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select>') + '</td>' +
+          '<td style="text-align:right">' + (m.role !== 'owner' && (admin || m.you) ? '<button class="bt bt-g" type="button" data-trm="' + m.id + '">' + (m.you ? 'Ieși din firmă' : 'Scoate') + '</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table>') + '</section>' +
+      '<section class="cd"><h2>Invită pe cineva</h2>' + (admin ? '<form id="tf" novalidate><label class="fl"><span>E-mail</span><input class="in" type="email" name="e" required placeholder="coleg@firma.ro"></label>' +
+      '<label class="fl"><span>Rol</span><select class="in" name="r">' + ROLES.slice(1).map(function (r) { return '<option value="' + r[0] + '"' + (r[0] === 'editor' ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select></label><button class="bt bt-p" type="submit">Trimite invitația</button></form>' : '<p class="mini-t">Doar administratorii pot invita oameni.</p>') +
       '<ul class="roles">' + ROLES.map(function (r) { return '<li><b>' + r[1] + '</b><span>' + r[2] + '</span></li>'; }).join('') + '</ul></section></div>';
   }
 
   /* ---------- render + events ---------- */
   function render() {
-    if (!S.logged) return login();
-    var r = route(), titles = {}; ROUTES.forEach(function (x) { titles[x[0]] = x[1]; });
+    if (!SB.session()) return login();
+    if (route() === 'parola-noua') return newPassword();
+    if (!S.loaded) return boot();
+    if (!site()) { $('#app').innerHTML = '<div class="boot"></div>'; return; }
+    var r = route(), titles = { setari: 'Setări' }; ROUTES.forEach(function (x) { titles[x[0]] = x[1]; });
     document.title = titles[r] + ' · ' + site().name + ' | OHI';
-    shell(r, { acasa: pageHome, cereri: pageLeads, site: pageSite, functii: pageAddons, gazduire: pageHosting, facturi: pageBilling, ajutor: pageHelp, integrari: pageIntegrations, echipa: pageTeam }[r]());
+    shell(r, { acasa: pageHome, cereri: pageLeads, site: pageSite, functii: pageAddons, gazduire: pageHosting, facturi: pageBilling, ajutor: pageHelp, echipa: pageTeam, setari: pageSettings }[r]());
     $$('iframe[data-pv]').forEach(function (f) {
       var go = function () { try { if (f.contentWindow.OHIRender) f.contentWindow.OHIRender.render(modelOf(f.dataset.pv === 'draft' ? draft : site()), {}); } catch (e) { /* not ready */ } };
       f.addEventListener('load', go); go();
     });
-    var m = $('#main'); if (m) m.focus && m.setAttribute('tabindex', '-1');
-    fitHome(); countUp();
+    var m = $('#main'); if (m) m.setAttribute('tabindex', '-1');
+    countUp();
   }
   /* the live site window on the home page: draw the site at desktop width and scale it to fit */
-  function fitHome() { var v = $('.hm-view'); if (!v) return; var f = v.querySelector('iframe'), base = v.clientWidth < 620 ? v.clientWidth : 1280, sc = v.clientWidth / base; f.style.width = base + 'px'; f.style.transform = 'scale(' + sc + ')'; f.style.height = Math.ceil(v.clientHeight / sc) + 'px'; }
-  addEventListener('resize', fitHome);
   /* numbers count up once when the home page opens */
   function countUp() {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -605,35 +670,49 @@
   }
   window.__ohiRenderReady = function (w) { $$('iframe[data-pv]').forEach(function (f) { if (f.contentWindow === w) w.OHIRender.render(modelOf(f.dataset.pv === 'draft' ? draft : site()), {}); }); };
 
+  /* save the quick edits into the site's draft (and optionally publish it) */
+  function saveDraft(publish) {
+    var s = site(), m = modelOf(draft || s);
+    busy = true;
+    return SB.update('sites', 'id=eq.' + s.id, { draft: m }).then(function () {
+      s.model = m; s.content = contentOf(m); draft = null;
+      if (!publish) return { saved: true };
+      return SB.api('publish', { siteId: s.id }).then(function (j) { s.status = j.status === 'live' ? 'live' : 'preview'; s.publishedAt = j.publishedAt; return j; });
+    }).then(function (j) { busy = false; render(); toast(j.saved ? 'Salvat. Publică atunci când vrei să apară pe site.' : j.status === 'live' ? 'Publicat pe ' + s.domain + '.' : 'Publicat pe adresa de previzualizare: ' + location.host + '/s/' + s.slug); },
+      function (e) { busy = false; toast(e && e.code === 'not_configured' ? 'Publicarea nu e încă pornită pe server.' : e && e.code === 'forbidden' ? 'Doar editorii și administratorii pot publica.' : 'Nu s-a putut salva. Încearcă din nou.'); });
+  }
+  function confirmBox(title, text, yes, fn) { var b = document.createElement('div'); b.className = 'dw-bg nsd-bg'; var w = document.createElement('div'); w.className = 'nsd'; w.setAttribute('role', 'alertdialog'); w.setAttribute('aria-modal', 'true');
+    w.innerHTML = '<h2>' + esc(title) + '</h2><p>' + esc(text) + '</p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="bt bt-s" type="button" data-n>Renunță</button><button class="bt bt-p" type="button" data-y>' + esc(yes) + '</button></div>';
+    var close = function () { b.remove(); w.remove(); }; b.addEventListener('click', close); w.querySelector('[data-n]').addEventListener('click', close); w.querySelector('[data-y]').addEventListener('click', function () { close(); fn(); });
+    document.body.appendChild(b); document.body.appendChild(w); w.querySelector('[data-y]').focus(); }
+
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-ig],[data-igc],[data-igtest],[data-trm],[data-act],[data-site],[data-lead],[data-filter],[data-ofilter],[data-ltab],[data-order],[data-go],[data-tab2],[data-dev],[data-ao],[data-add],[data-rm],[data-plug],[data-plset],[data-plcat],[data-dns],[data-rmdom]');
+    var au = e.target.closest('[data-auth]'); if (au) { authMode = au.dataset.auth; login(); var i = $('#lf input'); if (i) i.focus(); return; }
+    var t = e.target.closest('[data-trm],[data-act],[data-site],[data-lead],[data-filter],[data-ofilter],[data-ltab],[data-order],[data-go],[data-tab2],[data-dev],[data-add],[data-rm],[data-plug],[data-plcat],[data-dns],[data-rmdom],[data-kind]');
     if (!t) { if (menuOpen && !e.target.closest('.sw')) { menuOpen = false; render(); } return; }
-    var a = t.dataset.act;
+    var a = t.dataset.act, s = site();
+    if (a === 'retry') { cache = {}; S.loaded = false; boot(); return; }
     if (a === 'menu') { menuOpen = !menuOpen; render(); return; }
     if (a === 'menuclose') { menuOpen = false; return; }
     if (a === 'rotok') { S.rotOk = true; save(); var rt = $('.rot'); if (rt) rt.remove(); return; }
     if (a === 'sbtog') { S.sbc = !S.sbc; menuOpen = false; save(); $('.sh').classList.toggle('sbc', S.sbc); t.setAttribute('aria-expanded', !S.sbc); t.setAttribute('aria-label', S.sbc ? 'Deschide meniul' : 'Strânge meniul'); return; }
     if (a === 'sbgrp') { if (S.sbc) { S.sbc = false; S.sbg = true; save(); render(); return; } S.sbg = !t.closest('.nv-g').classList.contains('open'); save(); t.closest('.nv-g').classList.toggle('open', S.sbg); t.setAttribute('aria-expanded', S.sbg); return; }
-    if (a === 'logout') { S.logged = false; save(); menuOpen = false; location.hash = ''; render(); return; }
+    if (a === 'logout') { SB.signOut(); S.loaded = false; S.sites = []; cache = {}; draft = null; menuOpen = false; $$('.nsd,.nsd-bg,.dw,.dw-bg').forEach(function (x) { x.remove(); }); history.replaceState(null, '', '/app/'); authMode = 'in'; login('Ai ieșit din cont.'); return; }
     if (a === 'newclient') { menuOpen = false; render(); newSiteDialog(); return; }
-    if (a === 'asclient') { menuOpen = false; S.as = 'client'; save(); location.hash = '#/acasa'; render(); toast('Acum vezi contul ca ' + demo.client.name + ' (clientul).'); return; }
-    if (a === 'asagency') { S.as = 'agency'; save(); render(); toast('Înapoi în contul agenției.'); return; }
-    if (a === 'lock') { var ls = site(); ls.lock = ls.lock === 'content' ? '' : 'content'; save(); render(); toast(ls.lock ? 'Clientul poate schimba doar texte și poze.' : 'Clientul poate schimba tot.'); return; }
-    if (a === 'approve') { site().status = 'live'; save(); render(); toast(site().domain + ' e acum online.'); return; }
-    if (a === 'openmodel') { site().model = modelOf(site()); save(); return; }
     if (a === 'adddom') { domainDialog(); return; }
-    if (t.dataset.ig) { var gi = site().integrations; gi[t.dataset.ig] = !gi[t.dataset.ig]; save(); render(); return; }
-    if (t.dataset.igc) { igConnect(t.dataset.igc); return; }
-    if (t.dataset.igtest !== undefined) { var hk = site().integrations.hook; toast(/^https:\/\/[^\s]+$/.test(hk) ? 'Demo: în platforma reală trimitem acum o cerere de test la adresa ta. Aici nu se trimite nimic.' : 'Pune întâi o adresă care începe cu https://'); return; }
-    if (t.dataset.trm) { var tm = site().team, ti = +t.dataset.trm; confirmTeam(tm[ti], function () { tm.splice(ti, 1); save(); render(); toast('Accesul a fost retras.'); }); return; }
-    if (t.dataset.plug) { plugToggle(t.dataset.plug); return; }
-    if (t.dataset.plset) { plugSettings(t.dataset.plset); return; }
-    if (t.dataset.plcat) { plugCat = t.dataset.plcat; render(); return; }
-    if (t.dataset.dns) { domainDialog(+t.dataset.dns); return; }
-    if (t.dataset.rmdom) { site().domains.splice(+t.dataset.rmdom, 1); save(); render(); toast('Domeniul a fost scos'); return; }
-    if (a === 'open') { e.preventDefault(); toast('În platforma reală se deschide ' + site().domain + '.'); return; }
-    if (a === 'publish') { site().content = copy(draft.content); site().model = modelOf(site()); save(); render(); toast('Publicat pe ' + site().domain); return; }
+    if (a === 'publish') { if (!busy) saveDraft(true); return; }
+    if (a === 'savedraft') { if (!busy) saveDraft(false); return; }
     if (a === 'discard') { draft = null; render(); toast('Modificările au fost anulate.'); return; }
+    if (!s) return;
+    if (t.dataset.trm) { var you = t.dataset.trm === S.me.id; confirmBox(you ? 'Ieși din ' + s.name + '?' : 'Scoți accesul acestei persoane?', you ? 'Nu mai vezi firma în cont. Te poate invita din nou un administrator.' : 'Nu mai poate intra în contul firmei. O poți invita din nou oricând.', you ? 'Ieși' : 'Scoate', function () {
+      SB.remove('memberships', 'org_id=eq.' + s.org + '&user_id=eq.' + t.dataset.trm).then(function () { cache = {}; if (you) { S.loaded = false; boot(); } else render(); toast(you ? 'Ai ieșit din firmă.' : 'Accesul a fost retras.'); }, fail); }); return; }
+    if (t.dataset.kind) { var on = t.getAttribute('aria-checked') !== 'true', K = (s.kinds || []).filter(function (k) { return k !== t.dataset.kind; }); if (on) K.push(t.dataset.kind); K.sort(function (x, y) { return x === 'quotes' ? -1 : 1; });
+      if (!K.length) { toast('Păstrează cel puțin una dintre ele.'); return; }
+      SB.update('sites', 'id=eq.' + s.id, { kinds: K }).then(function () { s.kinds = K; render(); toast('Salvat.'); }, fail); return; }
+    if (t.dataset.plug) { plugToggle(t.dataset.plug); return; }
+    if (t.dataset.plcat) { plugCat = t.dataset.plcat; render(); return; }
+    if (t.dataset.dns) { domainDialog(t.dataset.dns); return; }
+    if (t.dataset.rmdom) { var hn = t.dataset.rmdom; confirmBox('Scoți ' + hn + '?', 'Site-ul nu va mai fi deschis pe acest domeniu. Domeniul rămâne al tău.', 'Scoate', function () { SB.api('domain', { siteId: s.id, hostname: hn, action: 'remove' }).then(function () { boot(); toast('Domeniul a fost scos.'); }, domFail); }); return; }
     if (t.dataset.site) { S.siteId = t.dataset.site; menuOpen = false; draft = null; filter = 'toate'; ofilter = 'toate'; save(); render(); return; }
     if (t.dataset.lead) { openLead(t.dataset.lead); return; }
     if (t.dataset.filter) { filter = t.dataset.filter; render(); return; }
@@ -643,7 +722,6 @@
     if (t.dataset.go) { tab = t.dataset.tab || tab; location.hash = '#/' + t.dataset.go; return; }
     if (t.dataset.tab2) { tab = t.dataset.tab2; render(); return; }
     if (t.dataset.dev) { device = t.dataset.dev; render(); return; }
-    if (t.dataset.ao) { var s = site(), k = t.dataset.ao; s.addons[k] = !s.addons[k]; if (draft && draft.id === s.id) draft.addons = copy(s.addons); save(); t.setAttribute('aria-checked', s.addons[k]); toast((s.addons[k] ? 'Pornit: ' : 'Oprit: ') + t.getAttribute('aria-label')); return; }
     if (t.dataset.add) { draft.content[t.dataset.add].push(['', '']); render(); var ins = $$('[data-row="' + t.dataset.add + '"]'); if (ins.length) ins[ins.length - 2].focus(); return; }
     if (t.dataset.rm) { draft.content[t.dataset.rm].splice(+t.dataset.i, 1); render(); return; }
   });
@@ -655,21 +733,28 @@
     if (t.dataset.row) { draft.content[t.dataset.row][+t.dataset.i][+t.dataset.j] = t.value; updateDraftUI(); }
   });
   document.addEventListener('change', function (e) {
-    var t = e.target;
-    if (t.dataset.igf) { var v = t.value.trim(); if (t.dataset.igf === 'hook' && v && !/^https:\/\/[^\s]+$/.test(v)) { toast('Adresa trebuie să înceapă cu https://'); return; } site().integrations[t.dataset.igf] = v; if (t.dataset.igf === 'gsv' && site().model) { site().model.settings = site().model.settings || {}; site().model.settings.gsv = v.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 100); } save(); toast('Salvat'); return; }
-    if (t.dataset.trole) { site().team[+t.dataset.trole].role = t.value; save(); toast('Rolul a fost schimbat.'); }
+    var t = e.target, s = site();
+    if (t.dataset.trole) { var uid = t.dataset.trole; SB.update('memberships', 'org_id=eq.' + s.org + '&user_id=eq.' + uid, { role: t.value }).then(function () { delete cache['team:' + s.org]; toast('Rolul a fost schimbat.'); }, fail); }
   });
-  function confirmTeam(m, fn) { var b = document.createElement('div'); b.className = 'dw-bg nsd-bg'; var w = document.createElement('div'); w.className = 'nsd'; w.setAttribute('role', 'alertdialog'); w.setAttribute('aria-modal', 'true');
-    w.innerHTML = '<h2>Scoți accesul pentru ' + esc(m.name || m.email) + '?</h2><p>Nu mai poate intra în cont. Îl poți invita din nou oricând.</p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="bt bt-s" type="button" data-n>Renunță</button><button class="bt bt-p" type="button" data-y>Scoate</button></div>';
-    var close = function () { b.remove(); w.remove(); }; b.addEventListener('click', close); w.querySelector('[data-n]').addEventListener('click', close); w.querySelector('[data-y]').addEventListener('click', function () { close(); fn(); });
-    document.body.appendChild(b); document.body.appendChild(w); w.querySelector('[data-y]').focus(); }
   document.addEventListener('submit', function (e) {
-    if (e.target.id === 'tf') { e.preventDefault(); var em = e.target.e.value.trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { toast('Scrie o adresă de e-mail validă.'); return; } if (site().team.some(function (x) { return x.email === em; })) { toast('Persoana are deja acces.'); return; } site().team.push({ email: em, role: e.target.r.value, pending: true }); save(); render(); toast('Invitație pregătită pentru ' + em + ' (demo: nu se trimite e-mail).'); return; }
-    if (e.target.id !== 'hf') return; e.preventDefault();
-    var v = e.target.t.value.trim(); if (v.length < 3) { toast('Scrie pe scurt ce ai nevoie.'); return; }
-    S.tickets.push({ id: 'T-' + (36 + S.tickets.length), title: v.slice(0, 80), when: new Date().toISOString().slice(0, 10), status: 'Primit' }); save(); render(); toast('Am primit cererea. Îți răspundem în curând.');
+    var f = e.target, s = site(), btn = f.querySelector('[type=submit]');
+    if (f.id === 'lf') { e.preventDefault(); authSubmit(f); return; }
+    if (f.id === 'npf') { e.preventDefault(); var np = f.pw.value; if (np.length < 8) { f.querySelector('.lg-msg').textContent = 'Parola are cel puțin 8 caractere.'; return; } btn.disabled = true;
+      SB.setPassword(np).then(function () { history.replaceState(null, '', '/app/#/acasa'); toast('Parola a fost schimbată.'); boot(); }, function (er) { btn.disabled = false; f.querySelector('.lg-msg').textContent = authErr(er); }); return; }
+    if (!s) return;
+    if (f.id === 'tf') { e.preventDefault(); var em = f.e.value.trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { toast('Scrie o adresă de e-mail validă.'); return; } btn.disabled = true;
+      SB.api('invite', { siteId: s.id, email: em, role: f.r.value }).then(function (j) { btn.disabled = false; f.reset(); delete cache['team:' + s.org]; render(); toast(j.existing ? em + ' are acum acces.' : 'Am trimis invitația la ' + em + '.'); },
+        function (er) { btn.disabled = false; toast(er && er.code === 'member' ? 'Persoana are deja acces.' : er && er.code === 'not_configured' ? 'Invitațiile nu sunt încă pornite pe server.' : er && er.code === 'forbidden' ? 'Doar administratorii pot invita.' : 'Nu am putut trimite invitația.'); }); return; }
+    if (f.id === 'hf') { e.preventDefault(); var v = f.t.value.trim(); if (v.length < 3) { toast('Scrie pe scurt ce ai nevoie.'); return; } btn.disabled = true;
+      SB.insert('tickets', { org_id: s.org, site_id: s.id, subject: v.slice(0, 200).replace(/\s+/g, ' ') }).then(function (tk) { return SB.insert('ticket_messages', { ticket_id: tk[0].id, body: v }); })
+        .then(function () { delete cache['tk:' + s.org]; render(); toast('Am primit cererea. Îți răspundem în curând.'); }, function (er) { btn.disabled = false; fail(er); }); return; }
+    if (f.id === 'pf') { e.preventDefault(); var nm = f.n.value.trim().slice(0, 80); btn.disabled = true;
+      SB.update('profiles', 'id=eq.' + S.me.id, { full_name: nm }).then(function () { S.me.name = nm; btn.disabled = false; render(); toast('Numele a fost salvat.'); }, function (er) { btn.disabled = false; fail(er); }); return; }
+    if (f.id === 'pwf') { e.preventDefault(); var pw = f.pw.value; if (pw.length < 8) { toast('Parola are cel puțin 8 caractere.'); return; } btn.disabled = true;
+      SB.setPassword(pw).then(function () { btn.disabled = false; f.reset(); toast('Parola a fost schimbată.'); }, function (er) { btn.disabled = false; toast(authErr(er)); }); return; }
+    if (f.id === 'of') { e.preventDefault(); var on2 = f.n.value.trim(); if (on2.length < 2) { toast('Scrie numele firmei.'); return; } btn.disabled = true;
+      Promise.all([SB.update('orgs', 'id=eq.' + s.org, { name: on2 }), SB.update('sites', 'id=eq.' + s.id, { name: on2 })]).then(function () { s.name = on2; btn.disabled = false; render(); toast('Numele firmei a fost salvat.'); }, function (er) { btn.disabled = false; fail(er); }); return; }
   });
-  addEventListener('hashchange', function () { menuOpen = false; render(); window.scrollTo(0, 0); });
-  addEventListener('resize', function () { $$('.sb .nv a').forEach(function (a, i) { var l = a.querySelector('.lbl'); l.textContent = window.innerWidth > 760 ? ROUTES[i][1] : (ROUTES[i][0] === 'site' ? 'Site' : ROUTES[i][1].split(' ')[0]); }); });
-  render();
+  addEventListener('hashchange', function () { menuOpen = false; if (SB.fromLink && location.hash.indexOf('access_token=') > -1) { boot(); return; } render(); window.scrollTo(0, 0); });
+  boot();
 })();
