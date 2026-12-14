@@ -86,7 +86,7 @@
   function vis(on) {
     document.body.classList.toggle('auth', !!on);
     if (!on) return;
-    var look = /[?&]look=ohi\b/.test(location.search) ? 'ohi' : 'sculpt', el = $('#lgv');
+    var look = /[?&]look=sculpt\b/.test(location.search) ? 'sculpt' : 'ohi', el = $('#lgv');
     if (!el) { el = document.createElement('div'); el.id = 'lgv'; el.className = 'lgv lgv-' + look; el.setAttribute('aria-hidden', 'true'); document.body.appendChild(el);
       var sc = document.createElement('script'); sc.type = 'module'; sc.src = look === 'ohi' ? '/mascot3d.js' : '/sculpt3d.js'; document.head.appendChild(sc); }
     var go = function () { var m = window.OHI3D && window.OHI3D[look === 'ohi' ? 'mascot' : 'sculpt']; if (m) m(el); else setTimeout(go, 120); };
