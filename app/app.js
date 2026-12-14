@@ -194,7 +194,7 @@
     var blob = $('.sb2 .nv-blob'), cur = $('.sb2 .nv a[aria-current=page]');
     if (!blob || !cur || !matchMedia('(max-width:760px)').matches) return;
     var nav = blob.parentNode, home = cur.getAttribute('href') === '#/acasa';
-    blob.style.setProperty('--w', Math.min(cur.offsetWidth - 6, 74) + 'px'); blob.style.setProperty('--h', (cur.offsetHeight - 2) + 'px'); blob.style.setProperty('--t', (cur.offsetTop + 1) + 'px');
+    blob.style.setProperty('--w', Math.min(cur.offsetWidth - 6, 74) + 'px'); blob.style.setProperty('--h', (cur.offsetHeight + 6) + 'px'); blob.style.setProperty('--t', (cur.offsetTop - 3) + 'px');
     var tx = cur.offsetLeft + cur.offsetWidth / 2, quiet = matchMedia('(prefers-reduced-motion: reduce)').matches;
     blob.classList.toggle('home', home);
     if (nvPrev === null || quiet || nvPrev === tx) {
@@ -202,7 +202,7 @@
       /* measure again once layout and fonts have settled, still without animating */
       requestAnimationFrame(function () { requestAnimationFrame(function () {
         var c2 = $('.sb2 .nv a[aria-current=page]'); if (!c2 || !blob.isConnected) return;
-        blob.style.setProperty('--w', Math.min(c2.offsetWidth - 6, 74) + 'px'); blob.style.setProperty('--h', (c2.offsetHeight - 2) + 'px'); blob.style.setProperty('--t', (c2.offsetTop + 1) + 'px');
+        blob.style.setProperty('--w', Math.min(c2.offsetWidth - 6, 74) + 'px'); blob.style.setProperty('--h', (c2.offsetHeight + 6) + 'px'); blob.style.setProperty('--t', (c2.offsetTop - 3) + 'px');
         nvPrev = c2.offsetLeft + c2.offsetWidth / 2; blob.style.setProperty('--x', nvPrev + 'px');
         requestAnimationFrame(function () { blob.style.transition = ''; });
       }); });
