@@ -82,7 +82,18 @@
   var AUTH_ERR = { invalid_credentials: 'E-mailul sau parola nu se potrivesc.', email_not_confirmed: 'Confirmă întâi adresa: ți-am trimis un link pe e-mail.', user_already_exists: 'Există deja un cont cu acest e-mail. Intră în cont sau resetează parola.',
     weak_password: 'Parola e prea slabă: folosește cel puțin 8 caractere, cu litere și cifre.', over_email_send_rate_limit: 'Am trimis deja un e-mail. Încearcă din nou peste un minut.', over_request_rate_limit: 'Prea multe încercări. Încearcă din nou peste un minut.', not_configured: 'Contul nu e încă legat la baza de date. Revino în curând.' };
   var authErr = function (e) { return AUTH_ERR[e && e.code] || (e && e.status === 429 ? AUTH_ERR.over_request_rate_limit : 'Nu a mers. Verifică datele și încearcă din nou.'); };
+  /* the moving 3D piece on the login screens: ?look=ohi shows the character, otherwise the ribbon sculpture */
+  function vis(on) {
+    document.body.classList.toggle('auth', !!on);
+    if (!on) return;
+    var look = /[?&]look=ohi\b/.test(location.search) ? 'ohi' : 'sculpt', el = $('#lgv');
+    if (!el) { el = document.createElement('div'); el.id = 'lgv'; el.className = 'lgv lgv-' + look; el.setAttribute('aria-hidden', 'true'); document.body.appendChild(el);
+      var sc = document.createElement('script'); sc.type = 'module'; sc.src = look === 'ohi' ? '/mascot3d.js' : '/sculpt3d.js'; document.head.appendChild(sc); }
+    var go = function () { var m = window.OHI3D && window.OHI3D[look === 'ohi' ? 'mascot' : 'sculpt']; if (m) m(el); else setTimeout(go, 120); };
+    setTimeout(go, 0);
+  }
   function login(note) {
+    vis(true);
     document.title = (authMode === 'up' ? 'Cont nou' : authMode === 'forgot' ? 'Parolă uitată' : 'Conectare') + ' | OHI';
     var f = {
       in: '<h1>Intră în cont</h1><p>Cu e-mailul și parola contului tău OHI.</p>' +
@@ -121,6 +132,7 @@
   }
   /* after a reset link: choose a new password */
   function newPassword() {
+    vis(true);
     document.title = 'Parolă nouă | OHI';
     $('#app').innerHTML = '<div class="lg"><aside class="lg-side"><a class="logo" href="/">' + LOGO + '</a><div><h2>Încă un pas.</h2><p>Alege parola nouă pentru contul tău.</p></div><p></p></aside>' +
       '<main class="lg-main"><form class="lg-box" id="npf" novalidate><h1>Parolă nouă</h1><p>Cel puțin 8 caractere.</p><label class="fl"><span>Parola nouă</span><input class="in" type="password" name="pw" autocomplete="new-password" required minlength="8"></label>' +
@@ -171,7 +183,7 @@
     else if (kind) history.replaceState(null, '', '/app/#/acasa');
     if (!SB.session()) { S.loaded = false; return login(); }
     if (route() === 'parola-noua') return newPassword();
-    $('#app').innerHTML = '<div class="boot" role="status"><span class="spin"></span>Se încarcă contul…</div>';
+    vis(false); $('#app').innerHTML = '<div class="boot" role="status"><span class="spin"></span>Se încarcă contul…</div>';
     loadAll().then(function () { render(); if (!S.sites.length) newSiteDialog(true); }, function (e) {
       if (e && (e.status === 401 || e.code === 'refresh_token_not_found' || e.code === 'bad_jwt')) { SB.signOut(); return login('Sesiunea a expirat. Intră din nou în cont.'); }
       $('#app').innerHTML = '<div class="boot"><p>' + (e && e.code === 'not_configured' ? 'Contul nu e încă legat la baza de date.' : 'Nu am putut încărca contul.') + '</p><button class="bt bt-p" type="button" data-act="retry">Încearcă din nou</button></div>';
@@ -650,6 +662,7 @@
     if (!SB.session()) return login();
     if (route() === 'parola-noua') return newPassword();
     if (!S.loaded) return boot();
+    vis(false);
     if (!site()) { $('#app').innerHTML = '<div class="boot"></div>'; return; }
     var r = route(), titles = { setari: 'Setări' }; ROUTES.forEach(function (x) { titles[x[0]] = x[1]; });
     document.title = titles[r] + ' · ' + site().name + ' | OHI';

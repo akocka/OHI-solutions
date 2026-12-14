@@ -74,5 +74,7 @@ function start(wrap) {
   document.addEventListener('visibilitychange', () => { cancelAnimationFrame(raf); if (!document.hidden && !still) raf = requestAnimationFrame(loop); });
   wrap.classList.add('on');
 }
-const run = () => document.querySelectorAll('[data-sculpt]').forEach(w => { if (w.offsetParent === null) return; try { start(w); } catch (e) { /* no WebGL: the picture stays */ } });
+const mount = w => { if (!w || w.dataset.on || !w.getClientRects().length) return; w.dataset.on = 1; try { start(w); } catch (e) { /* no WebGL: the picture stays */ } };
+window.OHI3D = Object.assign(window.OHI3D || {}, { sculpt: mount });
+const run = () => document.querySelectorAll('[data-sculpt]').forEach(mount);
 if (document.readyState === 'complete') run(); else addEventListener('load', run);
