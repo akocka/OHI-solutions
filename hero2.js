@@ -57,7 +57,7 @@
     var S = st.style, px = function (v) { return v.toFixed(1) + 'px'; };
     S.setProperty('--a1x', px(geo.a1.x * e)); S.setProperty('--a1y', px(geo.a1.y * e + down)); S.setProperty('--a1s', (1 + (geo.a1.s - 1) * e).toFixed(4));
     S.setProperty('--a2x', px(geo.a2.x * e)); S.setProperty('--a2y', px(geo.a2.y * e + down)); S.setProperty('--a2s', (1 + (geo.a2.s - 1) * e).toFixed(4));
-    S.setProperty('--ss', (1 - .4 * e).toFixed(4)); S.setProperty('--sy', px(geo.H * .1 * e + down)); S.setProperty('--so', 1);
+    S.setProperty('--ss', (1 - .4 * e).toFixed(4)); S.setProperty('--sy', px(geo.H * .2 * e + down)); S.setProperty('--so', 1);
     st.classList.toggle('back', e > .5);   // past halfway the sculpture slips behind the words
     var f = Math.min(1, q / .45); S.setProperty('--fo', (1 - f).toFixed(3)); S.setProperty('--fy', px(-30 * f));
     st.classList.toggle('merged', q > .02);

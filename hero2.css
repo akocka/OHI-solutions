@@ -18,7 +18,7 @@
 .hz-out .hz-w2{-webkit-text-stroke-color:var(--ink)}
 
 /* the sculpture, in front of the words */
-.hz-3d{position:absolute;z-index:3;left:31%;top:-3%;width:44%;height:88%}
+.hz-3d{position:absolute;z-index:3;left:31%;top:-13%;width:44%;height:88%}
 .hz-3d .au-3d{position:absolute;inset:0;width:100%!important;height:100%!important;opacity:0}
 
 /* left text */
