@@ -122,10 +122,10 @@ body.lt::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 .lt .au-art{top:10%}
 
 /* live 3D sculpture (sculpt3d.js): left panel on desktop, a short band above the form on phones */
-.au-s3{position:absolute;left:0;right:0;top:3%;height:46%;pointer-events:none}
+.au-s3{position:absolute;left:0;right:0;top:1%;height:56%;pointer-events:none}
 .au-s3 .au-3d{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0}
 .au-s3.on .au-art{opacity:0;transition:opacity .8s}
 .au-s3 .au-art{top:12%}
-.au-s3m{position:relative;top:0;height:150px;width:100%;margin:-28px 0 -8px}
+.au-s3m{position:relative;top:0;height:230px;width:100%;margin:-28px 0 -8px}
 @media(min-width:1024px){.au-s3m{display:none}}
-@media(max-height:700px){.au-s3m{height:120px}}
+@media(max-height:700px){.au-s3m{height:180px}}

@@ -1,5 +1,7 @@
 /* Sign-up page: the OHI sculpture, live. An endless ivory ribbon (three half turns) with an orange ball that rolls
-   along it forever: built once, looked after always. It turns slowly, floats, and leans toward the pointer.
+   along it forever: built once, looked after always. It turns slowly, floats and leans toward the pointer.
+   Grab it and pull: the ribbon stretches like soft rubber where you hold it and wobbles back when you let go.
+   Drag the empty space around it to spin it.
    Reduced motion: one still frame. No WebGL: the static picture stays. Pauses when the tab is hidden. */
 import * as T from './vendor/three/three.module.js';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
@@ -51,17 +53,61 @@ function start(wrap) {
   const fill = new T.DirectionalLight('#fff0dc', .6); fill.position.set(-4, 2.5, 5);
   S.add(key, rim, fill, new T.AmbientLight('#ffffff', .15));
   const cam = new T.PerspectiveCamera(28, 1, .1, 100); cam.position.set(0, 1.4, 9); cam.lookAt(0, 0, 0);
-  let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0; const t0 = performance.now();
+  let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0, last = performance.now(), spin = 0, spinV = 0; const t0 = performance.now();
   const fit = () => { const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return; r.setSize(w, h, false); cam.aspect = w / h;
-    /* keep the whole loop in view whatever the box shape */
-    const need = w < 600 ? 3.4 : 5.4, vf = 2 * 9 * Math.tan(cam.fov * Math.PI / 360); holder.scale.setScalar(Math.min(vf, vf * cam.aspect) / need); cam.updateProjectionMatrix(); };
-  const tmp = new T.Vector3();
+    /* keep the whole loop in view whatever the box shape (a little room for stretching) */
+    const need = w < 600 ? 3.5 : 4.3, vf = 2 * 9 * Math.tan(cam.fov * Math.PI / 360); holder.scale.setScalar(Math.min(vf, vf * cam.aspect) / need); cam.updateProjectionMatrix(); };
+
+  /* stretch: vertices near the grabbed point follow the pointer, weighted by distance; a spring brings them back */
+  const P = band.geometry.attributes.position, base = Float32Array.from(P.array), SIG2 = .9 * .9;
+  const grab = new T.Vector3(), want = new T.Vector3(), cur = new T.Vector3(), vel = new T.Vector3();
+  let mode = 0, pid = null, px = 0, py = 0, dirty = false;   // mode 0 idle, 1 stretching, 2 spinning
+  const ray = new T.Raycaster(), ndc = new T.Vector2(), plane = new T.Plane(), hitW = new T.Vector3(), tv = new T.Vector3();
+  const toNdc = e => { const b = cv.getBoundingClientRect(); ndc.set((e.clientX - b.left) / b.width * 2 - 1, -(e.clientY - b.top) / b.height * 2 + 1); };
+  const deform = () => {
+    const a = P.array, k = cur.lengthSq() > 1e-7;
+    for (let i = 0; i < a.length; i += 3) {
+      const x = base[i], y = base[i + 1], z = base[i + 2];
+      if (!k) { a[i] = x; a[i + 1] = y; a[i + 2] = z; continue; }
+      const dx = x - grab.x, dy = y - grab.y, dz = z - grab.z, w = Math.exp(-(dx * dx + dy * dy + dz * dz) / SIG2);
+      a[i] = x + cur.x * w; a[i + 1] = y + cur.y * w; a[i + 2] = z + cur.z * w;
+    }
+    P.needsUpdate = true; band.geometry.computeVertexNormals(); band.geometry.computeBoundingSphere();
+  };
+  cv.style.touchAction = 'none'; cv.style.pointerEvents = 'auto'; cv.style.cursor = 'grab';
+  cv.addEventListener('pointerdown', e => {
+    toNdc(e); ray.setFromCamera(ndc, cam); const hit = ray.intersectObject(band)[0];
+    pid = e.pointerId; cv.setPointerCapture(pid); px = e.clientX; py = e.clientY; cv.style.cursor = 'grabbing';
+    if (hit) { mode = 1; grab.copy(band.worldToLocal(hit.point.clone())).sub(cur); vel.set(0, 0, 0);
+      plane.setFromNormalAndCoplanarPoint(cam.getWorldDirection(tv).negate(), hit.point); } else mode = 2;
+  });
+  cv.addEventListener('pointermove', e => {
+    if (e.pointerId !== pid) return;
+    if (mode === 2) { spinV = (e.clientX - px) * .012; spin += spinV; px = e.clientX; py = e.clientY; return; }
+    toNdc(e); ray.setFromCamera(ndc, cam);
+    if (ray.ray.intersectPlane(plane, hitW)) { want.copy(band.worldToLocal(hitW.clone())).sub(grab); if (want.length() > 1.7) want.setLength(1.7); }
+  });
+  const drop = e => { if (e.pointerId !== pid) return; mode = 0; pid = null; want.set(0, 0, 0); cv.style.cursor = 'grab'; };
+  cv.addEventListener('pointerup', drop); cv.addEventListener('pointercancel', drop);
+
+  const tmp = new T.Vector3(), bw = new T.Vector3();
   function frame(now) {
-    const t = still ? 3 : (now - t0) / 1000, intro = still ? 1 : 1 - Math.pow(1 - Math.min(1, t / 2.4), 3);
-    cx += (tx - cx) * .05; cy += (ty - cy) * .05;
+    const t = still ? 3 : (now - t0) / 1000, dt = Math.min(.05, (now - last) / 1000), intro = still ? 1 : 1 - Math.pow(1 - Math.min(1, t / 2.4), 3); last = now;
+    cx += (tx - cx) * .06; cy += (ty - cy) * .06;
+    /* the stretch: follows the hand while held, then a soft wobbly spring home */
+    if (mode === 1) { cur.lerp(want, .35); vel.set(0, 0, 0); dirty = true; }
+    else if (dirty) { vel.addScaledVector(tv.copy(cur).negate(), .14).multiplyScalar(.86); cur.add(vel);
+      if (cur.lengthSq() < 1e-6 && vel.lengthSq() < 1e-7) { cur.set(0, 0, 0); dirty = false; } }
+    if (dirty || cur.lengthSq() > 0) deform();
+    if (mode !== 2) { spinV *= .95; spin += spinV; }
+    if (mode === 0 && !still) spin += dt * .16;
     const u = (t / 14) * Math.PI * 2 + .6, f = frameAt(u);
-    tmp.copy(f.c).addScaledVector(f.face, TH + ballR * .96); ball.position.copy(tmp); ball.rotation.z = -u * R / ballR;
-    holder.rotation.y = t * .16 + cx * .5 + (1 - intro) * 1.8; holder.rotation.x = cy * .25;
+    tmp.copy(f.c).addScaledVector(f.face, TH + ballR * .96);
+    bw.subVectors(tmp, grab); tmp.addScaledVector(cur, Math.exp(-bw.lengthSq() / SIG2));
+    ball.position.copy(tmp); ball.rotation.z = -u * R / ballR;
+    /* follows the pointer: leans and drifts toward it */
+    holder.rotation.y = spin + cx * .9 + (1 - intro) * 1.8; holder.rotation.x = cy * .55;
+    holder.position.x = cx * .5; holder.position.y = -cy * .3;
     piece.position.y = Math.sin(t * .8) * .06;
     cv.style.opacity = intro.toFixed(3);
     r.render(S, cam);
@@ -69,6 +115,7 @@ function start(wrap) {
   const loop = now => { frame(now); raf = requestAnimationFrame(loop); };
   fit(); frame(performance.now());
   if (!still) raf = requestAnimationFrame(loop);
+  else ['pointermove', 'pointerup'].forEach(n => cv.addEventListener(n, () => requestAnimationFrame(frame)));
   addEventListener('resize', () => { fit(); frame(performance.now()); });
   addEventListener('pointermove', e => { tx = e.clientX / innerWidth - .5; ty = e.clientY / innerHeight - .5; }, { passive: true });
   document.addEventListener('visibilitychange', () => { cancelAnimationFrame(raf); if (!document.hidden && !still) raf = requestAnimationFrame(loop); });
