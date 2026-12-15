@@ -80,9 +80,9 @@
   .hz-st{height:auto;min-height:0;padding:12px var(--g) 0;display:flex;flex-direction:column}
   .hz-words{position:absolute;inset:0}
   .hz-w1{top:16px;font-size:15.2vw}
-  .hz-w2{top:calc(16px + 14vw);font-size:36vw}
-  .hz-3d{position:relative;left:auto;top:auto;width:100%;height:clamp(300px,62vw,440px);margin-top:4vw}
-  .hz-txt{position:relative;left:auto;top:auto;width:auto;max-width:520px;margin-top:8px}
+  .hz-w2{top:calc(16px + 14vw + clamp(300px,62vw,440px) - 6vw);font-size:36vw}
+  .hz-3d{position:relative;left:auto;top:auto;width:100%;height:clamp(300px,62vw,440px);margin-top:calc(14vw + 4px)}
+  .hz-txt{position:relative;left:auto;top:auto;width:auto;max-width:520px;margin-top:calc(23vw + 24px)}
   .hz-txt h1{font-size:26px}
   .hz-card{position:relative;right:auto;top:auto;width:auto;margin-top:36px}
   .hz-mock{aspect-ratio:2.3}.hz-m{width:30%;margin:-17% 0 0 -15%}
@@ -108,7 +108,14 @@
 .pl-pro li{border-color:color-mix(in srgb,var(--deepink) 14%,transparent)}
 .pl-pro::after{content:"Recomandat";position:absolute;top:clamp(24px,2.4vw,36px);right:clamp(24px,2.4vw,36px);padding:5px 12px;border-radius:999px;background:var(--acc);color:var(--btnink);font-size:12.5px;font-weight:700}
 .pl-note{margin-top:22px;color:var(--mute);font-size:15.5px}
-@media(max-width:900px){.pls{grid-template-columns:1fr}.pl-w{min-height:0}}
+@media(max-width:900px){
+  /* phones: the three plans sit side by side and swipe */
+  .pls{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 calc(var(--g) * -1);padding:4px var(--g) 14px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .pls::-webkit-scrollbar{display:none}
+  .pl{flex:0 0 min(82%,360px);scroll-snap-align:center}
+  .pl:hover{transform:none}
+  .pl-w{min-height:0}
+}
 
 /* scrolling down the hero (desktop): the screen holds, CREATIVE comes down, OHI comes up and both merge
    into one line, the sculpture shrinks away, the side pieces fade. Driven by hero2.js. */
