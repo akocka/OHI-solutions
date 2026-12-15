@@ -112,7 +112,9 @@ function start(wrap) {
     cv.style.opacity = intro.toFixed(3);
     r.render(S, cam);
   }
-  const loop = now => { frame(now); raf = requestAnimationFrame(loop); };
+  /* skip all work while the box is hidden (e.g. the login screen is closed) */
+  let shown = true;
+  const loop = now => { const vis = wrap.getClientRects().length > 0; if (vis) { if (!shown) fit(); frame(now); } shown = vis; raf = requestAnimationFrame(loop); };
   fit(); frame(performance.now());
   if (!still) raf = requestAnimationFrame(loop);
   else ['pointermove', 'pointerup'].forEach(n => cv.addEventListener(n, () => requestAnimationFrame(frame)));
