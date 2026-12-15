@@ -8,6 +8,7 @@
   try { var ui = JSON.parse(localStorage.getItem(UIKEY) || '{}'); ['sbc', 'sbg', 'rotOk', 'siteId'].forEach(function (k) { if (k in ui) S[k] = ui[k]; }); } catch (e) { /* no storage */ }
   var save = function () { try { localStorage.setItem(UIKEY, JSON.stringify({ sbc: S.sbc, sbg: S.sbg, rotOk: S.rotOk, siteId: S.siteId })); } catch (e) { /* private mode */ } };
   var draft = null, filter = 'toate', ltab = 'oferte', ofilter = 'toate', tab = 'texte', device = 'desk', menuOpen = false, authMode = 'in', busy = false;
+  if (/^#\/cont-nou/.test(location.hash)) { authMode = 'up'; try { history.replaceState(null, '', '/app/'); } catch (e) {} }   // from the site's "Înscrie-te"
 
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var $ = function (s, r) { return (r || document).querySelector(s); };

@@ -129,6 +129,11 @@
     ddt.addEventListener('click', function (e) { if (innerWidth > 960) { e.preventDefault(); dds(!dd.classList.contains('on')); } });
     [ddt, dd].forEach(function (el) { el.addEventListener('pointerenter', function (e) { if (e.pointerType !== 'touch') dds(true); }); el.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'touch') ddTimer = setTimeout(function () { dds(false); }, 180); }); });
     dd.addEventListener('click', function (e) { if (e.target.closest('a')) dds(false); });
+    /* hovering a service shows its preview */
+    var pvT = dd.querySelector('.pv-t'), pvD = dd.querySelector('.pv-d'), mocks = [].slice.call(dd.querySelectorAll('.pv-m')), items = [].slice.call(dd.querySelectorAll('.hx-dd-l a'));
+    function pick(a) { items.forEach(function (x) { x.classList.toggle('on', x === a); }); mocks.forEach(function (m) { m.classList.toggle('on', m.dataset.k === a.dataset.k); }); pvT.textContent = a.querySelector('b').textContent; pvD.textContent = a.dataset.d; }
+    items.forEach(function (a) { a.addEventListener('pointerenter', function () { pick(a); }); a.addEventListener('focus', function () { pick(a); }); });
+    if (items[0]) pick(items[0]);
     addEventListener('keydown', function (e) { if (e.key === 'Escape' && dd.classList.contains('on')) { dds(false); ddt.focus(); } });
     document.addEventListener('pointerdown', function (e) { if (!e.target.closest('.hx-dd,.hx-dd-t')) dds(false); });
     /* place it under its link */

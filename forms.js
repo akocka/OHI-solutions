@@ -10,14 +10,14 @@
       q: 'Ce ai vrea să se facă singur?', chips: ['Cererile salvate în tabel', 'Răspuns automat pe email', 'Cerere de recenzii', 'Programări în calendar', 'Altceva'],
       f: ['biz', 'tel', 'site', 'msg'], src: 'site-automatizari', need: 'Automatizări', go: 'Trimite cererea', ok: 'Te sunăm să vorbim despre automatizări.' },
     personalizate: { k: 'Funcții personalizate', t: 'Primești <em>prețul fix</em> pentru ce ai ales', s: 'Verifică funcțiile, lasă-ne un telefon și te sunăm pentru un apel scurt de 15 minute.',
-      q: 'Ce funcții vrei pe site?', chips: [], f: ['biz', 'tel', 'site', 'msg'], src: 'site-personalizate', need: 'Funcții personalizate', go: 'Cere oferta', ok: 'Te sunăm cu oferta pentru funcțiile alese.' },
+      q: 'Ce funcții vrei pe site?', chips: [], f: ['biz', 'tel', 'site', 'msg'], src: 'site-personalizate', need: 'Funcții personalizate', go: 'Trimite cererea', ok: 'Te sunăm cu oferta pentru funcțiile alese.' },
     abonament: { k: 'Abonamente · în curând', t: 'Te anunțăm <em>primul</em>', s: 'Abonamentele pornesc după înregistrarea firmei. Lasă-ne un telefon și te sunăm când sunt gata.',
       q: 'Ce te interesează?', chips: ['Mentenanță', 'Asistent AI', 'Totul inclus'], f: ['name', 'tel'], src: 'site-abonamente', need: 'Abonament · anunță-mă', go: 'Anunță-mă', ok: 'Te anunțăm când pornesc abonamentele.' },
     platforma: { k: 'OHI Platform · în curând', t: 'Alătură-te și fii <em>primul.</em>', s: 'Lasă-ne numele și telefonul. Când pornește platforma, primii înscriși primesc acces înaintea tuturor.',
       q: 'Tu ești:', chips: ['Am o afacere', 'Sunt freelancer sau agenție'], f: ['name', 'tel'], src: 'site-platforma', need: 'OHI Platform · listă de așteptare', go: 'Vreau să fiu primul', ok: 'Te anunțăm primii când pornește platforma.' },
     oferta: { k: 'Ofertă', t: 'Spune-ne ce <em>ai nevoie</em>', s: 'Te sunăm pentru o discuție de 15 minute și primești prețul fix înainte să începem.',
       q: 'Ce te interesează?', chips: ['Site de la zero', 'Design web', 'Aplicație web', 'Magazin online', 'Automatizări', 'Suport clienți', 'AI'],
-      f: ['name', 'tel', 'msg'], src: 'site-oferta', need: 'Ofertă', go: 'Cere oferta', ok: 'Te sunăm să vorbim despre proiect.' },
+      f: ['name', 'tel', 'msg'], src: 'site-oferta', need: 'Ofertă', go: 'Trimite cererea', ok: 'Te sunăm să vorbim despre proiect.' },
     plan: { k: 'Planuri de lansare', t: 'Pornim cu <em>planul tău</em>', s: 'Lasă-ne un telefon. Te sunăm, vorbim 15 minute și îți spunem prețul fix pentru construcția site-ului.',
       q: 'Planul ales:', chips: ['Basic · 85 lei/lună', 'Pro · 175 lei/lună', 'Ultra · 1.480 lei/lună'], f: ['name', 'tel', 'msg'], src: 'site-plan', need: 'Plan de lansare', go: 'Trimite', ok: 'Te sunăm să pornim planul ales.' },
     concurs: { k: 'Concursuri de design · în curând', t: 'Te anunțăm <em>primul</em>', s: 'Lasă numele și telefonul. Te anunțăm când se deschide primul concurs.',
@@ -176,7 +176,7 @@
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
     var first = body.querySelector('input:not(.fm-hp),textarea'); if (first && matchMedia('(min-width: 700px)').matches) setTimeout(function () { first.focus({ preventScroll: true }); }, 60);
   }
-  function close() { if (!dlg) return; dlg.classList.add('out'); setTimeout(function () { dlg.classList.remove('out'); dlg.close ? dlg.close() : dlg.removeAttribute('open'); }, 220); }
+  function close() { if (!dlg) return; dlg.classList.add('out'); setTimeout(function () { dlg.classList.remove("out"); dlg.close ? dlg.close() : dlg.removeAttribute("open"); }, 320); }
   document.addEventListener('click', function (e) {
     var a = e.target.closest('[data-form]'); if (!a || !V[a.dataset.form]) return;
     e.preventDefault(); open(a.dataset.form, a);
