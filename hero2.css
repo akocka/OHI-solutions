@@ -118,7 +118,7 @@
 /* scrolling down the hero (desktop): the screen holds, CREATIVE comes down, OHI comes up and both merge
    into one line, the sculpture shrinks away, the side pieces fade. Driven by hero2.js. */
 @media(min-width:1001px){
-  .hz.mg{height:calc(clamp(640px,calc(100svh - 76px),920px) + 85vh)}
+  .hz.mg{height:calc(clamp(640px,calc(100svh - 76px),920px) + 75vh)}
   .hz.mg .hz-st{position:sticky;top:76px}
   .hz.mg .hz-w1,.hz.mg .hz-w2{transform-origin:0 0;will-change:transform}
   .hz.mg .hz-w1{transform:translate(var(--a1x,0),var(--a1y,0)) scale(var(--a1s,1))}
