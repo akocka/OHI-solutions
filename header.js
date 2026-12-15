@@ -122,6 +122,20 @@
     }
   })();
 
+  /* "Toate soluțiile": opens on hover or click, closes on leave, Escape or a choice */
+  var ddt = hx.querySelector('.hx-dd-t'), dd = hx.querySelector('.hx-dd'), ddTimer = 0;
+  function dds(o) { if (!dd) return; clearTimeout(ddTimer); dd.classList.toggle('on', o); ddt.setAttribute('aria-expanded', o); }
+  if (ddt && dd) {
+    ddt.addEventListener('click', function (e) { if (innerWidth > 960) { e.preventDefault(); dds(!dd.classList.contains('on')); } });
+    [ddt, dd].forEach(function (el) { el.addEventListener('pointerenter', function (e) { if (e.pointerType !== 'touch') dds(true); }); el.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'touch') ddTimer = setTimeout(function () { dds(false); }, 180); }); });
+    dd.addEventListener('click', function (e) { if (e.target.closest('a')) dds(false); });
+    addEventListener('keydown', function (e) { if (e.key === 'Escape' && dd.classList.contains('on')) { dds(false); ddt.focus(); } });
+    document.addEventListener('pointerdown', function (e) { if (!e.target.closest('.hx-dd,.hx-dd-t')) dds(false); });
+    /* place it under its link */
+    function ddPos() { var b = hx.querySelector('.hx-bar').getBoundingClientRect(), t = ddt.getBoundingClientRect(); dd.style.left = (t.left + t.width / 2 - b.left) + 'px'; }
+    ddt.addEventListener('pointerenter', ddPos); ddt.addEventListener('focus', ddPos); ddt.addEventListener('click', ddPos);
+  }
+
   /* phone menu */
   var mb = hx.querySelector('.hx-m'), pn = hx.querySelector('.hx-pn');
   function setOpen(o) { hx.classList.toggle('open', o); mb.setAttribute('aria-expanded', o); mb.setAttribute('aria-label', o ? 'Închide meniul' : 'Deschide meniul'); document.body.classList.toggle('mopen', o); pn.inert = !o; }
