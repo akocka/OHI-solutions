@@ -17,7 +17,7 @@
     set('--lap', ease((e - .15) / .85));
     set('--zoom', cl(p / .3));
     set('--ph', ease((p - .2) / .18));
-    set('--casa', ease((p - .52) / .24));
+    set('--casa', ease((p - .54) / .12));
     set('--p', p);
     /* arriving: the dark card grows from a rounded card to full screen; leaving: it shrinks back,
        the laptop zooms toward you and the content lifts away */
