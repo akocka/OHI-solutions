@@ -3,7 +3,7 @@
 .hx-sp{height:76px}
 .hx{position:fixed;inset:0 0 auto;z-index:30;padding:10px 12px 0;pointer-events:none}
 .hx-bar{pointer-events:auto;position:relative;display:flex;align-items:center;gap:20px;margin:0 auto;max-width:calc(1440px + 2 * var(--g));
-  padding:8px var(--g);border-radius:22px;border:1px solid transparent;
+  padding:8px calc(var(--g) - 13px);border-radius:22px;border:1px solid transparent;
   transition:max-width .7s var(--ease),padding .7s var(--ease),background-color .5s,border-color .5s,box-shadow .5s,transform .7s var(--ease)}
 .hx.sc .hx-bar{max-width:900px;padding:8px 8px 8px 20px;background:color-mix(in srgb,var(--sf2) 84%,transparent);border-color:var(--line);
   backdrop-filter:blur(22px) saturate(1.6);-webkit-backdrop-filter:blur(22px) saturate(1.6);
