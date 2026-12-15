@@ -119,6 +119,7 @@
   .hz.mg .hz-w1{transform:translate(var(--a1x,0),var(--a1y,0)) scale(var(--a1s,1))}
   .hz.mg .hz-w2{transform:translate(var(--a2x,0),var(--a2y,0)) scale(var(--a2s,1))}
   .hz.mg .hz-3d{transform:translateY(var(--sy,0)) scale(var(--ss,1));opacity:var(--so,1);transform-origin:50% 45%}
+  .hz.mg .hz-st.back .hz-3d{z-index:0}
   .hz.mg .hz-txt,.hz.mg .hz-card,.hz.mg .hz-note{opacity:var(--fo,1);transform:translateY(var(--fy,0))}
   .hz.mg .hz-note{transform:translateY(var(--fy,0)) rotate(-1.2deg)}
 }
