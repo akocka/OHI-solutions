@@ -19,7 +19,7 @@
 .hz-out .hz-w1,.hz-out .hz-w2{color:transparent;-webkit-text-stroke:2px var(--acc)}
 .hz-out .hz-w2{-webkit-text-stroke-color:var(--ink)}
 .hz-dot{position:absolute;z-index:9;left:0;top:0;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--bg) 85%,transparent);
-  pointer-events:none;transform:translate(var(--dx,-99px),var(--dy,-99px)) scale(var(--ds,0));transition:transform .18s var(--ease) 0s;will-change:transform}
+  pointer-events:none;transform:translate(var(--dx,-99px),var(--dy,-99px)) scale(var(--ds,0));will-change:transform}
 
 /* the sculpture, in front of the words */
 .hz-3d{position:absolute;z-index:3;left:27%;top:6%;width:46%;height:94%}

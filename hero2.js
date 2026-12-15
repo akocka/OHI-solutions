@@ -14,8 +14,8 @@
       var t = (now - t0) / 1000, w = st.clientWidth, h = Math.min(st.clientHeight, w * .55);
       x = w * (.5 + .32 * Math.sin(t * .45)); y = h * (.42 + .22 * Math.sin(t * .9)); tr = R * .8;
     }
-    var k = still ? 1 : .16;
-    lx += (x - lx) * k; ly += (y - ly) * k; r += (tr - r) * (still ? 1 : .12);
+    var k = still ? 1 : .5;
+    lx += (x - lx) * k; ly += (y - ly) * k; r += (tr - r) * (still ? 1 : .28);
     st.style.setProperty('--mx', lx.toFixed(1) + 'px'); st.style.setProperty('--my', ly.toFixed(1) + 'px'); st.style.setProperty('--r', r.toFixed(1) + 'px');
     if (drift && !still || Math.abs(x - lx) > .3 || Math.abs(y - ly) > .3 || Math.abs(tr - r) > .3) raf = requestAnimationFrame(frame);
   }
