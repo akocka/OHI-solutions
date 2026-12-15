@@ -598,13 +598,13 @@ h1,h2,h3{letter-spacing:-.025em}
 
 /* login: moving 3D piece (ribbon sculpture or the Ohi character) */
 .lgv{display:none}
-body.auth .lgv{display:block;position:fixed;left:0;top:9vh;width:50vw;height:52vh;z-index:1;pointer-events:none}
+body.auth .lgv{display:block;position:fixed;left:0;top:6vh;width:50vw;height:60vh;z-index:1;pointer-events:none}
 .lgv canvas{display:block;width:100%!important;height:100%!important}
 body.auth .lg-side{position:relative}
 body.auth .lg-side>div{margin-top:auto;margin-bottom:28px;position:relative;z-index:2}
 @media(max-width:760px){
-  body.auth .lgv{position:absolute;top:0;width:100%;height:210px}
-  body.auth .lg-main{padding-top:200px;align-items:flex-start}
+  body.auth .lgv{position:absolute;top:0;width:100%;height:260px}
+  body.auth .lg-main{padding-top:262px;align-items:flex-start}
   body.auth .lgv-ohi{height:230px}
-  body.auth #app .lg-main{padding-top:228px}
+  body.auth #app .lg-main{padding-top:262px}
 }
