@@ -1,4 +1,4 @@
-/* Home hero: the lens that follows the cursor (outlined letters + blueprint grid inside), the card that
+/* Home hero: the lens that follows the cursor (outlined letters inside), the card that
    turns through what we build, and the message that types itself. On touch screens the lens drifts on
    its own and follows your finger. */
 (function () {
