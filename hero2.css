@@ -22,18 +22,18 @@
   pointer-events:none;transform:translate(var(--dx,-99px),var(--dy,-99px)) scale(var(--ds,0));will-change:transform}
 
 /* the sculpture, in front of the words */
-.hz-3d{position:absolute;z-index:3;left:27%;top:6%;width:46%;height:94%}
+.hz-3d{position:absolute;z-index:3;left:31%;top:6%;width:44%;height:94%}
 .hz-3d .au-3d{position:absolute;inset:0;width:100%!important;height:100%!important;opacity:0}
 
 /* left text */
-.hz-txt{position:absolute;z-index:5;left:var(--g);top:41%;width:min(330px,26vw)}
-.hz-tag{font-size:12.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin-bottom:14px}
+.hz-txt{position:absolute;z-index:5;left:var(--g);top:38%;width:min(470px,29vw)}
+.hz-tag{font-size:clamp(12.5px,.95vw,15px);font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin-bottom:14px}
 .hz-tag b{color:var(--acc);font-weight:600;margin:0 2px}
-.hz-txt h1{font-size:clamp(22px,1.9vw,28px);font-weight:600;letter-spacing:-.02em;line-height:1.18;max-width:none}
-.hz-rule{display:block;width:44px;height:3px;border-radius:2px;background:var(--acc);margin:18px 0}
-.hz-lead{color:var(--mute);font-size:15.5px;line-height:1.55}
+.hz-txt h1{font-size:clamp(26px,2.5vw,42px);font-weight:650;letter-spacing:-.03em;line-height:1.08;max-width:none;text-wrap:balance}
+.hz-rule{display:block;width:52px;height:3px;border-radius:2px;background:var(--acc);margin:clamp(18px,1.6vw,26px) 0}
+.hz-lead{color:var(--mute);font-size:clamp(16px,1.2vw,19px);line-height:1.55;text-wrap:pretty}
 .hz-cta{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
-.hz-big{min-height:48px;padding:0 22px;font-size:15.5px}
+.hz-big{min-height:clamp(48px,3.6vw,56px);padding:0 clamp(22px,1.8vw,30px);font-size:clamp(15.5px,1.1vw,17px)}
 
 /* top right: what we build, turning like a book shelf */
 .hz-card{position:absolute;z-index:5;right:var(--g);top:5%;width:min(320px,24vw);text-decoration:none;color:var(--ink)}
