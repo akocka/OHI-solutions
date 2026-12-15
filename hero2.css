@@ -80,8 +80,8 @@
   .hz-st{height:auto;min-height:0;padding:12px var(--g) 0;display:flex;flex-direction:column}
   .hz-words{position:absolute;inset:0}
   .hz-w1{top:16px;font-size:15.2vw}
-  .hz-w2{top:calc(16px + 14vw + clamp(300px,62vw,440px) - 6vw);font-size:36vw}
-  .hz-3d{position:relative;left:auto;top:auto;width:100%;height:clamp(300px,62vw,440px);margin-top:calc(14vw + 4px)}
+  .hz-w2{top:calc(16px + 14vw + clamp(340px,72vw,500px) - 6vw);font-size:36vw}
+  .hz-3d{position:relative;left:auto;top:auto;width:100%;height:clamp(340px,72vw,500px);margin-top:calc(14vw + 4px)}
   .hz-txt{position:relative;left:auto;top:auto;width:auto;max-width:520px;margin-top:calc(23vw + 24px)}
   .hz-txt h1{font-size:26px}
   .hz-card{position:relative;right:auto;top:auto;width:auto;margin-top:36px}
@@ -137,6 +137,9 @@
   .hz.mg .hz-w1{transform:translate(var(--a1x,0),var(--a1y,0)) scale(var(--a1s,1))}
   .hz.mg .hz-w2{transform:translate(var(--a2x,0),var(--a2y,0)) scale(var(--a2s,1))}
   .hz.mg .hz-3d{transform:scale(var(--ss,1))}
+  .hz.mg .hz-st{transform:translateY(var(--pin,0px));will-change:transform}
+  .hz.mg .hz-txt,.hz.mg .hz-card{transform:translateY(var(--up,0px))}
+  .hz.mg .hz-note{transform:translateY(var(--up,0px)) rotate(-1.2deg)}
   .hz.mg .hz-st.back .hz-3d{z-index:0}
   /* plans a little smaller on phones */
   .pl{flex-basis:min(76%,320px);padding:22px;border-radius:22px}

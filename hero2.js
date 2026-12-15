@@ -50,6 +50,7 @@
     sraf = 0;
     if (still) return;
     if (!wide.matches) return mobile();
+    if (hz.style.paddingBottom) { hz.style.paddingBottom = ''; st.style.setProperty('--pin', '0px'); st.style.setProperty('--up', '0px'); }
     if (!geo) measure();
     var b = hz.getBoundingClientRect(), span = b.height - geo.H; if (span <= 0) return;
     var q = Math.max(0, Math.min(1, (76 - b.top) / span)), e = q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2;
@@ -71,18 +72,24 @@
   function mmeasure() {
     var W = st.clientWidth, f1 = parseFloat(getComputedStyle(w1).fontSize), f2 = parseFloat(getComputedStyle(w2).fontSize), g = parseFloat(getComputedStyle(w1).left) || 16;
     var r = f1 / f2, gap = f1 * .28, need = w1.offsetWidth + gap + w2.offsetWidth * r, s = Math.min(1, (W - 2 * g) / need), T = need * s, x0 = (W - T) / 2, yc = s3.offsetTop + s3.offsetHeight * .5;
-    var top = st.getBoundingClientRect().top + scrollY;
+    var tx = st.querySelector('.hz-txt'), P = Math.round(Math.min(520, innerHeight * .6));
+    hz.style.paddingBottom = P + 'px';
     mgeo = { a1: { x: x0 - w1.offsetLeft, y: yc - w1.offsetHeight * s / 2 - w1.offsetTop, s: s },
              a2: { x: x0 + (w1.offsetWidth + gap) * s - w2.offsetLeft, y: yc - w2.offsetHeight * s * r / 2 - w2.offsetTop, s: s * r },
-             range: Math.max(160, top + yc - innerHeight * .42) };
+             top: hz.getBoundingClientRect().top + scrollY, P: P,
+             /* the text below rises into the space OHI leaves behind */
+             up: tx ? Math.max(0, tx.offsetTop - 14 - (yc + s3.offsetHeight * .4)) : 0 };
   }
+  /* phone: the hero holds still while CREATIVE comes down and OHI comes up, then the page scrolls on */
   function mobile() {
     if (!mgeo) mmeasure();
-    var q = Math.max(0, Math.min(1, scrollY / mgeo.range)), e = q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2;
+    var t = Math.max(0, Math.min(mgeo.P, scrollY)), q = Math.min(1, t / (mgeo.P * .8)), e = q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2;
     var S = st.style, px = function (v) { return v.toFixed(1) + 'px'; };
+    S.setProperty('--pin', px(t));
     S.setProperty('--a1x', px(mgeo.a1.x * e)); S.setProperty('--a1y', px(mgeo.a1.y * e)); S.setProperty('--a1s', (1 + (mgeo.a1.s - 1) * e).toFixed(4));
     S.setProperty('--a2x', px(mgeo.a2.x * e)); S.setProperty('--a2y', px(mgeo.a2.y * e)); S.setProperty('--a2s', (1 + (mgeo.a2.s - 1) * e).toFixed(4));
-    S.setProperty('--ss', (1 - .3 * e).toFixed(4));
+    S.setProperty('--ss', (1 - .2 * e).toFixed(4));
+    S.setProperty('--up', px(-mgeo.up * e));
     st.classList.toggle('back', e > .5);
     if (e > .98 && !landed) { landed = true; bounce(); } else if (e < .6) landed = false;
   }
