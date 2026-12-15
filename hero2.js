@@ -57,10 +57,19 @@
     var S = st.style, px = function (v) { return v.toFixed(1) + 'px'; };
     S.setProperty('--a1x', px(geo.a1.x * e)); S.setProperty('--a1y', px(geo.a1.y * e + down)); S.setProperty('--a1s', (1 + (geo.a1.s - 1) * e).toFixed(4));
     S.setProperty('--a2x', px(geo.a2.x * e)); S.setProperty('--a2y', px(geo.a2.y * e + down)); S.setProperty('--a2s', (1 + (geo.a2.s - 1) * e).toFixed(4));
-    S.setProperty('--ss', (1 - .4 * e).toFixed(4)); S.setProperty('--sy', px(geo.H * .2 * e + down)); S.setProperty('--so', 1);
+    S.setProperty('--ss', (1 - .2 * e).toFixed(4)); S.setProperty('--sy', px(geo.H * .2 * e + down)); S.setProperty('--so', 1);
     st.classList.toggle('back', e > .5);   // past halfway the sculpture slips behind the words
+    /* the words land with a small bounce when they meet (once per arrival) */
+    if (e > .98 && !landed) { landed = true; bounce(); } else if (e < .6) landed = false;
     var f = Math.min(1, q / .45); S.setProperty('--fo', (1 - f).toFixed(3)); S.setProperty('--fy', px(-30 * f));
     st.classList.toggle('merged', q > .02);
+  }
+  var landed = false;
+  function bounce() {
+    if (!Element.prototype.animate) return;
+    var K = [{ translate: '0 0' }, { translate: '0 -16px', offset: .22 }, { translate: '0 0', offset: .45 }, { translate: '0 -6px', offset: .65 }, { translate: '0 0', offset: .82 }, { translate: '0 -1.5px', offset: .92 }, { translate: '0 0' }];
+    st.querySelectorAll('.hz-w1').forEach(function (el) { el.animate(K, { duration: 820, easing: 'ease-out' }); });
+    st.querySelectorAll('.hz-w2').forEach(function (el) { el.animate(K, { duration: 820, delay: 70, easing: 'ease-out' }); });
   }
   function mkick() { if (!sraf) sraf = requestAnimationFrame(merge); }
   if (!still) {
