@@ -50,7 +50,7 @@
     sraf = 0;
     if (still) return;
     if (!wide.matches) return mobile();
-    if (hz.style.height) { hz.style.height = ''; st.style.setProperty('--up', '0px'); }
+    if (hz.style.height) { hz.style.height = ''; hz.style.marginBottom = ''; st.style.setProperty('--up', '0px'); }
     if (!geo) measure();
     var b = hz.getBoundingClientRect(), span = b.height - geo.H; if (span <= 0) return;
     var q = Math.max(0, Math.min(1, (76 - b.top) / span)), e = q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2;
@@ -73,7 +73,7 @@
     var W = st.clientWidth, f1 = parseFloat(getComputedStyle(w1).fontSize), f2 = parseFloat(getComputedStyle(w2).fontSize), g = parseFloat(getComputedStyle(w1).left) || 16;
     var r = f1 / f2, gap = f1 * .28, need = w1.offsetWidth + gap + w2.offsetWidth * r, s = Math.min(1, (W - 2 * g) / need), T = need * s, x0 = (W - T) / 2, yc = s3.offsetTop + s3.offsetHeight * .5;
     var tx = st.querySelector('.hz-txt'), P = 460, hzTop = hz.getBoundingClientRect().top + scrollY;
-    hz.style.height = (st.offsetHeight + P) + 'px';
+
     /* the browser pins the stage itself (sticky), so it never lags behind the finger */
     st.style.setProperty('--stt', Math.max(0, Math.round(hzTop)) + 'px');
     mgeo = { a1: { x: x0 - w1.offsetLeft, y: yc - w1.offsetHeight * s / 2 - w1.offsetTop, s: s },
@@ -81,6 +81,8 @@
              top: hzTop - Math.max(0, Math.round(hzTop)), P: P,
              /* the text below rises into the space OHI leaves behind */
              up: tx ? Math.max(0, tx.offsetTop - 14 - (yc + s3.offsetHeight * .4)) : 0 };
+    /* room for the hold, minus the space the text closes up, so nothing is left empty below */
+    hz.style.height = (st.offsetHeight + P) + 'px'; hz.style.marginBottom = -Math.round(mgeo.up) + 'px';
   }
   /* phone: the hero holds still while CREATIVE comes down and OHI comes up, then the page scrolls on */
   function mobile() {

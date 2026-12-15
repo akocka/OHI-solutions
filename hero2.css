@@ -84,9 +84,16 @@
   .hz-3d{position:relative;left:auto;top:auto;width:100%;height:clamp(340px,72vw,500px);margin-top:calc(14vw + 4px)}
   .hz-txt{position:relative;left:auto;top:auto;width:auto;max-width:520px;margin-top:calc(23vw + 24px)}
   .hz-txt h1{font-size:26px}
-  .hz-card{position:relative;right:auto;top:auto;width:auto;margin-top:36px}
-  .hz-mock{aspect-ratio:2.3}.hz-m{width:30%;margin:-17% 0 0 -15%}
-  .hz-note{position:relative;right:auto;bottom:auto;width:auto;margin:28px 6px 0;padding-bottom:28px}
+  /* phone: the card becomes one compact row, the note a short slip */
+  .hz-card{position:relative;right:auto;top:auto;width:auto;margin-top:30px;display:grid;grid-template-columns:44% 1fr;gap:16px;align-items:center}
+  .hz-mock{aspect-ratio:1.25;border-radius:12px}.hz-m{width:50%;margin:-32% 0 0 -25%;padding:7px;gap:4px}
+  .hz-cap{position:relative;flex-direction:column;align-items:flex-start;gap:3px;margin:0;padding-right:38px;font-size:13px}
+  .hz-ct{font-size:15.5px}.hz-cs{margin-left:0}
+  .hz-go{position:absolute;right:0;top:50%;margin-top:-15px;width:30px;height:30px}
+  .hz-note{position:relative;right:auto;bottom:auto;width:auto;margin:22px 4px 0;padding:16px 16px 20px}
+  .hz-nt{font-size:10.5px}
+  .hz-msg{margin-top:8px;font-size:13.5px;line-height:1.6;min-height:6.4em;padding-right:64px}
+  .hz-seal{width:58px;height:58px;right:12px;top:12px;font-size:9.5px}
   }
 @media(prefers-reduced-motion:reduce){.hz-w1,.hz-w2,.hz-txt,.hz-card,.hz-note{animation:none}.hz-caret{animation:none}.hz-m{transition:none}}
 
