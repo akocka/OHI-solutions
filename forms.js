@@ -18,6 +18,8 @@
     oferta: { k: 'Ofertă', t: 'Spune-ne ce <em>ai nevoie</em>', s: 'Te sunăm pentru o discuție de 15 minute și primești prețul fix înainte să începem.',
       q: 'Ce te interesează?', chips: ['Site de la zero', 'Design web', 'Aplicație web', 'Magazin online', 'Automatizări', 'Suport clienți', 'AI'],
       f: ['name', 'tel', 'msg'], src: 'site-oferta', need: 'Ofertă', go: 'Cere oferta', ok: 'Te sunăm să vorbim despre proiect.' },
+    plan: { k: 'Planuri de lansare', t: 'Pornim cu <em>planul tău</em>', s: 'Lasă-ne un telefon. Te sunăm, vorbim 15 minute și îți spunem prețul fix pentru construcția site-ului.',
+      q: 'Planul ales:', chips: ['Basic · 85 lei/lună', 'Pro · 175 lei/lună', 'Ultra · 1.480 lei/lună'], f: ['name', 'tel', 'msg'], src: 'site-plan', need: 'Plan de lansare', go: 'Trimite', ok: 'Te sunăm să pornim planul ales.' },
     concurs: { k: 'Concursuri de design · în curând', t: 'Te anunțăm <em>primul</em>', s: 'Lasă numele și telefonul. Te anunțăm când se deschide primul concurs.',
       q: 'Tu ești:', chips: ['Designer', 'Firmă care vrea un concurs'], f: ['name', 'tel'], src: 'site-concurs', need: 'Concursuri de design · anunță-mă', go: 'Anunță-mă', ok: 'Te anunțăm când pornește primul concurs.' },
     intrebare: { k: 'Ajutor', t: 'Pune-ne o <em>întrebare</em>', s: 'Îți răspundem noi, un om din echipă, de obicei în aceeași zi.',
