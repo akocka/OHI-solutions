@@ -114,10 +114,8 @@
       '<main class="lg-main"><form class="lg-box" id="lf" novalidate><h1>Intră în cont</h1><p>Îți trimitem un link de conectare pe e-mail. Fără parole de ținut minte.</p>' +
       '<label class="fl"><span>E-mail</span><input class="in" type="email" name="email" autocomplete="email" required placeholder="nume@firma.ro"></label>' +
       '<button class="bt bt-p bt-w" type="submit">Trimite linkul de conectare</button>' +
-      '<span class="demo-tag">Demo: alege cum vrei să vezi platforma. Datele sunt inventate.</span>' +
-      '<div class="demo-as"><button class="bt bt-s" type="submit">Intră ca agenție<small>Andrei, cu 3 clienți</small></button><button class="bt bt-s" type="button" id="asc">Intră ca client<small>Ana, proprietara Salon Ana</small></button></div></form></main></div>';
+      '</form></main></div>';
     $('#lf').addEventListener('submit', function (e) { e.preventDefault(); S.logged = true; S.as = 'agency'; save(); location.hash = '#/acasa'; render(); toast('Bine ai venit, ' + demo.user.name + '!'); });
-    $('#asc').addEventListener('click', function () { S.logged = true; S.as = 'client'; S.siteId = demo.client.siteId; save(); location.hash = '#/acasa'; render(); toast('Bine ai venit, ' + demo.client.name + '!'); });
   }
 
   /* who is looking: the agency (many clients) or one client (only their site) */
