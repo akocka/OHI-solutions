@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="/hero2.css">
 <link rel="stylesheet" href="/work.css">
 <link rel="stylesheet" href="/sections.css">
+<link rel="stylesheet" href="/demo.css">
 <script src="/intro.js"></script>
 </head>
 <body>
@@ -80,9 +81,9 @@
     </a>
 
     <div class="hz-note">
-      <p class="hz-nt">Un mesaj pentru noi</p>
+      <p class="hz-nt">Un mesaj pentru noi <small class="hz-hint">· atinge ca să scrii</small></p>
       <p class="hz-msg" aria-live="off"><span>Salut OHI,</span><br><span class="hz-type">am un salon în Târgu Mureș și vreau programări online.</span><i class="hz-caret" aria-hidden="true"></i></p>
-      <a class="hz-seal" href="#start" data-form="oferta" data-pre="Site de la zero"><span>Trimite</span></a>
+      <a class="hz-seal" href="#start" data-chat><span>Trimite</span></a>
     </div>
   </div>
 </section>
@@ -156,12 +157,31 @@
 
 <section class="cu" id="la-comanda" aria-labelledby="cuH">
   <div class="cu-w">
-    <p class="cu-k">Site la comandă</p>
-    <h2 id="cuH">Un site făcut doar pentru afacerea ta.</h2>
-    <p class="cu-s">Design, cod și găzduire, de la zero. Fără șablon, cu preț fix spus după o discuție de 15 minute.</p>
+    <div class="cu-l">
+      <p class="cu-k">Site la comandă</p>
+      <h2 id="cuH">Un site făcut doar pentru afacerea ta.</h2>
+      <p class="cu-s">Nu pornim de la un șablon. Desenăm fiecare ecran pentru clienții tăi: ce scrie, cum arată, ce fac butoanele și ce vede omul după ce apasă. Tu spui ce vrei, noi îl construim, îl găzduim și avem grijă de el.</p>
+      <ul class="cu-ft">
+        <li><b>Design doar al tău</b><span>Culorile, fonturile și pozele firmei tale.</span></li>
+        <li><b>Butoane care fac ceva</b><span>Programări, comenzi și cereri de ofertă, direct pe site.</span></li>
+        <li><b>Viu, nu static</b><span>Încărcări, confirmări și animații mici care arată ce se întâmplă.</span></li>
+        <li><b>Gândit pentru telefon</b><span>Acolo unde te caută cei mai mulți clienți.</span></li>
+      </ul>
+
+    </div>
     <div class="cu-a">
       <a class="cu-go" href="#start" data-form="oferta" data-pre="Site de la zero"><span>Vreau un site la comandă</span><i aria-hidden="true">↗</i></a>
       <a class="cu-tel" href="tel:+40740267706">sau sună: 0740 267 706</a>
+    </div>
+    <div class="cu-demo" id="cudemo">
+      <div class="dm-tabs" role="tablist" aria-label="Alege un exemplu">
+        <button type="button" role="tab" data-dm="book" aria-selected="true">Programări</button>
+        <button type="button" role="tab" data-dm="shop" aria-selected="false">Magazin</button>
+        <button type="button" role="tab" data-dm="quote" aria-selected="false">Cerere ofertă</button>
+      </div>
+      <div class="dm-ph" aria-hidden="true"><div class="dm-sc"></div></div>
+      <p class="dm-cap" aria-live="polite"><b class="dm-n">1</b><span class="dm-t">Pagina se încarcă</span></p>
+      <p class="dm-ex">Exemplu animat. Site-ul tău arată și se mișcă așa cum vrei tu.</p>
     </div>
     <div class="cu-also" id="solutii"><b>Toate soluțiile</b>
       <a href="#start" data-form="oferta" data-pre="Magazin online">Magazine online</a>
@@ -189,8 +209,8 @@
 
 <section class="end" id="start" aria-labelledby="enH">
   <div class="end-w">
-    <div><h2 id="enH">Hai să-ți facem site-ul<i class="dot">.</i></h2><p>Lasă un telefon. Te sunăm, de obicei în aceeași zi.</p></div>
-    <div class="vk-plbox"><div data-ohi-form="oferta"></div></div>
+    <div><h2 id="enH">Hai să-ți facem <span style="white-space:nowrap">site-ul<i class="dot">.</i></span></h2><p>Răspunde la câteva întrebări, ca într-un chat. Te sunăm, de obicei în aceeași zi.</p></div>
+    <div class="vk-plbox ch-box"><div data-ohi-chat></div><noscript><p>Sună-ne la <a href="tel:+40740267706">0740 267 706</a>.</p></noscript></div>
   </div>
 </section>
 </main>
@@ -203,5 +223,7 @@
 <script src="/hero2.js" defer></script>
 <script src="/work.js" defer></script>
 <script src="/sections.js" defer></script>
+<script src="/demo.js" defer></script>
+<script src="/chat.js" defer></script>
 </body>
 </html>

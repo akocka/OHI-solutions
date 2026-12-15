@@ -129,9 +129,11 @@
   var MSG = ['am un salon în Târgu Mureș și vreau programări online.', 'am o pensiune în Sovata și vreau rezervări direct pe site.', 'fac mobilier la comandă și vreau un magazin online.',
     'am un service auto și vreau ca oamenii să sune mai des.', 'am un restaurant și vreau meniul și rezervările pe telefon.'];
   var ty = st.querySelector('.hz-type'), seal = st.querySelector('.hz-seal');
+  var mine = false, note = st.querySelector('.hz-note');
   if (ty && !still) {
     var mi = 0, ci = MSG[0].length, phase = 'hold';
     (function step() {
+      if (mine) return;
       var wait;
       if (phase === 'hold') { phase = 'del'; wait = 2800; seal.classList.remove('idle'); }
       else if (phase === 'del') { ci -= 2; wait = 16; if (ci <= 0) { ci = 0; phase = 'type'; mi = (mi + 1) % MSG.length; wait = 450; seal.classList.add('idle'); } }
@@ -139,5 +141,23 @@
       ty.textContent = MSG[mi].slice(0, ci) || '\u00a0';
       setTimeout(step, wait);
     })();
+  }
+
+  /* tap the note to write your own message; the seal sends it into the chat at the end of the page */
+  if (note && ty) {
+    var ta = null;
+    var write = function () {
+      if (mine) return; mine = true; note.classList.add('mine');
+      var p = ty.parentNode; p.innerHTML = '<span>Salut OHI,</span>';
+      ta = document.createElement('textarea'); ta.className = 'hz-ta'; ta.rows = 3; ta.maxLength = 500; ta.setAttribute('aria-label', 'Mesajul tău pentru OHI');
+      ta.placeholder = 'scrie aici ce vrei să facem pentru tine…'; p.appendChild(ta); seal.classList.remove('idle'); ta.focus();
+    };
+    note.addEventListener('click', function (e) { if (!e.target.closest('.hz-seal')) write(); });
+    seal.addEventListener('click', function (e) {
+      var msg = ta && ta.value.trim();
+      e.preventDefault();
+      var end = document.querySelector('.ch-box') || document.getElementById('start'); if (end) end.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' });
+      if (window.ohiChat) setTimeout(function () { window.ohiChat.open(msg ? { msg: msg } : null); }, still ? 0 : 500);
+    });
   }
 })();

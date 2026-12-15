@@ -156,3 +156,9 @@
   .pl ul{margin-top:16px}.pl li{font-size:14.5px;padding:9px 0 9px 26px}.pl li::before{top:16px}
   .pl-pro::after{top:22px;right:22px;font-size:12px;padding:4px 10px}
 }
+/* the note can be written by the visitor */
+.hz-note{cursor:text}
+.hz-hint{font-size:inherit;font-weight:500;letter-spacing:.06em;text-transform:none;opacity:.85}
+.hz-note.mine .hz-hint{display:none}
+.hz-ta{display:block;width:100%;margin-top:2px;padding:0;border:0;background:transparent;color:inherit;font:inherit;line-height:inherit;resize:none;outline:0}
+.hz-ta::placeholder{color:var(--mute);opacity:.8}
