@@ -32,9 +32,9 @@
 .wk-go{min-height:50px;padding:0 24px;font-size:15.5px}
 
 /* right: the stage */
-.wk-stage{position:relative;height:min(72vh,780px);perspective:1600px}
+.wk-stage{position:relative;height:min(62vh,700px);perspective:1600px;--lw:min(94%,calc(min(62vh,700px) * 1.42))}
 .wk-glow{position:absolute;left:8%;right:14%;top:12%;bottom:6%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--dotc) calc(18% + var(--casa,0) * 22%),transparent),transparent);filter:blur(20px);pointer-events:none}
-.wk-lap{position:absolute;left:0;right:6%;top:4%;transform-origin:50% 100%;
+.wk-lap{position:absolute;left:0;width:var(--lw);top:2%;transform-origin:50% 100%;
   transform:translateY(calc((1 - var(--lap,0)) * 18%)) rotateX(calc((1 - var(--lap,0)) * 32deg + var(--tx,0deg))) rotateY(var(--ty,0deg)) scale(calc(.84 + var(--lap,0) * .16 + var(--zo,0) * .14));opacity:calc(.2 + var(--lap,0) * .8);transition:none}
 .wk-scr{position:relative;border-radius:16px 16px 6px 6px;background:linear-gradient(#1a1612,#0c0a08);padding:2.4% 2.2% 2.6%;box-shadow:0 40px 90px -40px rgba(0,0,0,.8),inset 0 0 0 1px rgba(255,255,255,.1),inset 0 0 0 3px #050403}
 .wk-cam{position:absolute;left:50%;top:.9%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#2a2520;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
@@ -45,7 +45,7 @@
 .wk-sweep{position:absolute;top:0;bottom:0;width:3px;left:calc((1 - var(--casa,0)) * 100%);background:var(--dotc);box-shadow:0 0 24px 4px color-mix(in srgb,var(--dotc) 60%,transparent);opacity:calc(var(--casa,0) * (1 - var(--casa,0)) * 4)}
 .wk-base{display:block;height:clamp(10px,1vw,16px);margin:0 -7%;border-radius:2px 2px 18px 18px;background:linear-gradient(#6b6155,#3b342c 45%,#221d18);box-shadow:0 20px 40px -18px rgba(0,0,0,.7)}
 .wk-base::after{content:"";display:block;width:16%;height:5px;margin:0 auto;border-radius:0 0 6px 6px;background:#15110d}
-.wk-ph{position:absolute;right:0;bottom:-2%;width:23%;border-radius:22px;background:#0c0a08;padding:1.2%;box-shadow:-20px 40px 70px -30px rgba(0,0,0,.85),inset 0 0 0 1px rgba(255,255,255,.1);
+.wk-ph{position:absolute;left:calc(var(--lw) - var(--lw) * .2);bottom:-2%;width:calc(var(--lw) * .25);border-radius:22px;background:#0c0a08;padding:1.2%;box-shadow:-20px 40px 70px -30px rgba(0,0,0,.85),inset 0 0 0 1px rgba(255,255,255,.1);
   transform:translateY(calc((1 - var(--ph,0)) * 120%)) rotate(calc(-9deg + var(--ph,0) * 5deg));opacity:var(--ph,0)}
 .wk-ph img{display:block;width:100%;height:auto;border-radius:18px}
 
@@ -68,7 +68,7 @@
   .wk-go{order:4;justify-self:start}
 }
 /* short screens: tighter */
-@media(max-height:760px) and (min-width:901px){.wk-pin{padding-top:84px}.wk-steps{margin:20px 0}.wk-steps li{padding:10px 0 10px 46px}}
+@media(max-height:760px) and (min-width:901px){.wk-in{padding:84px var(--g) 44px}.wk-h{font-size:clamp(44px,9.5vh,96px)}.wk-sub{display:none}.wk-steps{margin:16px 0}.wk-steps li{padding:9px 0 9px 46px}.wk-bar{bottom:14px}.wk-go{min-height:44px}}
 @media(prefers-reduced-motion:reduce){
   .wk{height:auto}.wk-pin{position:relative;height:auto;min-height:100svh;transform:none;border-radius:0}
   .wk{--in:1;--in2:1;--in3:1;--lap:1;--ph:1;--casa:0}
