@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="/intro.css">
 <link rel="stylesheet" href="/header.css">
 <link rel="stylesheet" href="/hero2.css">
+<link rel="stylesheet" href="/work.css">
 <script src="/intro.js"></script>
 </head>
 <body>
@@ -105,18 +106,27 @@
   <p class="pl-note">Site-ul îl construim o singură dată, la preț fix, spus după o discuție de 15 minute.</p>
 </section>
 
-<section class="work" id="lucrari" aria-labelledby="wkH">
-  <div class="work-w">
-    <div class="work-t">
-      <p class="ofc-k">Lucrare</p>
-      <h2 id="wkH">Big Big Boon</h2>
-      <p>Case modulare din Mureș. Site, magazin, conturi pentru clienți și un planificator în care clienții își desenează casa.</p>
-      <a class="b b-q b-l" href="https://www.bigbigboon.ro" target="_blank" rel="noopener">Vezi site-ul</a>
+<section class="wk" id="lucrari" aria-labelledby="wkH">
+  <div class="wk-pin">
+    <div class="wk-l">
+      <p class="wk-k">Lucrare</p>
+      <h2 class="wk-h" id="wkH"><span>Big</span> <span>Big</span> <span>Boon</span></h2>
+      <p class="wk-sub">Case modulare, chioșcuri și produse din lemn, din Miercurea Nirajului.</p>
+      <ol class="wk-steps">
+        <li data-n="01" class="on"><b>Site și magazin online</b><span>Produsele, prețurile și comanda, scrise de la zero pentru afacerea lor.</span></li>
+        <li data-n="02"><b>Pe telefon, ca o aplicație</b><span>Meniu, coș și cereri gândite mai întâi pentru ecranul mic.</span></li>
+        <li data-n="03"><b>Casa ta, desenată de client</b><span>Un planificator în care clientul își face planul casei și ni-l trimite.</span></li>
+      </ol>
+      <a class="hx-b hx-g wk-go" href="https://www.bigbigboon.ro" target="_blank" rel="noopener">Vezi site-ul</a>
     </div>
-    <div class="work-v">
-      <img class="wv-d" src="/img/work/bbb-d.webp" alt="Prima pagină Big Big Boon pe calculator" width="1440" height="900" loading="lazy">
-      <img class="wv-m" src="/img/work/bbb-m.webp" alt="Big Big Boon pe telefon" width="780" height="1688" loading="lazy">
+    <div class="wk-stage" aria-hidden="true">
+      <div class="wk-lap">
+        <div class="wk-scr"><img class="wk-d" src="/img/work/bbb-d.webp" alt="" width="1440" height="900" loading="lazy"><img class="wk-casa" src="/img/work/bbb-casa.webp" alt="" width="1440" height="900" loading="lazy"><i class="wk-sweep"></i></div>
+        <i class="wk-base"></i>
+      </div>
+      <div class="wk-ph"><img src="/img/work/bbb-m.webp" alt="" width="780" height="1688" loading="lazy"></div>
     </div>
+    <div class="wk-bar" aria-hidden="true"><i></i></div>
   </div>
 </section>
 
@@ -168,5 +178,6 @@
 <script src="/forms.js" defer></script>
 <script type="module" src="/sculpt3d.js"></script>
 <script src="/hero2.js" defer></script>
+<script src="/work.js" defer></script>
 </body>
 </html>
