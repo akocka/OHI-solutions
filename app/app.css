@@ -252,11 +252,19 @@ textarea.in{height:auto;min-height:96px;padding:12px 14px;resize:vertical;line-h
 .tpls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .tpl{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:10px;border:0;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);cursor:pointer;color:var(--ink)}
 .tpl[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--focus)}
-.tpl i{display:flex;gap:4px;width:100%;height:46px;border-radius:8px;padding:8px;margin-bottom:4px;box-shadow:inset 0 0 0 1px var(--line)}
-.tpl i span{flex:1;border-radius:4px}
+.tpl i{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;margin-bottom:4px;background:#F4EFE8;color:var(--ink);transition:background .2s,color .2s}
+.tpl i svg{width:21px;height:21px}
+.tpl[aria-pressed=true] i{background:var(--focus);color:#fff}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.who-o{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px 14px 14px 42px;position:relative;border:0;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);cursor:pointer;color:var(--ink);font:inherit}
+.who-o::before{content:"";position:absolute;left:14px;top:16px;width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--line2,#bbb);transition:box-shadow .2s}
+.who-o[aria-checked=true]{box-shadow:inset 0 0 0 2px var(--focus)}
+.who-o[aria-checked=true]::before{box-shadow:inset 0 0 0 5px var(--focus)}
+.who-o b{font-size:14.5px}.who-o small{font-size:12.5px;color:var(--mute);line-height:1.4}
+select.in{appearance:none;-webkit-appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/18px;padding-right:38px}
 .tpl b{font-size:13px;line-height:1.25}.tpl small{font-size:12px;color:var(--mute);line-height:1.35}
 .in.err{border-color:#B3261E}
-@media(max-width:560px){.tpls{grid-template-columns:1fr 1fr}.two-c{grid-template-columns:1fr}}
+@media(max-width:560px){.tpls{grid-template-columns:1fr 1fr}.two-c{grid-template-columns:1fr;gap:0}.who{grid-template-columns:1fr}.tpl{padding:10px}.tpl small{display:none}}
 
 /* integrations + team */
 .ig-h{display:flex;gap:12px;align-items:flex-start;margin:0 0 12px}

@@ -601,21 +601,41 @@
     var M = window.OHIModel, ov = document.createElement('div'); ov.className = 'dw-bg nsd-bg';
     var w = document.createElement('div'); w.className = 'nsd'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'Site nou');
     var pick = M.TEMPLATES[0].id;
+    var ICO = {
+      salon: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',
+      pensiune: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+      restaurant: '<path d="M4 8h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 9h1.5a2.5 2.5 0 0 1 0 5H17M8 2v3M12 2v3"/>',
+      auto: '<path d="M14.7 6.3a4 4 0 0 0 5 5L21 13l-8 8-3-3 1.3-1.3a4 4 0 0 1-5-5L3 9 9 3z"/>',
+      atelier: '<path d="m14 7 3-3 3 3-3 3M17 10 7 20l-3-3L14 7"/><path d="M14 7 11 4"/>',
+      firma: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>'
+    };
     var cards = function () { return M.TEMPLATES.map(function (t) {
-      var pal = M.PALETTES.filter(function (p) { return p.id === t.pal; })[0].colors;
-      return '<button type="button" class="tpl" data-tpl="' + t.id + '" aria-pressed="' + (pick === t.id) + '"><i style="background:' + pal.bg + '"><span style="background:' + pal.accent + '"></span><span style="background:' + pal.surface + '"></span><span style="background:' + pal.dark + '"></span></i><b>' + esc(t.name) + '</b><small>' + esc(t.desc) + '</small></button>'; }).join(''); };
+      return '<button type="button" class="tpl" data-tpl="' + t.id + '" aria-pressed="' + (pick === t.id) + '"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (ICO[t.id] || ICO.firma) + '</svg></i><b>' + esc(t.name) + '</b><small>' + esc(t.desc) + '</small></button>'; }).join(''); };
+    var CITIES = { 'Județul Mureș': ['Târgu Mureș', 'Reghin', 'Sighișoara', 'Târnăveni', 'Luduș', 'Sovata', 'Iernut', 'Miercurea Nirajului', 'Sângeorgiu de Mureș', 'Ungheni'],
+      'Alte orașe': ['Alba Iulia', 'Alexandria', 'Arad', 'Bacău', 'Baia Mare', 'Bistrița', 'Botoșani', 'Brașov', 'Brăila', 'București', 'Buzău', 'Călărași', 'Cluj-Napoca', 'Constanța', 'Craiova', 'Deva', 'Drobeta-Turnu Severin', 'Focșani', 'Galați', 'Giurgiu', 'Iași', 'Miercurea Ciuc', 'Odorheiu Secuiesc', 'Oradea', 'Piatra Neamț', 'Pitești', 'Ploiești', 'Râmnicu Vâlcea', 'Reșița', 'Satu Mare', 'Sfântu Gheorghe', 'Sibiu', 'Slatina', 'Slobozia', 'Suceava', 'Târgoviște', 'Târgu Jiu', 'Timișoara', 'Tulcea', 'Vaslui', 'Zalău'] };
+    var cityOpts = '<option value="" selected disabled>Alege orașul</option>' + Object.keys(CITIES).map(function (g) { return '<optgroup label="' + g + '">' + CITIES[g].map(function (c) { return '<option>' + c + '</option>'; }).join('') + '</optgroup>'; }).join('') + '<option value="__alt">Alt oraș…</option>';
     w.innerHTML = '<div class="dw-h"><div><small style="color:var(--mute)">' + (first ? 'Bun venit! Primul pas' : 'Firmă nouă') + '</small><h2>' + (first ? 'Adaugă-ți firma' : 'Adaugă o altă firmă') + '</h2></div>' + (first ? '' : '<button class="x" type="button" aria-label="Închide">×</button>') + '</div>' +
-      '<form id="nsf" novalidate><label class="fl"><span>Numele afacerii</span><input class="in" name="n" required maxlength="60" placeholder="ex. Salon Bianca"></label>' +
-      '<div class="two-c"><label class="fl"><span>Orașul</span><input class="in" name="c" maxlength="40" placeholder="ex. Târgu Mureș"></label><label class="fl"><span>Telefon</span><input class="in" name="t" inputmode="tel" maxlength="20" placeholder="07xx xxx xxx"></label></div>' +
-      '<span class="lbl2">Ce fel de afacere e? <small>(decide și ce primești pe site: cereri de ofertă, comenzi sau amândouă)</small></span><div class="tpls" id="tpls">' + cards() + '</div>' +
-      '<label class="fl" style="margin-top:14px"><span>Sau descrie-l cu cuvintele tale <em>(opțional, îl folosește AI-ul)</em></span><textarea class="in" name="d" maxlength="500" placeholder="ce faci, ce vrei să găsească clienții pe site"></textarea></label>' +
-      '<button class="bt bt-p bt-w" type="submit">Creează firma și site-ul</button><p class="note">Primești un site cu Acasă, Despre noi și Contact. Îl schimbi apoi cum vrei, și îl publici când e gata.</p>' + (first ? '<p class="note"><button type="button" class="lk" data-act="logout">Ieși din cont</button></p>' : '') + '</form>';
+      '<form id="nsf" novalidate><label class="fl"><span>Numele firmei</span><input class="in" name="n" required maxlength="60" autocomplete="organization" placeholder="Numele firmei tale"></label>' +
+      '<div class="two-c"><label class="fl"><span>Orașul</span><select class="in" name="cs">' + cityOpts + '</select><input class="in" name="c" maxlength="40" placeholder="Scrie orașul" hidden style="margin-top:8px"></label><label class="fl"><span>Telefon</span><input class="in" name="t" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="07xx xxx xxx"></label></div>' +
+      '<span class="lbl2">Cine face site-ul?</span><div class="who" role="radiogroup" aria-label="Cine face site-ul">' +
+        '<button type="button" class="who-o" role="radio" data-who="eu" aria-checked="true"><b>Îl fac eu</b><small>Pornești de la un model gata făcut și îl schimbi singur, din telefon sau calculator.</small></button>' +
+        '<button type="button" class="who-o" role="radio" data-who="voi" aria-checked="false"><b>Îl faceți voi</b><small>Ne spui ce vrei, noi îl construim și ți-l arătăm înainte să fie publicat.</small></button></div>' +
+      '<span class="lbl2">Ce fel de afacere ai?</span><div class="tpls" id="tpls">' + cards() + '</div>' +
+      '<label class="fl" style="margin-top:14px"><span class="dl">Spune-ne pe scurt ce faci <em>(opțional)</em></span><textarea class="in" name="d" maxlength="500" placeholder="ce faci, ce vrei să găsească clienții pe site"></textarea></label>' +
+      '<button class="bt bt-p bt-w" type="submit">Creează firma și site-ul</button><p class="note">Primești un site cu Acasă, Despre noi și Contact. Îl schimbi apoi cum vrei și îl publici când e gata.</p>' + (first ? '<p class="note"><button type="button" class="lk" data-act="logout">Ieși din cont</button></p>' : '') + '</form>';
     var close = function () { ov.remove(); w.remove(); document.removeEventListener('keydown', key); };
     var key = function (e) { if (e.key === 'Escape') close(); };
     if (!first) { ov.addEventListener('click', close); w.querySelector('.x').addEventListener('click', close); document.addEventListener('keydown', key); }
-    w.addEventListener('click', function (e) { var b = e.target.closest('[data-tpl]'); if (!b) return; pick = b.dataset.tpl; $$('[data-tpl]', w).forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); });
+    var who = 'eu', fm = w.querySelector('#nsf');
+    var setWho = function (v) { who = v; $$('[data-who]', w).forEach(function (x) { x.setAttribute('aria-checked', x.dataset.who === v); });
+      var voi = v === 'voi'; fm.querySelector('.dl').innerHTML = voi ? 'Ce vrei să aibă site-ul? <em>(ne ajută să pornim)</em>' : 'Spune-ne pe scurt ce faci <em>(opțional)</em>';
+      fm.d.placeholder = voi ? 'ex. programări online, galerie cu lucrări, prețuri, hartă' : 'ce faci, ce vrei să găsească clienții pe site';
+      fm.querySelector('[type=submit]').textContent = voi ? 'Trimite cererea' : 'Creează firma și site-ul';
+      fm.querySelector('.note').textContent = voi ? 'Îți creăm contul firmei acum, iar noi te contactăm pentru detalii. Vezi totul în cont, la Ajutor.' : 'Primești un site cu Acasă, Despre noi și Contact. Îl schimbi apoi cum vrei și îl publici când e gata.'; };
+    w.addEventListener('click', function (e) { var o = e.target.closest('[data-who]'); if (o) return setWho(o.dataset.who); var b = e.target.closest('[data-tpl]'); if (!b) return; pick = b.dataset.tpl; $$('[data-tpl]', w).forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); });
+    fm.cs.addEventListener('change', function () { var alt = fm.cs.value === '__alt'; fm.c.hidden = !alt; if (alt) fm.c.focus(); });
     w.querySelector('#nsf').addEventListener('submit', function (e) {
-      e.preventDefault(); var f = e.target, name = f.n.value.trim(), city = f.c.value.trim(), tel = f.t.value.trim();
+      e.preventDefault(); var f = e.target, name = f.n.value.trim(), city = (f.cs.value === '__alt' ? f.c.value : f.cs.value || '').trim(), tel = f.t.value.trim();
       if (name.length < 2) { f.n.classList.add('err'); f.n.focus(); toast('Scrie numele afacerii.'); return; }
       var T = M.TEMPLATES.filter(function (x) { return x.id === pick; })[0];
       var prompt = (f.d.value.trim() ? f.d.value.trim() + '. ' : '') + T.prompt.replace(/„[^”]*”/, '„' + name + '”').replace(/ din [A-ZĂÂÎȘȚ][^,]*/, '') + (city ? ' din ' + city : '') + (tel ? ', telefon ' + tel : '');
@@ -623,14 +643,22 @@
       m.blocks.forEach(function (b) { if (b.type === 'nav') b.d.logo = name; if (b.type === 'footer') { b.d.name = name; b.d.line = city; } });
       var hero = m.blocks.filter(function (b) { return b.type === 'hero'; })[0], hrs = m.blocks.filter(function (b) { return b.type === 'hours'; })[0], pr = m.blocks.filter(function (b) { return b.type === 'prices'; })[0];
       var base = (M.slugify(name) || 'firma').replace(/^-+|-+$/g, '').slice(0, 30); if (base.length < 3) base = (base + '-site').slice(0, 30);
-      var btn = f.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Se creează…';
+      var btn = f.querySelector('[type=submit]'), label = btn.textContent; btn.disabled = true; btn.textContent = who === 'voi' ? 'Se trimite…' : 'Se creează…';
       var tries = 0, make = function () {
         var slug = tries ? base + '-' + Math.random().toString(36).slice(2, 6) : base;
         return SB.rpc('create_business', { p_name: name, p_kind: pick, p_slug: slug }).catch(function (er) { if (er && er.code === '23505' && tries++ < 4) return make(); throw er; });
       };
-      make().then(function (sid) { return SB.update('sites', 'id=eq.' + sid, { draft: m }).then(function () { return sid; }); }).then(function (sid) {
-        S.siteId = sid; save(); close(); location.hash = '#/acasa'; boot(); toast('Firma „' + name + '” a fost creată. Completează site-ul și publică-l când e gata.');
-      }, function (er) { btn.disabled = false; btn.textContent = 'Creează firma și site-ul'; toast(er && er.code === '54000' ? 'Poți avea cel mult 5 firme pe un cont.' : 'Nu am putut crea firma. Încearcă din nou.'); });
+      var ask = function (sid) {
+        if (who !== 'voi') return sid;
+        var body = 'Vreau să-mi faceți voi site-ul.\nFirma: ' + name + '\nTip: ' + T.name + (city ? '\nOraș: ' + city : '') + (tel ? '\nTelefon: ' + tel : '') + (f.d.value.trim() ? '\nCe vreau pe site: ' + f.d.value.trim() : '');
+        return SB.select('sites', 'select=org_id&id=eq.' + sid).then(function (r) {
+          return SB.insert('tickets', { org_id: r[0].org_id, site_id: sid, subject: 'Vreau să-mi faceți site-ul' }).then(function (tk) { return SB.insert('ticket_messages', { ticket_id: tk[0].id, body: body }); });
+        }).then(function () { return sid; }, function () { return sid; });
+      };
+      make().then(function (sid) { return SB.update('sites', 'id=eq.' + sid, { draft: m }).then(function () { return sid; }); }).then(ask).then(function (sid) {
+        S.siteId = sid; save(); close(); location.hash = who === 'voi' ? '#/ajutor' : '#/acasa'; boot();
+        toast(who === 'voi' ? 'Am primit cererea pentru „' + name + '”. Te contactăm noi pentru detalii.' : 'Firma „' + name + '” a fost creată. Completează site-ul și publică-l când e gata.');
+      }, function (er) { btn.disabled = false; btn.textContent = label; toast(er && er.code === '54000' ? 'Poți avea cel mult 5 firme pe un cont.' : 'Nu am putut crea firma. Încearcă din nou.'); });
     });
     document.body.appendChild(ov); document.body.appendChild(w); w.querySelector('[name=n]').focus();
   }
