@@ -1,0 +1,99 @@
+/* Home hero: giant CREATIVE / OHI type, the 3D sculpture in front, and a lens that follows the cursor:
+   inside it the letters turn to outlines and a blueprint grid shows, the "structure" behind a site. */
+@property --r{syntax:'<length>';inherits:true;initial-value:0px}
+.hz{position:relative}
+.hz-st{position:relative;max-width:calc(1440px + 2 * var(--g));margin:0 auto;height:clamp(640px,calc(100svh - 76px),920px);overflow:hidden;cursor:none;
+  --mx:-999px;--my:-999px;--r:0px}
+.hz-st a,.hz-st button,.hz-card,.hz-note{cursor:pointer}
+.hz-note{cursor:auto}
+
+/* the giant words */
+.hz-words{position:absolute;inset:0;z-index:1;pointer-events:none;user-select:none;font:900 1px/.8 Archivo,var(--f);letter-spacing:-.045em}
+.hz-w1,.hz-w2{position:absolute;white-space:nowrap}
+.hz-w1{left:var(--g);top:5%;font-size:min(11.4vw,176px);color:var(--acc)}
+.hz-w2{right:var(--g);top:45%;font-size:min(24vw,372px);color:var(--ink)}
+/* solid letters give way inside the lens… */
+.hz-st > .hz-words{-webkit-mask:radial-gradient(circle var(--r) at var(--mx) var(--my),transparent 98%,#000 100%);mask:radial-gradient(circle var(--r) at var(--mx) var(--my),transparent 98%,#000 100%)}
+/* …to their outlines */
+.hz-lens{position:absolute;inset:0;z-index:2;pointer-events:none;-webkit-mask:radial-gradient(circle var(--r) at var(--mx) var(--my),#000 98%,transparent 100%);mask:radial-gradient(circle var(--r) at var(--mx) var(--my),#000 98%,transparent 100%)}
+.hz-out .hz-w1,.hz-out .hz-w2{color:transparent;-webkit-text-stroke:2px var(--acc)}
+.hz-out .hz-w2{-webkit-text-stroke-color:var(--ink)}
+.hz-grid{position:absolute;inset:0;z-index:4;pointer-events:none;
+  background-image:linear-gradient(color-mix(in srgb,var(--acc) 28%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--acc) 28%,transparent) 1px,transparent 1px);background-size:22px 22px;
+  -webkit-mask:radial-gradient(circle var(--r) at var(--mx) var(--my),#000 60%,transparent 99%);mask:radial-gradient(circle var(--r) at var(--mx) var(--my),#000 60%,transparent 99%)}
+.hz-dot{position:absolute;z-index:9;left:0;top:0;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--bg) 85%,transparent);
+  pointer-events:none;transform:translate(var(--dx,-99px),var(--dy,-99px)) scale(var(--ds,0));transition:transform .18s var(--ease) 0s;will-change:transform}
+
+/* the sculpture, in front of the words */
+.hz-3d{position:absolute;z-index:3;left:27%;top:6%;width:46%;height:94%}
+.hz-3d .au-3d{position:absolute;inset:0;width:100%!important;height:100%!important;opacity:0}
+
+/* left text */
+.hz-txt{position:absolute;z-index:5;left:var(--g);top:41%;width:min(330px,26vw)}
+.hz-tag{font-size:12.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin-bottom:14px}
+.hz-tag b{color:var(--acc);font-weight:600;margin:0 2px}
+.hz-txt h1{font-size:clamp(22px,1.9vw,28px);font-weight:600;letter-spacing:-.02em;line-height:1.18;max-width:none}
+.hz-rule{display:block;width:44px;height:3px;border-radius:2px;background:var(--acc);margin:18px 0}
+.hz-lead{color:var(--mute);font-size:15.5px;line-height:1.55}
+.hz-cta{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.hz-big{min-height:48px;padding:0 22px;font-size:15.5px}
+
+/* top right: what we build, turning like a book shelf */
+.hz-card{position:absolute;z-index:5;right:var(--g);top:5%;width:min(320px,24vw);text-decoration:none;color:var(--ink)}
+.hz-mock{position:relative;display:block;aspect-ratio:1.75;border-radius:14px;background:color-mix(in srgb,var(--sf2) 92%,transparent);overflow:hidden;perspective:700px;
+  box-shadow:0 20px 40px -24px rgba(0,0,0,.35),inset 0 0 0 1px var(--line)}
+.hz-m{position:absolute;left:50%;top:50%;width:48%;aspect-ratio:.78;margin:-14% 0 0 -24%;border-radius:8px;background:var(--bg);box-shadow:6px 10px 18px -8px rgba(0,0,0,.35);padding:9px;display:flex;flex-direction:column;gap:5px;
+  opacity:0;transform:rotateY(-70deg) translateX(30px);transition:transform .7s var(--ease),opacity .4s}
+.hz-m.on{opacity:1;transform:rotateY(-14deg) rotateX(4deg)}
+.hz-m.out{opacity:0;transform:rotateY(60deg) translateX(-30px)}
+.hz-m i{display:block;border-radius:3px;background:color-mix(in srgb,var(--ink) 14%,transparent)}
+.hz-m .mb{height:5px;width:40%}
+.hz-m .mh{height:26%;border-radius:5px;background:linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--acc) 50%,var(--bg)))}
+.hz-m .mt{height:5px}.hz-m .mt.s{width:60%}
+.hz-m .mbtn{height:9px;width:38%;margin-top:auto;border-radius:6px;background:var(--acc)}
+.hz-m .mg{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:5px;background:none}
+.hz-m .mg u{border-radius:5px;background:color-mix(in srgb,var(--acc) 30%,var(--bg))}
+.hz-m .ms{height:30%;border-radius:5px;background:repeating-linear-gradient(90deg,var(--acc) 0 8%,transparent 8% 12%);-webkit-mask:linear-gradient(0deg,#000 60%,transparent);opacity:.8}
+.hz-m .mrow{height:9px}.hz-m .mrow.s{width:70%}
+.hz-cap{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13.5px}
+.hz-ct{font-weight:650;transition:opacity .3s}
+.hz-cs{color:var(--mute);margin-left:auto}
+.hz-go{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc);color:var(--btnink);font-style:normal;font-size:14px;transition:transform .4s var(--ease)}
+.hz-card:hover .hz-go{transform:rotate(45deg)}
+
+/* bottom right: a short message being typed, with a stamp to send it */
+.hz-note{position:absolute;z-index:5;right:calc(var(--g) + 20px);bottom:-2%;width:min(440px,32vw);padding:20px 22px 34px;border-radius:6px 6px 0 0;background:var(--sf2);
+  box-shadow:0 -10px 40px -20px rgba(0,0,0,.35);transform:rotate(-1.2deg)}
+.hz-nt{font-size:11.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.hz-msg{margin-top:12px;font:15px/1.65 ui-monospace,"SF Mono",Menlo,Consolas,monospace;min-height:5em;padding-right:90px}
+.hz-caret{display:inline-block;width:2px;height:1.1em;vertical-align:-3px;margin-left:1px;background:var(--acc);animation:hz-bl 1s steps(1) infinite}
+@keyframes hz-bl{50%{opacity:0}}
+.hz-seal{position:absolute;right:18px;top:16px;display:grid;place-items:center;width:78px;height:78px;border-radius:50%;background:var(--acc);color:var(--btnink);text-decoration:none;
+  font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;transform:rotate(-12deg);transition:transform .5s var(--ease),background-color .3s,color .3s,box-shadow .3s}
+.hz-seal::before{content:"";position:absolute;inset:5px;border-radius:50%;border:1px dashed color-mix(in srgb,var(--btnink) 60%,transparent)}
+.hz-seal:hover{transform:rotate(8deg) scale(1.08)}
+.hz-seal.idle{background:transparent;color:var(--acc);box-shadow:inset 0 0 0 1.5px var(--acc)}
+.hz-seal.idle::before{border-color:color-mix(in srgb,var(--acc) 50%,transparent)}
+
+/* first load: the words rise, the rest fades in */
+.hz-w1,.hz-w2{animation:hz-up 1.1s var(--ease) both}.hz-w2{animation-delay:.12s}
+.hz-txt,.hz-card,.hz-note{animation:hz-in .9s var(--ease) .35s both}
+@keyframes hz-up{from{opacity:0;transform:translateY(40%)}}
+@keyframes hz-in{from{opacity:0;transform:translateY(16px)}}
+.hz-note{animation-name:hz-in-n}@keyframes hz-in-n{from{opacity:0;transform:translateY(30px) rotate(-1.2deg)}}
+
+/* tablet and phone: same pieces, stacked */
+@media(max-width:1000px){
+  .hz-st{height:auto;min-height:0;padding:12px var(--g) 0;display:flex;flex-direction:column;cursor:auto}
+  .hz-words{position:absolute;inset:0}
+  .hz-w1{top:16px;font-size:15.2vw}
+  .hz-w2{top:calc(16px + 14vw);font-size:36vw}
+  .hz-3d{position:relative;left:auto;top:auto;width:100%;height:clamp(300px,62vw,440px);margin-top:4vw}
+  .hz-txt{position:relative;left:auto;top:auto;width:auto;max-width:520px;margin-top:8px}
+  .hz-txt h1{font-size:26px}
+  .hz-card{position:relative;right:auto;top:auto;width:auto;margin-top:36px}
+  .hz-mock{aspect-ratio:2.3}.hz-m{width:30%;margin:-17% 0 0 -15%}
+  .hz-note{position:relative;right:auto;bottom:auto;width:auto;margin:28px 6px 0;padding-bottom:28px}
+  .hz-dot{display:none}
+}
+@media(prefers-reduced-motion:reduce){.hz-w1,.hz-w2,.hz-txt,.hz-card,.hz-note{animation:none}.hz-caret{animation:none}.hz-m{transition:none}}
