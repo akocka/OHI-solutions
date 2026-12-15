@@ -28,10 +28,9 @@
     inside = true;
     var over = e.target.closest('a,button,.hz-note');
     tr = over ? R * .35 : R;
-    st.style.setProperty('--dx', x + 'px'); st.style.setProperty('--dy', y + 'px'); st.style.setProperty('--ds', over ? 0 : 1);
     kick();
   });
-  st.addEventListener('pointerleave', function () { inside = false; st.style.setProperty('--ds', 0); if (fine) { tr = 0; kick(); } else { drift = true; kick(); } });
+  st.addEventListener('pointerleave', function () { inside = false; if (fine) { tr = 0; kick(); } else { drift = true; kick(); } });
   st.addEventListener('pointerdown', function (e) { if (!e.target.closest('a,button')) { tr = R * 1.35; kick(); } });
   addEventListener('pointerup', function () { if (inside) { tr = R; kick(); } });
   if (drift) kick();
