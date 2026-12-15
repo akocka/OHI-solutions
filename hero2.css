@@ -137,7 +137,7 @@
   .hz.mg .hz-w1{transform:translate(var(--a1x,0),var(--a1y,0)) scale(var(--a1s,1))}
   .hz.mg .hz-w2{transform:translate(var(--a2x,0),var(--a2y,0)) scale(var(--a2s,1))}
   .hz.mg .hz-3d{transform:scale(var(--ss,1))}
-  .hz.mg .hz-st{transform:translateY(var(--pin,0px));will-change:transform}
+  .hz.mg .hz-st{position:sticky;top:var(--stt,0px)}
   .hz.mg .hz-txt,.hz.mg .hz-card{transform:translateY(var(--up,0px))}
   .hz.mg .hz-note{transform:translateY(var(--up,0px)) rotate(-1.2deg)}
   .hz.mg .hz-st.back .hz-3d{z-index:0}
