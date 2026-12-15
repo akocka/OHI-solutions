@@ -5,11 +5,6 @@
   var $ = function (q) { return document.querySelector(q); };
   var $$ = function (q) { return [].slice.call(document.querySelectorAll(q)); };
 
-  /* phone menu */
-  var mb = $('.hd-m'), mn = $('#mnav');
-  if (mb) mb.addEventListener('click', function () { var o = mb.getAttribute('aria-expanded') !== 'true'; mb.setAttribute('aria-expanded', o); mn.hidden = !o; document.body.classList.toggle('mopen', o); });
-  if (mn) mn.addEventListener('click', function (e) { if (e.target.closest('a')) { mb.setAttribute('aria-expanded', 'false'); mn.hidden = true; document.body.classList.remove('mopen'); } });
-  var hd = $('#hd'); addEventListener('scroll', function () { hd.classList.toggle('sc', scrollY > 8); }, { passive: true });
 
   if (!M || !$('#dfr')) return;
   var KINDS = {

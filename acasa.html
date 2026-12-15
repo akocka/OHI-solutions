@@ -23,17 +23,25 @@
 <link rel="stylesheet" href="/forms.css">
 <link rel="stylesheet" href="/site.css">
 <link rel="stylesheet" href="/intro.css">
+<link rel="stylesheet" href="/header.css">
 <script src="/intro.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Sari la conținut</a>
-<header class="hd" id="hd">
-  <a class="logo" href="/acasa" aria-label="OHI, prima pagină"><svg viewBox="0 18 359 170" aria-hidden="true"><rect x="24" y="46" width="112" height="112" rx="30" fill="none" stroke="currentColor" stroke-width="26"/><path d="M178 40v124M178 102h76M254 40v124M318 40v124" fill="none" stroke="currentColor" stroke-width="26" stroke-linecap="round"/><circle cx="345" cy="158" r="14" fill="var(--dotc)"/></svg></a>
-  <nav class="hd-nav" aria-label="Meniu"><a href="#oferta">Oferta</a><a href="#lucrari">Lucrări</a><a href="#cum">Cum lucrăm</a><a href="#intrebari">Întrebări</a></nav>
-  <div class="hd-a"><a class="b b-q" href="/app/">Intră în cont</a><a class="b b-p" href="#start" data-form="oferta" data-pre="Site de la zero">Cere oferta</a></div>
-  <button class="hd-m" type="button" aria-expanded="false" aria-controls="mnav" aria-label="Meniu"><span></span><span></span></button>
+<header class="hx" id="hd">
+  <div class="hx-bar">
+    <a class="hx-logo" href="/acasa" aria-label="Creative OHI, prima pagină">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><g class="ga"><path class="ba" d="M62 14H24Q14 14 14 24V58Q14 68 24 68H40"/></g><g class="gb"><path class="bb" d="M38 86H76Q86 86 86 76V42Q86 32 76 32H60"/></g></svg>
+      <span class="hx-wm" aria-hidden="true"><span>c</span><span>r</span><span>e</span><span>a</span><span>t</span><span>i</span><span>v</span><span>e</span><span> </span><span class="o">o</span><span class="o">h</span><span class="o">i</span></span>
+    </a>
+    <nav class="hx-nav" aria-label="Meniu"><svg class="hx-scr" aria-hidden="true"><path/><circle r="3.6" style="opacity:0"/></svg><a href="#oferta"><span>Oferta</span></a><a href="#lucrari"><span>Lucrări</span></a><a href="#cum"><span>Cum lucrăm</span></a><a href="#intrebari"><span>Întrebări</span></a></nav>
+    <div class="hx-a"><a class="hx-b hx-g hx-in" href="/app/">Intră în cont</a><a class="hx-b hx-p" href="#start" data-form="oferta" data-pre="Site de la zero">Cere oferta</a></div>
+    <button class="hx-m" type="button" aria-expanded="false" aria-controls="hxpn" aria-label="Deschide meniul"><i></i><i></i></button>
+    <span class="hx-pr" aria-hidden="true"></span>
+  </div>
+  <nav class="hx-pn" id="hxpn" aria-label="Meniu"><a href="#oferta">Oferta</a><a href="#lucrari">Lucrări</a><a href="#cum">Cum lucrăm</a><a href="#intrebari">Întrebări</a><div class="hx-pa"><a class="hx-b hx-g" href="/app/">Intră în cont</a><a class="hx-b hx-p" href="#start" data-form="oferta" data-pre="Site de la zero">Cere oferta</a></div></nav>
 </header>
-<nav class="mnav" id="mnav" aria-label="Meniu" hidden><a href="#oferta">Oferta</a><a href="#lucrari">Lucrări</a><a href="#cum">Cum lucrăm</a><a href="#intrebari">Întrebări</a><a href="/app/">Intră în cont</a><a class="b b-p" href="#start">Cere oferta</a></nav>
+<div class="hx-sp" aria-hidden="true"></div>
 
 <main id="main">
 <section class="hero" id="hero" aria-labelledby="h1">
@@ -138,6 +146,7 @@
 </main>
 
 <footer class="ft"><a class="logo" href="/acasa" aria-label="OHI, prima pagină"><svg viewBox="0 18 359 170" aria-hidden="true"><rect x="24" y="46" width="112" height="112" rx="30" fill="none" stroke="currentColor" stroke-width="26"/><path d="M178 40v124M178 102h76M254 40v124M318 40v124" fill="none" stroke="currentColor" stroke-width="26" stroke-linecap="round"/><circle cx="345" cy="158" r="14" fill="var(--dotc)"/></svg></a><span>© 2026 Creative OHI</span><nav aria-label="Legal"><a href="tel:+40740267706">0740 267 706</a><a href="/confidentialitate">Confidențialitate</a><a href="/app/">Intră în cont</a></nav></footer>
+<script src="/header.js" defer></script>
 <script src="/site.js" defer></script>
 <script src="/forms.js" defer></script>
 <script type="module" src="/hero3d.js"></script>

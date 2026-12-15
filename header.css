@@ -1,0 +1,74 @@
+/* Site header: floats over the page, turns into a glass pill when you scroll, logo reacts to the pointer.
+   Colours only through the site tokens (site.css). */
+.hx-sp{height:76px}
+.hx{position:fixed;inset:0 0 auto;z-index:30;padding:10px 12px 0;pointer-events:none}
+.hx-bar{pointer-events:auto;position:relative;display:flex;align-items:center;gap:20px;margin:0 auto;max-width:calc(var(--w) + 2 * var(--g));
+  padding:8px var(--g);border-radius:22px;border:1px solid transparent;
+  transition:max-width .7s var(--ease),padding .7s var(--ease),background-color .5s,border-color .5s,box-shadow .5s,transform .7s var(--ease)}
+.hx.sc .hx-bar{max-width:900px;padding:8px 8px 8px 20px;background:color-mix(in srgb,var(--sf2) 84%,transparent);border-color:var(--line);
+  backdrop-filter:blur(22px) saturate(1.6);-webkit-backdrop-filter:blur(22px) saturate(1.6);
+  box-shadow:0 10px 40px -12px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.35)}
+/* page progress, a hairline along the bottom of the pill */
+.hx-pr{position:absolute;left:18px;right:18px;bottom:-1px;height:2px;border-radius:2px;background:var(--acc);transform-origin:left;transform:scaleX(var(--p,0));opacity:0;transition:opacity .4s}
+.hx.sc .hx-pr{opacity:.9}
+
+/* logo: two linked brackets + wordmark */
+.hx-logo{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;min-height:44px;padding-right:6px;flex:none}
+.hx-logo svg{width:34px;height:34px;overflow:visible;flex:none}
+.hx-logo path{fill:none;stroke-width:11;stroke-linecap:square;stroke-linejoin:miter}
+.hx-logo .ba{stroke:currentColor}.hx-logo .bb{stroke:var(--acc)}
+.hx-logo g{transform-box:view-box;transform-origin:50px 50px;will-change:transform}
+.hx-wm{display:flex;font:500 19px/1 "DM Sans",var(--f);letter-spacing:-.02em;white-space:pre}
+.hx-wm span{display:inline-block;will-change:transform}
+.hx-wm .o{color:var(--acc)}
+.hx-logo:active svg{transform:scale(.92);transition:transform .15s}
+
+/* centre links; a hand-drawn orange loop (svg) travels between them */
+.hx-nav{position:relative;display:flex;gap:6px;margin:0 auto;font-size:15px}
+.hx-nav a{position:relative;z-index:1;padding:10px 16px;text-decoration:none;color:var(--mute);transition:color .25s}
+.hx-nav a span{display:inline-block}
+.hx-nav a:hover,.hx-nav a.on,.hx-nav a:focus-visible{color:var(--ink)}
+.hx-nav a:focus-visible{outline:0}
+.hx-scr{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:0}
+.hx-scr path{fill:none;stroke:var(--acc);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.hx-scr circle{fill:var(--acc);transition:opacity .25s}
+
+/* buttons: liquid glass */
+.hx-a{display:flex;gap:8px;align-items:center;flex:none}
+.hx-b{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 18px;border-radius:999px;font-weight:600;font-size:14.5px;text-decoration:none;white-space:nowrap;
+  transition:transform .4s var(--ease),opacity .35s,max-width .5s var(--ease),padding .5s var(--ease),background-color .25s;overflow:hidden;max-width:220px}
+.hx-b:hover{transform:translateY(-1px) scale(1.03)}.hx-b:active{transform:scale(.97)}
+.hx-g{color:var(--ink);background:color-mix(in srgb,var(--sf2) 35%,transparent);backdrop-filter:blur(8px) saturate(1.6);-webkit-backdrop-filter:blur(8px) saturate(1.6);
+  box-shadow:inset 1.5px 1.5px 1px -1px rgba(255,255,255,.75),inset -1.5px -1.5px 1px -1px rgba(0,0,0,.18),inset 0 0 0 1px var(--line),0 2px 8px rgba(0,0,0,.06)}
+.hx-p{color:var(--btnink);background:var(--btn);
+  box-shadow:inset 1.5px 1.5px 1px -1px rgba(255,255,255,.55),inset -1.5px -1.5px 1px -1px rgba(0,0,0,.25),0 6px 18px -6px color-mix(in srgb,var(--btn) 70%,transparent)}
+/* a soft light sweeps across the main button now and then */
+.hx-p::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.35) 50%,transparent 65%);transform:translateX(-120%);animation:hx-sh 5.5s var(--ease) 2.5s infinite}
+@keyframes hx-sh{0%,70%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+.hx.sc .hx-in{max-width:0;padding:0;opacity:0;margin-left:-8px;pointer-events:none}
+
+/* phone menu button: = turns into × */
+.hx-m{display:none;position:relative;width:44px;height:44px;margin-left:auto;border:0;border-radius:14px;background:transparent;cursor:pointer;color:var(--ink)}
+.hx-m i{position:absolute;left:12px;right:12px;height:2px;border-radius:2px;background:currentColor;transition:transform .45s var(--ease),opacity .3s}
+.hx-m i:first-child{top:18px}.hx-m i:last-child{top:24px}
+.hx.open .hx-m i:first-child{transform:translateY(3px) rotate(135deg)}.hx.open .hx-m i:last-child{transform:translateY(-3px) rotate(45deg)}
+
+/* phone menu panel */
+.hx-pn{pointer-events:auto;position:absolute;left:12px;right:12px;top:calc(100% + 8px);padding:10px;border-radius:24px;background:var(--sf2);border:1px solid var(--line);box-shadow:0 30px 60px -20px rgba(0,0,0,.35);
+  transform-origin:top right;transform:scale(.92) translateY(-8px);opacity:0;visibility:hidden;transition:transform .5s var(--ease),opacity .3s,visibility 0s .5s}
+.hx.open .hx-pn{transform:none;opacity:1;visibility:visible;transition:transform .5s var(--ease),opacity .3s}
+.hx-pn a:not(.hx-b){display:block;padding:14px 12px;font-size:21px;font-weight:600;text-decoration:none;border-bottom:1px solid var(--line)}
+.hx-pn a,.hx-pn .hx-pa{opacity:0;transform:translateY(10px);transition:opacity .4s,transform .5s var(--ease)}
+.hx.open .hx-pn a,.hx.open .hx-pn .hx-pa{opacity:1;transform:none}
+.hx.open .hx-pn > :nth-child(2){transition-delay:.04s}.hx.open .hx-pn > :nth-child(3){transition-delay:.08s}.hx.open .hx-pn > :nth-child(4){transition-delay:.12s}.hx.open .hx-pn > :nth-child(5){transition-delay:.16s}
+.hx-pa{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:14px}.hx-pa .hx-b{min-height:50px;font-size:16px;max-width:none}
+body.mopen{overflow:hidden}
+
+/* first load: the bar slides down once */
+.hx-bar{animation:hx-in .9s var(--ease) both}
+@keyframes hx-in{from{opacity:0;transform:translateY(-18px)}}
+
+@media(max-width:960px){.hx-nav{display:none}.hx-a{margin-left:auto}}
+@media(min-width:721px){.hx-pn{display:none}}
+@media(max-width:720px){.hx-a{display:none}.hx-m{display:block}.hx-wm{font-size:18px}.hx.sc .hx-bar{padding:6px 6px 6px 14px}}
+@media(prefers-reduced-motion:reduce){.hx-bar,.hx-p::after{animation:none}.hx *,.hx-bar{transition-duration:.01s!important}}
