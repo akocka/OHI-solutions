@@ -39,6 +39,11 @@
     cu.addEventListener('pointerleave', function () { go.style.setProperty('--bx', '0px'); go.style.setProperty('--by', '0px'); });
   }
 
+  /* phones: the plans row starts centred on the recommended plan */
+  var pls = document.querySelector('.pls'), pro = pls && pls.querySelector('.pl-pro');
+  function centrePro() { if (!pls || !pro || pls.scrollWidth <= pls.clientWidth + 4) return; var l = pls.getBoundingClientRect(), r = pro.getBoundingClientRect(); pls.scrollLeft += (r.left + r.width / 2) - (l.left + l.width / 2); }
+  centrePro(); addEventListener('load', centrePro);
+
   /* questions open and close smoothly; one open at a time */
   var qs = [].slice.call(document.querySelectorAll('.fq-l details'));
   qs.forEach(function (d) {

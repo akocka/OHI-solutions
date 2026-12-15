@@ -48,7 +48,8 @@
   }
   function merge() {
     sraf = 0;
-    if (!wide.matches || still) return;
+    if (still) return;
+    if (!wide.matches) return mobile();
     if (!geo) measure();
     var b = hz.getBoundingClientRect(), span = b.height - geo.H; if (span <= 0) return;
     var q = Math.max(0, Math.min(1, (76 - b.top) / span)), e = q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2;
@@ -64,6 +65,27 @@
     var f = Math.min(1, q / .45); S.setProperty('--fo', (1 - f).toFixed(3)); S.setProperty('--fy', px(-30 * f));
     st.classList.toggle('merged', q > .02);
   }
+  /* phones: no pinning; as you scroll, CREATIVE comes down and OHI comes up to meet in one line across the
+     middle of the sculpture, which shrinks and slips behind them */
+  var mgeo = null, s3 = st.querySelector('.hz-3d');
+  function mmeasure() {
+    var W = st.clientWidth, f1 = parseFloat(getComputedStyle(w1).fontSize), f2 = parseFloat(getComputedStyle(w2).fontSize), g = parseFloat(getComputedStyle(w1).left) || 16;
+    var r = f1 / f2, gap = f1 * .28, need = w1.offsetWidth + gap + w2.offsetWidth * r, s = Math.min(1, (W - 2 * g) / need), T = need * s, x0 = (W - T) / 2, yc = s3.offsetTop + s3.offsetHeight * .5;
+    var top = st.getBoundingClientRect().top + scrollY;
+    mgeo = { a1: { x: x0 - w1.offsetLeft, y: yc - w1.offsetHeight * s / 2 - w1.offsetTop, s: s },
+             a2: { x: x0 + (w1.offsetWidth + gap) * s - w2.offsetLeft, y: yc - w2.offsetHeight * s * r / 2 - w2.offsetTop, s: s * r },
+             range: Math.max(160, top + yc - innerHeight * .42) };
+  }
+  function mobile() {
+    if (!mgeo) mmeasure();
+    var q = Math.max(0, Math.min(1, scrollY / mgeo.range)), e = q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2;
+    var S = st.style, px = function (v) { return v.toFixed(1) + 'px'; };
+    S.setProperty('--a1x', px(mgeo.a1.x * e)); S.setProperty('--a1y', px(mgeo.a1.y * e)); S.setProperty('--a1s', (1 + (mgeo.a1.s - 1) * e).toFixed(4));
+    S.setProperty('--a2x', px(mgeo.a2.x * e)); S.setProperty('--a2y', px(mgeo.a2.y * e)); S.setProperty('--a2s', (1 + (mgeo.a2.s - 1) * e).toFixed(4));
+    S.setProperty('--ss', (1 - .3 * e).toFixed(4));
+    st.classList.toggle('back', e > .5);
+    if (e > .98 && !landed) { landed = true; bounce(); } else if (e < .6) landed = false;
+  }
   var landed = false;
   function bounce() {
     if (!Element.prototype.animate) return;
@@ -75,8 +97,8 @@
   if (!still) {
     hz.classList.add('mg');
     addEventListener('scroll', mkick, { passive: true });
-    addEventListener('resize', function () { geo = null; mkick(); });
-    document.fonts && document.fonts.ready.then(function () { geo = null; mkick(); });
+    addEventListener('resize', function () { geo = null; mgeo = null; mkick(); });
+    document.fonts && document.fonts.ready.then(function () { geo = null; mgeo = null; mkick(); });
     mkick();
   }
 
