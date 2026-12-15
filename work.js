@@ -19,10 +19,24 @@
     set('--ph', ease((p - .2) / .18));
     set('--casa', ease((p - .52) / .24));
     set('--p', p);
+    /* arriving: the dark card grows from a rounded card to full screen; leaving: it shrinks back,
+       the laptop zooms toward you and the content lifts away */
+    var o = cl((vh - r.bottom) / (vh * .8)), ei = ease(e), S = wk.style;
+    if (o > 0) { S.setProperty('--card', (1 - .1 * ease(o)).toFixed(4)); S.setProperty('--rad', (40 * ease(o)).toFixed(1) + 'px'); S.setProperty('--org', '100%'); }
+    else { S.setProperty('--card', (.9 + .1 * ei).toFixed(4)); S.setProperty('--rad', (40 * (1 - ei)).toFixed(1) + 'px'); S.setProperty('--org', '0%'); }
+    set('--fade', 1 - Math.min(1, o * 1.3)); S.setProperty('--lift', (-70 * ease(o)).toFixed(1) + 'px'); set('--zo', ease(o));
+    S.setProperty('--bgx', (-38 * (p * .85 + e * .15)).toFixed(2) + '%');
     var s = p < .22 ? 0 : p < .52 ? 1 : 2;
     if (s !== cur) { cur = s; steps.forEach(function (li, i) { li.classList.toggle('on', i === s); }); }
   }
   function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+  /* the laptop leans a little toward the pointer */
+  var stage = wk.querySelector('.wk-stage'), tx = 0, ty = 0, gx = 0, gy = 0, traf = 0;
+  function tilt() { traf = 0; gx += (tx - gx) * .12; gy += (ty - gy) * .12; wk.style.setProperty('--tx', gx.toFixed(2) + 'deg'); wk.style.setProperty('--ty', gy.toFixed(2) + 'deg'); if (Math.abs(tx - gx) > .02 || Math.abs(ty - gy) > .02) traf = requestAnimationFrame(tilt); }
+  if (stage && matchMedia('(hover: hover)').matches) {
+    wk.addEventListener('pointermove', function (e) { var b = stage.getBoundingClientRect(); ty = ((e.clientX - b.left) / b.width - .5) * 10; tx = -((e.clientY - b.top) / b.height - .5) * 7; if (!traf) traf = requestAnimationFrame(tilt); });
+    wk.addEventListener('pointerleave', function () { tx = ty = 0; if (!traf) traf = requestAnimationFrame(tilt); });
+  }
   addEventListener('scroll', kick, { passive: true }); addEventListener('resize', kick); kick();
   /* clicking a step scrolls to that part of the story */
   steps.forEach(function (li, i) {
