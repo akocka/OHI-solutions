@@ -38,6 +38,36 @@
   /* the lens grows a little when the page first appears, as a hint */
   if (fine && !still) setTimeout(function () { if (!inside) { var b = st.getBoundingClientRect(); x = lx = b.width * .42; y = ly = b.height * .3; tr = R * .9; kick(); setTimeout(function () { if (!inside) { tr = 0; kick(); } }, 1600); } }, 1300);
 
+  /* scroll: the two words merge into one line, the sculpture shrinks (desktop only) */
+  var hz = st.parentElement, w1 = st.querySelector('.hz-words .hz-w1'), w2 = st.querySelector('.hz-words .hz-w2'), wide = matchMedia('(min-width: 1001px)'), geo = null, sraf = 0;
+  function measure() {
+    var W = st.clientWidth, H = st.clientHeight, f1 = parseFloat(getComputedStyle(w1).fontSize), f2 = parseFloat(getComputedStyle(w2).fontSize), g = parseFloat(getComputedStyle(w1).left);
+    var r = f1 / f2, gap = f1 * .28, need = w1.offsetWidth + gap + w2.offsetWidth * r, s = Math.min(1, (W - 2 * g) / need), T = need * s, x0 = (W - T) / 2, yc = H * .5;
+    geo = { a1: { x: x0 - w1.offsetLeft, y: yc - w1.offsetHeight * s / 2 - w1.offsetTop, s: s },
+            a2: { x: x0 + (w1.offsetWidth + gap) * s - w2.offsetLeft, y: yc - w2.offsetHeight * s * r / 2 - w2.offsetTop, s: s * r }, H: H };
+  }
+  function merge() {
+    sraf = 0;
+    if (!wide.matches || still) return;
+    if (!geo) measure();
+    var b = hz.getBoundingClientRect(), span = b.height - geo.H; if (span <= 0) return;
+    var q = Math.max(0, Math.min(1, (76 - b.top) / span)), e = q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2;
+    var S = st.style, px = function (v) { return v.toFixed(1) + 'px'; };
+    S.setProperty('--a1x', px(geo.a1.x * e)); S.setProperty('--a1y', px(geo.a1.y * e)); S.setProperty('--a1s', (1 + (geo.a1.s - 1) * e).toFixed(4));
+    S.setProperty('--a2x', px(geo.a2.x * e)); S.setProperty('--a2y', px(geo.a2.y * e)); S.setProperty('--a2s', (1 + (geo.a2.s - 1) * e).toFixed(4));
+    S.setProperty('--ss', (1 - .74 * e).toFixed(4)); S.setProperty('--sy', px(-geo.H * .3 * e)); S.setProperty('--so', 1);
+    var f = Math.min(1, q / .45); S.setProperty('--fo', (1 - f).toFixed(3)); S.setProperty('--fy', px(-30 * f));
+    st.classList.toggle('merged', q > .02);
+  }
+  function mkick() { if (!sraf) sraf = requestAnimationFrame(merge); }
+  if (!still) {
+    hz.classList.add('mg');
+    addEventListener('scroll', mkick, { passive: true });
+    addEventListener('resize', function () { geo = null; mkick(); });
+    document.fonts && document.fonts.ready.then(function () { geo = null; mkick(); });
+    mkick();
+  }
+
   /* card: what we build */
   var KINDS = [['site', 'Site de prezentare', 'Design / Cod / Găzduire'], ['shop', 'Magazin online', 'Produse / Plăți / Livrare'], ['app', 'Aplicație web', 'Conturi / Date / Automatizări']];
   var card = st.querySelector('.hz-card'), mocks = card ? [].slice.call(card.querySelectorAll('.hz-m')) : [], ct = card && card.querySelector('.hz-ct'), cs = card && card.querySelector('.hz-cs'), ki = 0, hold = false;
