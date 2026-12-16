@@ -171,7 +171,16 @@
     }
     var list = (src && src.dataset.chips || '').split('|').filter(Boolean);
     var body = dlg.querySelector('.fm-body'); body.innerHTML = '';
-    body.appendChild(build(key, { chips: list.length ? list : null, pre: (src && src.dataset.pre || '').split('|') }));
+    var preTxt = (src && src.dataset.pre || '').split('|')[0];
+    if ((key === 'oferta' || key === 'plan') && window.ohiQF) {
+      /* the same one-question-at-a-time form as at the end of the page; the tapped choice is already filled in */
+      var v = V[key], box = document.createElement('div'); box.className = 'fm-qf';
+      box.innerHTML = '<p class="fm-k">' + v.k + '</p><h3 class="fm-t">' + v.t + '</h3><p class="fm-s">' + v.s + '</p><div class="fm-qh"></div>';
+      body.appendChild(box);
+      window.ohiQF(box.querySelector('.fm-qh'), key === 'plan'
+        ? { pick: v.chips, q0: 'Ce plan vrei?', pre: preTxt, src: v.src, label: v.need }
+        : { pre: preTxt, src: v.src, label: v.need });
+    } else body.appendChild(build(key, { chips: list.length ? list : null, pre: (src && src.dataset.pre || '').split('|') }));
     last = src; document.documentElement.classList.add('fm-lock');
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
     var first = body.querySelector('input:not(.fm-hp),textarea'); if (first && matchMedia('(min-width: 700px)').matches) setTimeout(function () { first.focus({ preventScroll: true }); }, 60);

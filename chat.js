@@ -2,13 +2,16 @@
    Progress bar, back button, answers slide in. Sent with window.ohiSend (forms.js).
    window.ohiChat.open({ msg }) starts it from the hero note, with the message filled in. */
 (function () {
-  var host = document.querySelector('[data-ohi-chat]'); if (!host) return;
   var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var telOk = function (v) { var d = v.replace(/[^\d+]/g, ''); return /^(\+?40|0)\d{9}$/.test(d) ? '' : 'Scrie un număr valid, de ex. 0740 123 456.'; };
 
+  var NEEDS = ['Site de la zero', 'Magazin online', 'Aplicație web', 'Automatizări', 'Suport clienți', 'Soluții AI', 'Design web', 'Altceva'];
+  /* o: { pick, q0, pre, src, label } — the first question's options can change (e.g. the plans) */
+  function make(host, o) {
+  o = o || {};
   var Q = [
-    { k: 'need', q: 'Ce vrei să construim?', hint: 'Alege ce se potrivește cel mai bine.', pick: ['Site de la zero', 'Magazin online', 'Aplicație web', 'Automatizări', 'Suport clienți', 'Soluții AI', 'Altceva'] },
+    { k: 'need', q: o.q0 || 'Ce vrei să construim?', hint: 'Alege ce se potrivește cel mai bine.', pick: o.pick || NEEDS },
     { k: 'has', q: 'Ai deja un site acum?', pick: ['Da, am un site', 'Nu, pornim de la zero'] },
     { k: 'name', q: 'Cum te cheamă?', ph: 'Numele tău', attrs: 'autocomplete="name" maxlength="80"', check: function (v) { return v.length < 2 ? 'Scrie-ne numele, ca să știm cum să ți ne adresăm.' : ''; } },
     { k: 'tel', q: function () { return 'La ce număr te sunăm' + (A.name ? ', ' + esc(A.name.split(' ')[0]) : '') + '?'; }, hint: 'Te sunăm noi, de obicei în aceeași zi.', ph: '07xx xxx xxx', attrs: 'type="tel" inputmode="tel" autocomplete="tel" maxlength="20"', check: telOk },
@@ -78,7 +81,7 @@
     show('<div class="qf-wait"><i class="qf-spin"></i><p class="qf-q">Se trimite…</p></div>', 1);
     var done = function () { busy = false; finish(); };
     if (hp.value) { setTimeout(done, 700); return; }
-    var p = window.ohiSend ? window.ohiSend({ src: 'site-formular', name: A.name, tel: A.tel, need: 'Formular: ' + A.need, type: A.has,
+    var p = window.ohiSend ? window.ohiSend({ src: o.src || 'site-formular', name: A.name, tel: A.tel, need: (o.label || 'Formular') + ': ' + A.need, type: A.has,
       msg: 'Vrea: ' + A.need + '\n' + A.has + '\n' + (A.msg ? 'Mesaj: ' + A.msg + '\n' : '') }) : Promise.reject();
     Promise.resolve(p).then(function () { setTimeout(done, still ? 0 : 500); }, function () {
       busy = false; back.hidden = false;
@@ -93,6 +96,12 @@
       '<button type="button" class="qf-skip">Trimite altă cerere</button></div>', 1);
     s.querySelector('.qf-skip').addEventListener('click', function () { A = {}; go(0, -1); });
   }
-  go(0);
-  window.ohiChat = { open: function (pre) { if (busy) return; if (pre && pre.msg) A.msg = pre.msg; go(A.need ? i : 0); } };
+  /* a choice made before opening (e.g. the chip they tapped) skips the first question; back still shows it */
+  var pre = (o.pre || '').trim(), hit = pre && Q[0].pick.filter(function (p) { var x = p.toLowerCase(), y = pre.toLowerCase(); return x === y || x.indexOf(y) === 0 || x.slice(-y.length - 1) === ' ' + y; })[0];
+  if (hit) { A.need = hit; go(1); } else go(0);
+  return { open: function (pre) { if (busy) return; if (pre && pre.msg) A.msg = pre.msg; go(A.need ? i : 0); } };
+  }
+  window.ohiQF = make;
+  var main = document.querySelector('[data-ohi-chat]');
+  if (main) window.ohiChat = make(main);
 })();

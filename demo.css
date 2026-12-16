@@ -265,3 +265,10 @@
 .ba-range:focus-visible~.ba-cap{outline:2px solid #FFF6EC;outline-offset:4px}
 .ba-cap{display:flex;justify-content:space-between;width:100%;margin-top:14px;font-weight:600;font-size:14.5px}
 .ba .dm-ex{margin:8px auto 0;text-align:center}
+
+/* the step form inside the side panel (light) */
+.fm-qf .qf{--deepink:var(--ink)}
+.fm-qf .qf-top,.fm-qf .qf-stage,.fm-qf .qf .ch-note{padding-left:0;padding-right:0}
+.fm-qf .qf-top{padding-top:22px}
+.fm-qf .qf-stage{min-height:330px;padding-top:20px}
+.fm-qf .qf-q{font-size:clamp(24px,2.4vw,30px)}
