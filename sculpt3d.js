@@ -23,8 +23,9 @@ function ribbon(N = 420, M = 48) {
   /* section: a flat rounded slab (superellipse), M points, symmetric under a half turn so the loop closes */
   const sec = []; for (let j = 0; j < M; j++) { const t = j / M * Math.PI * 2, cs = Math.cos(t), sn = Math.sin(t);
     sec.push([Math.sign(cs) * Math.pow(Math.abs(cs), .5) * WID, Math.sign(sn) * Math.pow(Math.abs(sn), .7) * TH]); }
-  const pos = [], idx = [];
+  const pos = [], idx = [], uv = [];
   for (let i = 0; i < N; i++) { const { c, wide, face } = frameAt(i / N * Math.PI * 2);
+    sec.forEach((_, j) => uv.push(i / N, j / M));
     for (const [x, y] of sec) pos.push(c.x + wide.x * x + face.x * y, c.y + wide.y * x + face.y * y, c.z + wide.z * x + face.z * y); }
   for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) {
     const a = i * M + j, b = i * M + (j + 1) % M;
@@ -33,30 +34,58 @@ function ribbon(N = 420, M = 48) {
     const c2 = ni * M + (j + off) % M, d2 = ni * M + (j + 1 + off) % M;
     idx.push(a, c2, b, b, c2, d2);
   }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 
+/* a fine glaze texture so the ceramic isn't perfectly smooth (a normal map made from soft noise) */
+function grain(n = 256) {
+  const h = new Float32Array(n * n); let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < h.length; i++) h[i] = rnd();
+  for (let pass = 0; pass < 2; pass++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {   // blur twice: soft orange-peel, not sand
+    let s = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) s += h[((y + dy + n) % n) * n + (x + dx + n) % n]; h[y * n + x] = s / 9; }
+  const d = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const gx = (h[y * n + (x + 1) % n] - h[y * n + (x - 1 + n) % n]) * 6, gy = (h[((y + 1) % n) * n + x] - h[((y - 1 + n) % n) * n + x]) * 6;
+    const l = Math.hypot(gx, gy, 1), i = (y * n + x) * 4;
+    d[i] = (-gx / l * .5 + .5) * 255; d[i + 1] = (-gy / l * .5 + .5) * 255; d[i + 2] = (1 / l * .5 + .5) * 255; d[i + 3] = 255; }
+  const t = new T.DataTexture(d, n, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(8, 2); t.needsUpdate = true; return t;
+}
 
 function start(wrap) {
   const cv = document.createElement('canvas'); cv.className = 'au-3d'; cv.setAttribute('aria-hidden', 'true'); wrap.appendChild(cv);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
-  r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.setClearColor(0, 0);
+  r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.setClearColor(0, 0);
+  r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
   const S = new T.Scene();
-  S.environment = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), .04).texture; S.environmentIntensity = .9;
-  const band = new T.Mesh(ribbon(), new T.MeshPhysicalMaterial({ color: '#F1EADF', roughness: .3, clearcoat: .9, clearcoatRoughness: .12, sheen: .25, sheenColor: new T.Color('#fff4e6'), side: T.DoubleSide }));
-  const ballR = .15, ball = new T.Mesh(new T.SphereGeometry(ballR, 64, 48), new T.MeshPhysicalMaterial({ color: '#E0662C', roughness: .22, clearcoat: 1, clearcoatRoughness: .03 }));
+  S.environment = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), .04).texture;
+  /* two looks: glazed ceramic (default, realistic) or polished metal (?forma=metal) */
+  const look = (new URLSearchParams(location.search).get('forma') || wrap.dataset.look || 'ceramica').toLowerCase();
+  const metal = look === 'metal';
+  r.toneMappingExposure = metal ? 1.0 : .92; S.environmentIntensity = metal ? 1.5 : .7;
+  const bandMat = metal
+    ? new T.MeshPhysicalMaterial({ color: '#E8D4B2', metalness: 1, roughness: .2, clearcoat: .5, clearcoatRoughness: .06, side: T.DoubleSide })
+    : new T.MeshPhysicalMaterial({ color: '#E9E1D3', roughness: .46, clearcoat: .55, clearcoatRoughness: .14, sheen: .15, sheenColor: new T.Color('#fff2e0'),
+        normalMap: grain(), normalScale: new T.Vector2(.09, .09), side: T.DoubleSide });
+  const band = new T.Mesh(ribbon(), bandMat); band.castShadow = band.receiveShadow = true;
+  const ballR = .15, ball = new T.Mesh(new T.SphereGeometry(ballR, 64, 48), new T.MeshPhysicalMaterial({ color: '#D9601F', roughness: .28, clearcoat: 1, clearcoatRoughness: .04 }));
+  ball.castShadow = ball.receiveShadow = true;
   const piece = new T.Group(); piece.add(band, ball); piece.rotation.set(.35, 0, -.18);
   const holder = new T.Group(); holder.add(piece); S.add(holder);
-  const key = new T.DirectionalLight('#fff3e4', 2.2); key.position.set(-3, 6, 4);
-  const rim = new T.DirectionalLight('#ffb27a', 1.6); rim.position.set(3.5, 2, -4);
-  const fill = new T.DirectionalLight('#fff0dc', .6); fill.position.set(-4, 2.5, 5);
-  S.add(key, rim, fill, new T.AmbientLight('#ffffff', .15));
+  /* light: a strong soft key that casts real shadows (the ribbon shades itself), a warm rim, a little fill */
+  const key = new T.DirectionalLight('#fff1df', metal ? 1.6 : 2.8); key.position.set(-3, 6, 4); key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 6; key.shadow.bias = -.0006; key.shadow.normalBias = .02;
+  Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 20 });
+  const rim = new T.DirectionalLight('#ffb27a', metal ? 1.4 : 1.1); rim.position.set(3.5, 2, -4);
+  const fill = new T.DirectionalLight('#fff0dc', .45); fill.position.set(-4, 2.5, 5);
+  S.add(key, rim, fill, new T.AmbientLight('#ffffff', .08));
+  /* the floor it hovers over: invisible, it only catches a soft shadow */
+  const floor = new T.Mesh(new T.PlaneGeometry(14, 14), new T.ShadowMaterial({ opacity: .16 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; S.add(floor);
   const cam = new T.PerspectiveCamera(28, 1, .1, 100); cam.position.set(0, 1.4, 9); cam.lookAt(0, 0, 0);
   let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0, last = performance.now(), spin = 0, spinV = 0; const t0 = performance.now();
   const fit = () => { const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return; r.setSize(w, h, false); cam.aspect = w / h;
     /* keep the whole loop in view whatever the box shape (a little room for stretching) */
-    const need = w < 600 ? 3.5 : 4.3, vf = 2 * 9 * Math.tan(cam.fov * Math.PI / 360); holder.scale.setScalar(Math.min(vf, vf * cam.aspect) / need); cam.updateProjectionMatrix(); };
+    const need = w < 600 ? 3.5 : 4.3, vf = 2 * 9 * Math.tan(cam.fov * Math.PI / 360); holder.scale.setScalar(Math.min(vf, vf * cam.aspect) / need); floor.position.y = -1.05 * holder.scale.x; cam.updateProjectionMatrix(); };
 
   /* stretch: vertices near the grabbed point follow the pointer, weighted by distance; a spring brings them back */
   const P = band.geometry.attributes.position, base = Float32Array.from(P.array), SIG2 = .9 * .9;
