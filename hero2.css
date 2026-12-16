@@ -162,3 +162,51 @@
 .hz-note.mine .hz-hint{display:none}
 .hz-ta{display:block;width:100%;margin-top:2px;padding:0;border:0;background:transparent;color:inherit;font:inherit;line-height:inherit;resize:none;outline:0}
 .hz-ta::placeholder{color:var(--mute);opacity:.8}
+
+/* floating pieces of a real site around the 3D shape: a button being clicked, a photo, a loading pill,
+   a new-request card, a switch, a cart. They bob gently, follow the pointer by depth, and fade as the words merge. */
+.hz-fl{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:calc((var(--ss,1) - .82) * 5.5);transition:opacity .2s}
+.fl{position:absolute;display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:16px;background:rgba(251,248,243,.86);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 18px 34px -16px rgba(60,35,15,.38),0 0 0 1px rgba(42,37,27,.06);
+  color:#2A251B;font:600 12.5px/1.2 var(--f);white-space:nowrap;
+  translate:calc(var(--px,0) * var(--d) * 26px) calc(var(--py,0) * var(--d) * 18px);
+  animation:flIn .8s var(--ease) both,flBob calc(5s + var(--d) * 3s) ease-in-out calc(var(--d) * -4s) infinite}
+.fl small{font-size:12px;font-weight:600}
+@keyframes flBob{50%{transform:translateY(-12px) rotate(var(--r2,1.5deg))}}
+@keyframes flIn{from{opacity:0;scale:.8}}
+.f1{left:2%;top:64%;padding:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;animation-delay:.2s,-1s}
+.fl-btn{display:block;padding:12px 20px;border-radius:999px;background:var(--acc);color:#fff;font:700 13.5px var(--f);font-style:normal;box-shadow:0 16px 30px -12px rgba(160,60,20,.55);animation:flPress 3.2s ease-in-out infinite}
+.fl-cur{position:absolute;right:-12px;bottom:-16px;width:26px;height:26px;animation:flCur 3.2s ease-in-out infinite}
+@keyframes flPress{42%,48%{scale:.93;filter:brightness(.9)}0%,38%,54%,100%{scale:1}}
+@keyframes flCur{0%,100%{translate:14px 14px}40%,50%{translate:0 0}}
+.f2{display:none;right:-12%;top:26%;flex-direction:column;align-items:flex-start;gap:6px;padding:8px;--r2:-2deg}
+.fl-img{position:relative;display:block;width:96px;height:68px;border-radius:10px;overflow:hidden;background:linear-gradient(180deg,#F6C9A4,#E9A57A)}
+.fl-img b{position:absolute;right:16px;top:10px;width:16px;height:16px;border-radius:50%;background:#FFF1DE}
+.fl-img s{position:absolute;left:-10%;right:-10%;bottom:-30%;height:70%;background:#8A9A7B;border-radius:50% 50% 0 0;box-shadow:40px 8px 0 #6E7F61}
+.f2 small{padding:0 4px 2px;opacity:.75}
+.f3{left:-10%;top:28%;--r2:-1deg}
+.fl-spin{width:14px;height:14px;border-radius:50%;border:2.2px solid rgba(42,37,27,.18);border-top-color:var(--acc);animation:dmSpin .8s linear infinite}
+.fl-b{display:none;color:#1E7A45}
+.f3.ok .fl-spin{border-color:#2F8F55;animation:none;background:#2F8F55}
+.f3.ok .fl-a{display:none}.f3.ok .fl-b{display:inline}
+.f4{right:-6%;top:64%;padding:10px 14px;--r2:1deg}
+.f4 small{display:flex;flex-direction:column;font-weight:500;opacity:.8}.f4 small b{font-weight:700;opacity:1}
+.fl-dot{width:9px;height:9px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px rgba(196,82,31,.18)}
+.f5{left:20%;bottom:2%;padding:8px}
+.fl-tg{position:relative;display:block;width:40px;height:24px;border-radius:999px;background:#D9D1C3;animation:flTgBg 4s steps(1) infinite}
+.fl-tg::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);animation:flTg 4s var(--ease) infinite}
+@keyframes flTg{0%,45%{translate:0}50%,95%{translate:16px}}
+@keyframes flTgBg{0%{background:#D9D1C3}50%{background:#2F8F55}}
+.f6{right:14%;bottom:-2%;position:absolute;padding:10px}
+.f6 svg{width:20px;height:20px}
+.f6 em{position:absolute;top:-6px;right:-6px;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--acc);color:#fff;font:700 10px var(--f);font-style:normal;animation:flPop 4.6s ease-in-out infinite}
+@keyframes flPop{0%,60%{scale:0}66%{scale:1.25}72%,100%{scale:1}}
+@media(max-width:1000px){
+  .hz-w1{top:calc(16px + 10vw)}
+  .fl{font-size:11px;padding:7px 10px;border-radius:13px}
+  .fl small{font-size:10.5px}
+  .fl-btn{padding:9px 15px;font-size:12px}
+  .fl-img{width:72px;height:50px}
+  .f1{left:0;top:66%}.f2{right:1%;top:6%;display:flex}.f3{left:2%;top:20%}.f4{right:0;top:76%}.f5{left:auto;right:8%;top:50%;bottom:auto}.f6{display:none}
+}
+@media(prefers-reduced-motion:reduce){.fl,.fl-btn,.fl-cur,.fl-tg,.fl-tg::after,.f6 em,.fl-spin{animation:none}}

@@ -82,3 +82,20 @@
     });
   });
 })();
+
+/* hero floating pieces: follow the pointer by depth; the loading pill turns into "Trimis" and back */
+(function () {
+  var fl = document.querySelector('.hz-fl'); if (!fl) return;
+  var still = matchMedia('(prefers-reduced-motion: reduce)').matches, f3 = fl.querySelector('.f3');
+  if (f3 && !still) setInterval(function () { if (!document.hidden) f3.classList.toggle('ok'); }, 2200);
+  if (still || !matchMedia('(hover:hover)').matches) return;
+  var tx = 0, ty = 0, x = 0, y = 0, raf = 0;
+  addEventListener('pointermove', function (e) {
+    tx = e.clientX / innerWidth * 2 - 1; ty = e.clientY / innerHeight * 2 - 1;
+    if (!raf) raf = requestAnimationFrame(function loop() {
+      x += (tx - x) * .08; y += (ty - y) * .08;
+      fl.style.setProperty('--px', x.toFixed(3)); fl.style.setProperty('--py', y.toFixed(3));
+      raf = Math.abs(tx - x) + Math.abs(ty - y) > .002 ? requestAnimationFrame(loop) : 0;
+    });
+  }, { passive: true });
+})();
