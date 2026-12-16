@@ -52,12 +52,10 @@
     if (!wide.matches) return mobile();
     if (hz.style.height) { hz.style.height = ''; hz.style.marginBottom = ''; st.style.setProperty('--up', '0px'); }
     if (!geo) measure();
-    var b = hz.getBoundingClientRect(), L = innerHeight * .7, span = b.height - geo.H - L; if (span <= 0) return;
+    var b = hz.getBoundingClientRect(), span = b.height - geo.H; if (span <= 0) return;
     var q = Math.max(0, Math.min(1, (76 - b.top) / span)), e = q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2;
-    /* after the merge the whole hero becomes the screen of a laptop */
-    var lz = Math.max(0, Math.min(1, (76 - b.top - span) / L)); lz = lz < .5 ? 4 * lz * lz * lz : 1 - Math.pow(-2 * lz + 2, 3) / 2;
-    lap(lz, 0, geo.H, .34, 18);
-    var down = 0;
+    /* once merged, the line keeps its place on screen and rides down to the next section */
+    var down = Math.min(Math.max(0, 76 - b.top - span), geo.down);
     var S = st.style, px = function (v) { return v.toFixed(1) + 'px'; };
     S.setProperty('--a1x', px(geo.a1.x * e)); S.setProperty('--a1y', px(geo.a1.y * e + down)); S.setProperty('--a1s', (1 + (geo.a1.s - 1) * e).toFixed(4));
     S.setProperty('--a2x', px(geo.a2.x * e)); S.setProperty('--a2y', px(geo.a2.y * e + down)); S.setProperty('--a2s', (1 + (geo.a2.s - 1) * e).toFixed(4));
@@ -74,13 +72,13 @@
   function mmeasure() {
     var W = st.clientWidth, f1 = parseFloat(getComputedStyle(w1).fontSize), f2 = parseFloat(getComputedStyle(w2).fontSize), g = parseFloat(getComputedStyle(w1).left) || 16;
     var r = f1 / f2, gap = f1 * .28, need = w1.offsetWidth + gap + w2.offsetWidth * r, s = Math.min(1, (W - 2 * g) / need), T = need * s, x0 = (W - T) / 2, yc = s3.offsetTop + s3.offsetHeight * .5;
-    var tx = st.querySelector('.hz-txt'), P = 460 + 380, hzTop = hz.getBoundingClientRect().top + scrollY;
+    var tx = st.querySelector('.hz-txt'), P = 460, hzTop = hz.getBoundingClientRect().top + scrollY;
 
     /* the browser pins the stage itself (sticky), so it never lags behind the finger */
     st.style.setProperty('--stt', Math.max(0, Math.round(hzTop)) + 'px');
     mgeo = { a1: { x: x0 - w1.offsetLeft, y: yc - w1.offsetHeight * s / 2 - w1.offsetTop, s: s },
              a2: { x: x0 + (w1.offsetWidth + gap) * s - w2.offsetLeft, y: yc - w2.offsetHeight * s * r / 2 - w2.offsetTop, s: s * r },
-             top: hzTop - Math.max(0, Math.round(hzTop)), P: P, yc: yc, W: W,
+             top: hzTop - Math.max(0, Math.round(hzTop)), P: P,
              /* the text below rises into the space OHI leaves behind */
              up: tx ? Math.max(0, tx.offsetTop - 14 - (yc + s3.offsetHeight * .4)) : 0 };
     /* room for the hold, minus the space the text closes up, so nothing is left empty below */
@@ -89,9 +87,7 @@
   /* phone: the hero holds still while CREATIVE comes down and OHI comes up, then the page scrolls on */
   function mobile() {
     if (!mgeo) mmeasure();
-    var t = Math.max(0, Math.min(mgeo.P, scrollY - mgeo.top)), q = Math.min(1, t / 368), e = q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2;
-    var lz = Math.max(0, Math.min(1, (t - 400) / 360)); lz = lz < .5 ? 4 * lz * lz * lz : 1 - Math.pow(-2 * lz + 2, 3) / 2;
-    var wh = mgeo.W * .74; lap(lz, mgeo.yc - wh * .5, wh, .14, 11);
+    var t = Math.max(0, Math.min(mgeo.P, scrollY - mgeo.top)), q = Math.min(1, t / (mgeo.P * .8)), e = q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2;
     var S = st.style, px = function (v) { return v.toFixed(1) + 'px'; };
     S.setProperty('--a1x', px(mgeo.a1.x * e)); S.setProperty('--a1y', px(mgeo.a1.y * e)); S.setProperty('--a1s', (1 + (mgeo.a1.s - 1) * e).toFixed(4));
     S.setProperty('--a2x', px(mgeo.a2.x * e)); S.setProperty('--a2y', px(mgeo.a2.y * e)); S.setProperty('--a2s', (1 + (mgeo.a2.s - 1) * e).toFixed(4));
@@ -99,25 +95,6 @@
     S.setProperty('--up', px(-mgeo.up * e));
     st.classList.toggle('back', e > .5);
     if (e > .98 && !landed) { landed = true; bounce(); } else if (e < .6) landed = false;
-  }
-  /* the laptop: the stage shrinks a little, a dark bezel and a base appear around the "screen" part
-     (desktop: the whole stage; phone: a landscape window around the line and the shape),
-     everything outside the screen fades, and the floating pieces push out past the bezel */
-  var lapEl = null;
-  function lap(lz, wy, wh, k, bz) {
-    hz.style.setProperty('--lz', lz.toFixed(4));
-    st.classList.toggle('lap', lz > 0.001);
-    if (!lapEl) { lapEl = document.createElement('div'); lapEl.className = 'hz-lap'; lapEl.setAttribute('aria-hidden', 'true'); lapEl.innerHTML = '<i class="hz-lap-b"></i>'; hz.appendChild(lapEl); }
-    if (lz <= 0.001) { lapEl.style.opacity = 0; st.style.transform = ''; st.style.background = ''; return; }
-    var s = 1 - k * lz, W = st.offsetWidth, ox = W / 2, oy = wy + wh / 2;
-    st.style.transformOrigin = ox + 'px ' + oy + 'px'; st.style.transform = 'scale(' + s.toFixed(4) + ')';
-    if (wy > 0) st.style.background = 'linear-gradient(transparent ' + wy + 'px,var(--bg) ' + wy + 'px,var(--bg) ' + (wy + wh) + 'px,transparent ' + (wy + wh) + 'px)';
-    var r = st.getBoundingClientRect(), b = bz * lz;
-    var x = r.left, y = r.top + wy * s, w = W * s, h = wh * s;
-    lapEl.style.opacity = Math.min(1, lz * 1.6).toFixed(3);
-    lapEl.style.left = (x - b).toFixed(1) + 'px'; lapEl.style.top = (y - b).toFixed(1) + 'px';
-    lapEl.style.width = (w + 2 * b).toFixed(1) + 'px'; lapEl.style.height = (h + 2 * b).toFixed(1) + 'px';
-    lapEl.style.borderWidth = b.toFixed(1) + 'px'; lapEl.style.borderRadius = (b * 1.2 + 6 * lz).toFixed(1) + 'px';
   }
   var landed = false;
   function bounce() {

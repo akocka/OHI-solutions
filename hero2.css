@@ -127,7 +127,7 @@
 /* scrolling down the hero (desktop): the screen holds, CREATIVE comes down, OHI comes up and both merge
    into one line, the sculpture shrinks away, the side pieces fade. Driven by hero2.js. */
 @media(min-width:1001px){
-  .hz.mg{height:calc(clamp(640px,calc(100svh - 76px),920px) + 145vh)}
+  .hz.mg{height:calc(clamp(640px,calc(100svh - 76px),920px) + 75vh)}
   .hz.mg .hz-st{position:sticky;top:76px}
   .hz.mg .hz-w1,.hz.mg .hz-w2{transform-origin:0 0;will-change:transform}
   .hz.mg .hz-w1{transform:translate(var(--a1x,0),var(--a1y,0)) scale(var(--a1s,1))}
@@ -165,13 +165,12 @@
 
 /* floating pieces of a real site around the 3D shape: a button being clicked, a photo, a loading pill,
    a new-request card, a switch, a cart. They bob gently, follow the pointer by depth, and fade as the words merge. */
-.hz-fl{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:max(calc((var(--ss,1) - .82) * 5.5),var(--lz,0))}
+.hz-fl{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:calc((var(--ss,1) - .82) * 5.5);transition:opacity .2s}
 .fl{position:absolute;display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:16px;background:rgba(251,248,243,.86);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 18px 34px -16px rgba(60,35,15,.38),0 0 0 1px rgba(42,37,27,.06);
   color:#2A251B;font:600 12.5px/1.2 var(--f);white-space:nowrap;
-  translate:calc(var(--px,0) * var(--d) * 26px + var(--fx,0) * var(--lz,0) * 1px) calc(var(--py,0) * var(--d) * 18px + var(--fy,0) * var(--lz,0) * 1px);
-  scale:calc(1 + var(--lz,0) * var(--lzs,.45));
-  animation:flIn .8s var(--ease) backwards,flBob calc(5s + var(--d) * 3s) ease-in-out calc(var(--d) * -4s) infinite}
+  translate:calc(var(--px,0) * var(--d) * 26px) calc(var(--py,0) * var(--d) * 18px);
+  animation:flIn .8s var(--ease) both,flBob calc(5s + var(--d) * 3s) ease-in-out calc(var(--d) * -4s) infinite}
 .fl small{font-size:12px;font-weight:600}
 @keyframes flBob{50%{transform:translateY(-12px) rotate(var(--r2,1.5deg))}}
 @keyframes flIn{from{opacity:0;scale:.8}}
@@ -211,18 +210,3 @@
   .f1{left:0;top:66%}.f2{right:1%;top:6%;display:flex}.f3{left:2%;top:20%}.f4{right:0;top:76%}.f5{left:auto;right:8%;top:50%;bottom:auto}.f6{display:none}
 }
 @media(prefers-reduced-motion:reduce){.fl,.fl-btn,.fl-cur,.fl-tg,.fl-tg::after,.f6 em,.fl-spin{animation:none}}
-
-/* the hero turns into a laptop after the merge (hero2.js lap()) */
-.hz.mg{background-color:color-mix(in srgb,var(--bg),#A99F8D calc(var(--lz,0) * 38%))}
-.hz-st.lap{overflow:visible}
-.hz-lap{position:fixed;left:0;top:0;z-index:20;pointer-events:none;box-sizing:border-box;border:0 solid #1B1612;opacity:0;
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.05),0 50px 90px -40px rgba(30,20,10,.55)}
-.hz-lap::before{content:"";position:absolute;top:-1px;left:50%;width:6px;height:6px;margin-top:calc(var(--lz,0) * -7px);border-radius:50%;background:#3d342b;transform:translateX(-50%);display:none}
-.hz-lap-b{position:absolute;left:-7%;right:-7%;top:100%;height:clamp(10px,1.5vw,18px);border-radius:0 0 46% 46%/0 0 100% 100%;
-  background:linear-gradient(#CFC7B8,#9E9586 70%,#7D7568);box-shadow:0 26px 40px -18px rgba(40,25,10,.55)}
-.hz-lap-b::before{content:"";position:absolute;left:50%;top:0;width:13%;height:45%;transform:translateX(-50%);border-radius:0 0 10px 10px;background:#B3AA9B}
-.f1{--fx:-150;--fy:30}.f3{--fx:-170;--fy:-50}.f4{--fx:170;--fy:30}.f5{--fx:-70;--fy:170}.f6{--fx:140;--fy:160}.f2{--fx:150;--fy:-60}
-@media(max-width:1000px){
-  .fl{--lzs:.12}
-  .f1{--fx:-14;--fy:70}.f2{--fx:14;--fy:-78}.f3{--fx:-14;--fy:-80}.f4{--fx:14;--fy:66}.f5{--fx:20;--fy:0}
-}
