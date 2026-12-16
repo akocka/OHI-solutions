@@ -101,12 +101,12 @@
 })();
 
 /* statement: a cursor comes in and clicks "folosite." — the words press like a button, a ripple goes out,
-   and a small "Apăsat ✓" tag pops. Repeats while the statement is on screen. */
+   and what that click brings in arrives: a booking, an order, a quote request (the three things the text names). Repeats while the statement is on screen. */
 (function () {
   var st = document.querySelector('.st'), w = st && st.querySelector('.st-w'), tgt = st && st.querySelector('.st-b');
   if (!tgt || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  w.insertAdjacentHTML('beforeend', '<span class="st-cur" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.6L10 19z" fill="#2A251B" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></span><span class="st-rip" aria-hidden="true"></span><span class="st-tag" aria-hidden="true">Apăsat ✓</span>');
-  var cur = w.querySelector('.st-cur'), rip = w.querySelector('.st-rip'), tag = w.querySelector('.st-tag'), on = false, tm = [];
+  w.insertAdjacentHTML('beforeend', '<span class="st-cur" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.6L10 19z" fill="#2A251B" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></span><span class="st-rip" aria-hidden="true"></span><div class="st-res" aria-hidden="true"><p class="st-n"><i class="a"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></i><span><b>Programare nouă</b>Joi, 14:30 · Tuns și coafat</span></p><p class="st-n"><i class="b"><svg viewBox="0 0 24 24"><path d="M6 6h15l-1.5 9h-12zM6 6 5 3H2"/><circle cx="9" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/></svg></i><span><b>Comandă nouă</b>2 produse · plată cu cardul</span></p><p class="st-n"><i class="c"><svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h4"/></svg></i><span><b>Cerere de ofertă</b>Renovare baie · te sună azi</span></p></div>');
+  var cur = w.querySelector('.st-cur'), rip = w.querySelector('.st-rip'), res = w.querySelector('.st-res'), on = false, tm = [];
   function at(el, x, y) { el.style.left = x + 'px'; el.style.top = y + 'px'; }
   function run() {
     if (!on) return;
@@ -119,11 +119,12 @@
     tm.push(setTimeout(function () { cur.classList.add('go'); cur.style.opacity = 1; at(cur, x, y); }, 60));
     tm.push(setTimeout(function () {
       cur.classList.add('press'); tgt.classList.add('press'); at(rip, x, y); rip.classList.remove('on'); void rip.offsetWidth; rip.classList.add('on');
-      at(tag, Math.min(x + 30, b.width - 110), y + 22); tag.classList.add('on');
+      res.classList.add('on');
     }, 1000));
     tm.push(setTimeout(function () { cur.classList.remove('press'); tgt.classList.remove('press'); }, 1220));
-    tm.push(setTimeout(function () { cur.style.opacity = 0; tag.classList.remove('on'); }, 2900));
-    tm.push(setTimeout(run, 4200));
+    tm.push(setTimeout(function () { cur.style.opacity = 0; }, 2000));
+    tm.push(setTimeout(function () { res.classList.remove('on'); }, 4600));
+    tm.push(setTimeout(run, 5600));
   }
   new IntersectionObserver(function (es) {
     var v = es[0].isIntersecting;
