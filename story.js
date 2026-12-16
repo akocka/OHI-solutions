@@ -99,3 +99,35 @@
     });
   }, { passive: true });
 })();
+
+/* statement: a cursor comes in and clicks "folosite." — the words press like a button, a ripple goes out,
+   and a small "Apăsat ✓" tag pops. Repeats while the statement is on screen. */
+(function () {
+  var st = document.querySelector('.st'), w = st && st.querySelector('.st-w'), tgt = st && st.querySelector('.st-b');
+  if (!tgt || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  w.insertAdjacentHTML('beforeend', '<span class="st-cur" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.6L10 19z" fill="#2A251B" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></span><span class="st-rip" aria-hidden="true"></span><span class="st-tag" aria-hidden="true">Apăsat ✓</span>');
+  var cur = w.querySelector('.st-cur'), rip = w.querySelector('.st-rip'), tag = w.querySelector('.st-tag'), on = false, tm = [];
+  function at(el, x, y) { el.style.left = x + 'px'; el.style.top = y + 'px'; }
+  function run() {
+    if (!on) return;
+    var r = tgt.getBoundingClientRect(), b = w.getBoundingClientRect();
+    /* aim at the last word ("folosite.") */
+    var range = document.createRange(), last = tgt.lastChild; while (last && last.lastChild) last = last.lastChild;
+    var R = r; if (last) { range.selectNodeContents(last); var rs = range.getClientRects(); if (rs.length) R = rs[rs.length - 1]; }
+    var x = R.left - b.left + R.width * .55, y = R.top - b.top + R.height * .6;
+    cur.classList.remove('go'); at(cur, x + 140, y + 110); cur.style.opacity = 0;
+    tm.push(setTimeout(function () { cur.classList.add('go'); cur.style.opacity = 1; at(cur, x, y); }, 60));
+    tm.push(setTimeout(function () {
+      cur.classList.add('press'); tgt.classList.add('press'); at(rip, x, y); rip.classList.remove('on'); void rip.offsetWidth; rip.classList.add('on');
+      at(tag, Math.min(x + 30, b.width - 110), y + 22); tag.classList.add('on');
+    }, 1000));
+    tm.push(setTimeout(function () { cur.classList.remove('press'); tgt.classList.remove('press'); }, 1220));
+    tm.push(setTimeout(function () { cur.style.opacity = 0; tag.classList.remove('on'); }, 2900));
+    tm.push(setTimeout(run, 4200));
+  }
+  new IntersectionObserver(function (es) {
+    var v = es[0].isIntersecting;
+    if (v && !on) { on = true; tm.push(setTimeout(run, 900)); }
+    else if (!v) { on = false; tm.forEach(clearTimeout); tm = []; }
+  }, { threshold: .55 }).observe(st);
+})();

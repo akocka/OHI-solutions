@@ -59,24 +59,49 @@ function start(wrap) {
   r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
   const S = new T.Scene();
   S.environment = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), .04).texture;
-  /* two looks: glazed ceramic (default, realistic) or polished metal (?forma=metal) */
-  const look = (new URLSearchParams(location.search).get('forma') || wrap.dataset.look || 'ceramica').toLowerCase();
-  const metal = look === 'metal';
-  r.toneMappingExposure = metal ? 1.0 : .92; S.environmentIntensity = metal ? 1.5 : .7;
-  const bandMat = metal
-    ? new T.MeshPhysicalMaterial({ color: '#E8D4B2', metalness: 1, roughness: .2, clearcoat: .5, clearcoatRoughness: .06, side: T.DoubleSide })
-    : new T.MeshPhysicalMaterial({ color: '#E9E1D3', roughness: .46, clearcoat: .55, clearcoatRoughness: .14, sheen: .15, sheenColor: new T.Color('#fff2e0'),
-        normalMap: grain(), normalScale: new T.Vector2(.09, .09), side: T.DoubleSide });
+  /* three looks it moves through: cartoon (flat colours, ink outline) -> polished metal -> realistic glazed ceramic -> again.
+     ?forma=anime | metal | ceramica holds one look. */
+  let key = null, rim = null;
+  const look = (new URLSearchParams(location.search).get('forma') || wrap.dataset.look || '').toLowerCase();
+  const bandMat = new T.MeshPhysicalMaterial({ color: '#E9E1D3', roughness: .46, clearcoat: .55, clearcoatRoughness: .14, sheen: .15, sheenColor: new T.Color('#fff2e0'),
+    normalMap: grain(), normalScale: new T.Vector2(.09, .09), side: T.DoubleSide });
   const band = new T.Mesh(ribbon(), bandMat); band.castShadow = band.receiveShadow = true;
+  const steps = new Uint8Array([90, 175, 255]), grad = new T.DataTexture(steps, 3, 1, T.RedFormat); grad.minFilter = grad.magFilter = T.NearestFilter; grad.needsUpdate = true;
+  const toonMat = new T.MeshToonMaterial({ color: '#F3ECE1', gradientMap: grad, side: T.DoubleSide, transparent: true });
+  const toon = new T.Mesh(band.geometry, toonMat);
+  const inkMat = new T.MeshBasicMaterial({ color: '#2A251B', side: T.BackSide, transparent: true });
+  inkMat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed += normalize(normal) * 0.03;'); };
+  const ink = new T.Mesh(band.geometry, inkMat);
+  const CER = { c: new T.Color('#E9E1D3'), m: 0, r: .46 }, MET = { c: new T.Color('#E8D4B2'), m: 1, r: .2 };
+  let wT = 0, wM = 0;   // weights: cartoon, metal (ceramic is what is left)
+  function setLook(t, m) {
+    wT = t; wM = m;
+    bandMat.color.copy(CER.c).lerp(MET.c, m); bandMat.metalness = m; bandMat.roughness = CER.r + (MET.r - CER.r) * m;
+    bandMat.normalScale.setScalar(.09 * (1 - m)); bandMat.sheen = .15 * (1 - m);
+    const fade = t > .001 && t < .999;
+    bandMat.transparent = fade; bandMat.opacity = 1 - t; bandMat.depthWrite = !fade || t < .5;
+    toonMat.opacity = inkMat.opacity = t; toon.visible = ink.visible = t > .001; band.visible = t < .999;
+    r.toneMappingExposure = .92 + .08 * m; S.environmentIntensity = .7 + .8 * m;
+    if (key) { key.intensity = 2.8 - 1.2 * m; rim.intensity = 1.1 + .3 * m; }
+  }
+  /* the cycle: hold, morph, hold, morph… */
+  const HOLD = 3.2, MORPH = 1.4, LOOP = 3 * (HOLD + MORPH);
+  function lookAt(t) {
+    if (look === 'anime') return [1, 0]; if (look === 'metal') return [0, 1]; if (look === 'ceramica' || look === 'ceramic') return [0, 0];
+    const x = t % LOOP, seg = Math.floor(x / (HOLD + MORPH)), k = Math.max(0, (x - seg * (HOLD + MORPH) - HOLD) / MORPH), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    if (seg === 0) return [1 - e, e];          // cartoon -> metal
+    if (seg === 1) return [0, 1 - e];          // metal -> ceramic
+    return [e, 0];                             // ceramic -> cartoon
+  }
   const ballR = .15, ball = new T.Mesh(new T.SphereGeometry(ballR, 64, 48), new T.MeshPhysicalMaterial({ color: '#D9601F', roughness: .28, clearcoat: 1, clearcoatRoughness: .04 }));
   ball.castShadow = ball.receiveShadow = true;
-  const piece = new T.Group(); piece.add(band, ball); piece.rotation.set(.35, 0, -.18);
+  const piece = new T.Group(); piece.add(band, toon, ink, ball); piece.rotation.set(.35, 0, -.18);
   const holder = new T.Group(); holder.add(piece); S.add(holder);
   /* light: a strong soft key that casts real shadows (the ribbon shades itself), a warm rim, a little fill */
-  const key = new T.DirectionalLight('#fff1df', metal ? 1.6 : 2.8); key.position.set(-3, 6, 4); key.castShadow = true;
+  key = new T.DirectionalLight('#fff1df', 2.8); key.position.set(-3, 6, 4); key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 6; key.shadow.bias = -.0006; key.shadow.normalBias = .02;
   Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 20 });
-  const rim = new T.DirectionalLight('#ffb27a', metal ? 1.4 : 1.1); rim.position.set(3.5, 2, -4);
+  rim = new T.DirectionalLight('#ffb27a', 1.1); rim.position.set(3.5, 2, -4);
   const fill = new T.DirectionalLight('#fff0dc', .45); fill.position.set(-4, 2.5, 5);
   S.add(key, rim, fill, new T.AmbientLight('#ffffff', .08));
   /* the floor it hovers over: invisible, it only catches a soft shadow */
@@ -138,6 +163,7 @@ function start(wrap) {
     holder.rotation.y = spin + cx * .9 + (1 - intro) * 1.8; holder.rotation.x = cy * .55;
     holder.position.x = cx * .5; holder.position.y = -cy * .3;
     piece.position.y = Math.sin(t * .8) * .06;
+    const L = still && !look ? [0, 0] : lookAt(t); if (Math.abs(L[0] - wT) > 1e-4 || Math.abs(L[1] - wM) > 1e-4) setLook(L[0], L[1]);
     cv.style.opacity = intro.toFixed(3);
     r.render(S, cam);
   }
