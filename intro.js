@@ -81,6 +81,12 @@
     var lg = document.querySelector('.hx-logo svg'), wm = document.querySelector('.hx-wm');
     if (lg) { var r = lg.getBoundingClientRect(); dest.x = r.left + r.width / 2; dest.y = r.top + r.height / 2; dest.k = r.width / ML; } else { dest.x = mxL; dest.y = cy; dest.k = 1; }
     if (wm) { var q = wm.getBoundingClientRect(); dest.wx = q.left; dest.wy = q.top + q.height / 2; dest.wk = parseFloat(getComputedStyle(wm).fontSize) / F; } else { dest.wx = wx; dest.wy = cy; dest.wk = 1; }
+    if (!lg) {   /* a page without the new header (e.g. the waitlist page): the logo shrinks a little and fades, no flight */
+      var f = ioC(u / .33), z = L(1, .85, f), svg = el.querySelector('.oi-svg');
+      svg.style.opacity = (1 - f).toFixed(3);
+      svg.style.transformOrigin = cx + 'px ' + cy + 'px'; svg.style.transform = 'scale(' + z.toFixed(4) + ')';
+      return;
+    }
     var e = ioC(u), k = L(1, dest.k, e), dx = (dest.x - mxL) * e, dy = (dest.y - cy) * e;
     $('oiAll').setAttribute('transform', 'translate(' + (mxL + dx) + ' ' + (cy + dy) + ') scale(' + k + ') translate(' + -mxL + ' ' + -cy + ')');
     var k2 = L(1, dest.wk, e), wx2 = L(wx, dest.wx, e), wy2 = L(cy, dest.wy, e);
@@ -96,8 +102,11 @@
     if (t < DUR) reveal(t);
     else {
       reveal(DUR);
-      if (!el.classList.contains('out')) { el.classList.add('out'); html.classList.remove('intro-on'); html.classList.add('intro-done', 'intro-hand'); }
-      var u = cl((t - DUR) / HAND); handover(u);
+      /* no header to fly into: the logo fades on the orange first, then the curtain lifts over a clean page */
+      var hdr = !!document.querySelector('.hx-logo svg'), lift = hdr ? 0 : .35, span = hdr ? HAND : HAND + .5;
+      var u = cl((t - DUR) / span);
+      if (!el.classList.contains('out') && u >= lift) { el.classList.add('out'); html.classList.remove('intro-on'); html.classList.add('intro-done', 'intro-hand'); }
+      handover(u);
       if (u >= 1) return finish();
     }
     raf = requestAnimationFrame(tick);
