@@ -30,15 +30,23 @@
     '<g id="oiS1"></g><rect id="oiTA"/><rect id="oiTB"/></g><g id="oiW"><defs><clipPath id="oiWc"><rect id="oiWcr"/></clipPath></defs><g clip-path="url(#oiWc)"><g id="oiWord"></g></g><g id="oiS2"></g></g></svg>' +
     '<button class="oi-skip" type="button">Sari peste</button>';
   var $ = function (id) { return el.querySelector('#' + id); };
-  var W, H, V, cx, cy, MB, ML, F, GAP, wt, letters = [], wtw = 0, wx, mxL, t0 = 0, raf = 0, done = false;
+  var W, H, V, cx, cy, MB, ML, F, GAP, wt, letters = [], wtw = 0, wx, mxL, yb, fA = .992, fD = .31, t0 = 0, raf = 0, done = false;
 
   function build() {
     W = innerWidth; H = innerHeight; V = Math.min(W, H) / 100; cx = W / 2; cy = H / 2;
     var P = H > W; MB = (P ? 40 : 34) * V; ML = 13.5 * V; F = (P ? 10 : 9.6) * V; GAP = 3 * V;
     var word = $('oiWord'); word.innerHTML = '';
-    wt = document.createElementNS(NS, 'text'); wt.setAttribute('font-family', 'DM Sans'); wt.setAttribute('font-weight', '500'); wt.setAttribute('font-size', F); wt.setAttribute('dominant-baseline', 'central'); wt.setAttribute('letter-spacing', (-.02 * F).toFixed(2));
+    wt = document.createElementNS(NS, 'text'); wt.setAttribute('font-family', 'DM Sans'); wt.setAttribute('font-weight', '500'); wt.setAttribute('font-size', F); wt.setAttribute('dominant-baseline', 'alphabetic'); wt.setAttribute('letter-spacing', (-.02 * F).toFixed(2));
     letters = 'creative ohi'.split('').map(function (c) { var s = document.createElementNS(NS, 'tspan'); s.textContent = c; wt.appendChild(s); return s; });
     word.appendChild(wt); wtw = wt.getBBox().width;
+    /* sit the text so its visible letters (tops of h, t, i down to the baseline) are centred on the logo, not the font's em box */
+    yb = cy + F * .36;
+    try {
+      var cx2 = document.createElement('canvas').getContext('2d'); cx2.font = '500 ' + F + 'px "DM Sans"';
+      var m = cx2.measureText('creative ohi');
+      if (m.actualBoundingBoxAscent) yb = cy + (m.actualBoundingBoxAscent - (m.actualBoundingBoxDescent || 0)) / 2;
+      if (m.fontBoundingBoxAscent) { fA = m.fontBoundingBoxAscent / F; fD = m.fontBoundingBoxDescent / F; }
+    } catch (e) {}
     var lx = cx - (ML + GAP + wtw) / 2; mxL = lx + ML / 2; wx = lx + ML + GAP;
     var r = $('oiWcr'); r.setAttribute('y', cy - F); r.setAttribute('height', F * 2); r.setAttribute('x', wx - .2 * V); r.setAttribute('width', wtw + 3 * V);
   }
@@ -66,7 +74,7 @@
     burst('oiS1', cx, cy, t - tc, MB * .62 * .62, 5 * V, CR, 10, 1.1 * V, .3);
     var s = oBack((t - 1.62) / .6, 1.4);
     wt.setAttribute('fill', CR); wt.setAttribute('x', wx - (1 - s) * (wtw * .55 + GAP));
-    letters.forEach(function (l) { l.setAttribute('y', cy + F * .04); l.setAttribute('fill-opacity', t > 1.62 ? 1 : 0); });
+    letters.forEach(function (l) { l.setAttribute('y', yb); l.setAttribute('fill-opacity', t > 1.62 ? 1 : 0); });
     var ix = wx + wtw, iy = cy - F * .42; try { var e = wt.getExtentOfChar(11); ix = e.x + e.width / 2; iy = e.y + e.height * .2; } catch (_) {}
     burst('oiS2', ix, iy, t - 2.35, 1.6 * V, 3.2 * V, CR, 8, .6 * V, .4);
   }
@@ -80,7 +88,7 @@
     /* measured every frame: the header is still sliding in while the logo flies, so it lands exactly where the header logo is */
     var lg = document.querySelector('.hx-logo svg'), wm = document.querySelector('.hx-wm');
     if (lg) { var r = lg.getBoundingClientRect(); dest.x = r.left + r.width / 2; dest.y = r.top + r.height / 2; dest.k = r.width / ML; } else { dest.x = mxL; dest.y = cy; dest.k = 1; }
-    if (wm) { var q = wm.getBoundingClientRect(); dest.wx = q.left; dest.wy = q.top + q.height / 2; dest.wk = parseFloat(getComputedStyle(wm).fontSize) / F; } else { dest.wx = wx; dest.wy = cy; dest.wk = 1; }
+    if (wm) { var q = wm.getBoundingClientRect(); dest.wx = q.left; var fs = parseFloat(getComputedStyle(wm).fontSize); dest.wy = q.top + (fs - (fA + fD) * fs) / 2 + fA * fs; dest.wk = fs / F; } else { dest.wx = wx; dest.wy = yb; dest.wk = 1; }
     if (!lg) {   /* a page without the new header (e.g. the waitlist page): the logo shrinks a little and fades, no flight */
       var f = ioC(u / .33), z = L(1, .85, f), svg = el.querySelector('.oi-svg');
       svg.style.opacity = (1 - f).toFixed(3);
@@ -89,8 +97,8 @@
     }
     var e = ioC(u), k = L(1, dest.k, e), dx = (dest.x - mxL) * e, dy = (dest.y - cy) * e;
     $('oiAll').setAttribute('transform', 'translate(' + (mxL + dx) + ' ' + (cy + dy) + ') scale(' + k + ') translate(' + -mxL + ' ' + -cy + ')');
-    var k2 = L(1, dest.wk, e), wx2 = L(wx, dest.wx, e), wy2 = L(cy, dest.wy, e);
-    $('oiW').setAttribute('transform', 'translate(' + wx2 + ' ' + wy2 + ') scale(' + k2 + ') translate(' + -wx + ' ' + -cy + ')');
+    var k2 = L(1, dest.wk, e), wx2 = L(wx, dest.wx, e), wy2 = L(yb, dest.wy, e);
+    $('oiW').setAttribute('transform', 'translate(' + wx2 + ' ' + wy2 + ') scale(' + k2 + ') translate(' + -wx + ' ' + -yb + ')');
     $('oiA').setAttribute('stroke', mix(CR, dest.ink, u * 1.4)); $('oiB').setAttribute('stroke', mix(DK, dest.acc, u * 1.4));
     wt.setAttribute('fill', mix(CR, dest.ink, u * 1.4));
     letters.forEach(function (l, i) { if (i > 8) l.setAttribute('fill', mix(CR, dest.acc, u * 1.4)); });
