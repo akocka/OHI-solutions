@@ -26,7 +26,7 @@
   var lerpP = function (a, b, k) { return a.map(function (v, i) { return L(v, b[i], typeof k == 'function' ? k(i >> 1) : k); }); };
 
   var el = document.createElement('div'); el.className = 'ohi-intro'; el.setAttribute('aria-hidden', 'true');
-  el.innerHTML = '<i class="oi-bg"></i><svg class="oi-svg" xmlns="' + NS + '"><g id="oiAll"><g id="oiMark"><path id="oiA" fill="none" stroke-linecap="square" stroke-width="12" pathLength="1"/><path id="oiB" fill="none" stroke-linecap="square" stroke-width="12" pathLength="1"/></g>' +
+  el.innerHTML = '<i class="oi-bg"></i><svg class="oi-svg" xmlns="' + NS + '"><g id="oiAll"><g id="oiMark"><path id="oiA" fill="none" stroke-linecap="square" stroke-width="11" pathLength="1"/><path id="oiB" fill="none" stroke-linecap="square" stroke-width="11" pathLength="1"/></g>' +
     '<g id="oiS1"></g><rect id="oiTA"/><rect id="oiTB"/></g><g id="oiW"><defs><clipPath id="oiWc"><rect id="oiWcr"/></clipPath></defs><g clip-path="url(#oiWc)"><g id="oiWord"></g></g><g id="oiS2"></g></g></svg>' +
     '<button class="oi-skip" type="button">Sari peste</button>';
   var $ = function (id) { return el.querySelector('#' + id); };
@@ -36,7 +36,7 @@
     W = innerWidth; H = innerHeight; V = Math.min(W, H) / 100; cx = W / 2; cy = H / 2;
     var P = H > W; MB = (P ? 40 : 34) * V; ML = 13.5 * V; F = (P ? 10 : 9.6) * V; GAP = 3 * V;
     var word = $('oiWord'); word.innerHTML = '';
-    wt = document.createElementNS(NS, 'text'); wt.setAttribute('font-family', 'DM Sans'); wt.setAttribute('font-weight', '500'); wt.setAttribute('font-size', F); wt.setAttribute('dominant-baseline', 'central');
+    wt = document.createElementNS(NS, 'text'); wt.setAttribute('font-family', 'DM Sans'); wt.setAttribute('font-weight', '500'); wt.setAttribute('font-size', F); wt.setAttribute('dominant-baseline', 'central'); wt.setAttribute('letter-spacing', (-.02 * F).toFixed(2));
     letters = 'creative ohi'.split('').map(function (c) { var s = document.createElementNS(NS, 'tspan'); s.textContent = c; wt.appendChild(s); return s; });
     word.appendChild(wt); wtw = wt.getBBox().width;
     var lx = cx - (ML + GAP + wtw) / 2; mxL = lx + ML / 2; wx = lx + ML + GAP;
@@ -74,11 +74,13 @@
   var dest = null;
   function handover(u) {
     if (!dest) {
-      var lg = document.querySelector('.hx-logo svg'), wm = document.querySelector('.hx-wm'), cs = getComputedStyle(html), ink = (cs.getPropertyValue('--ink') || '').trim(), acc = (cs.getPropertyValue('--acc') || '').trim();
+      var cs = getComputedStyle(html), ink = (cs.getPropertyValue('--ink') || '').trim(), acc = (cs.getPropertyValue('--acc') || '').trim();
       dest = { ink: /^#[0-9a-f]{6}$/i.test(ink) ? ink : '#2A251B', acc: /^#[0-9a-f]{6}$/i.test(acc) ? acc : '#C4521F' };
-      if (lg) { var r = lg.getBoundingClientRect(); dest.x = r.left + r.width / 2; dest.y = r.top + r.height / 2; dest.k = r.width / ML; } else { dest.x = mxL; dest.y = cy; dest.k = 1; }
-      if (wm) { var q = wm.getBoundingClientRect(); dest.wx = q.left; dest.wy = q.top + q.height / 2; dest.wk = parseFloat(getComputedStyle(wm).fontSize) / F; } else { dest.wx = wx; dest.wy = cy; dest.wk = 1; }
     }
+    /* measured every frame: the header is still sliding in while the logo flies, so it lands exactly where the header logo is */
+    var lg = document.querySelector('.hx-logo svg'), wm = document.querySelector('.hx-wm');
+    if (lg) { var r = lg.getBoundingClientRect(); dest.x = r.left + r.width / 2; dest.y = r.top + r.height / 2; dest.k = r.width / ML; } else { dest.x = mxL; dest.y = cy; dest.k = 1; }
+    if (wm) { var q = wm.getBoundingClientRect(); dest.wx = q.left; dest.wy = q.top + q.height / 2; dest.wk = parseFloat(getComputedStyle(wm).fontSize) / F; } else { dest.wx = wx; dest.wy = cy; dest.wk = 1; }
     var e = ioC(u), k = L(1, dest.k, e), dx = (dest.x - mxL) * e, dy = (dest.y - cy) * e;
     $('oiAll').setAttribute('transform', 'translate(' + (mxL + dx) + ' ' + (cy + dy) + ') scale(' + k + ') translate(' + -mxL + ' ' + -cy + ')');
     var k2 = L(1, dest.wk, e), wx2 = L(wx, dest.wx, e), wy2 = L(cy, dest.wy, e);
