@@ -143,3 +143,9 @@
 .st-n b{font-size:14.5px;color:#2A251B}
 @media(min-width:861px){.st-res{grid-template-columns:repeat(3,minmax(0,1fr));width:min(980px,100%);margin-top:44px}}
 @media(max-width:860px){.st-res{margin-top:30px}}
+
+/* footer logo: the new mark + wordmark */
+.ft .ft-logo{gap:10px;text-decoration:none}
+.ft .ft-logo svg{height:26px;width:26px}
+.ft .ft-logo span{font:500 17px "DM Sans",var(--f);color:var(--deepink)}
+.ft .ft-logo b{font-weight:500;color:var(--acc)}

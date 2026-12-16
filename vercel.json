@@ -38,6 +38,11 @@
   ],
   "redirects": [
     {
+      "source": "/",
+      "destination": "/acasa",
+      "permanent": false
+    },
+    {
       "source": "/inscriere",
       "destination": "/",
       "permanent": false
