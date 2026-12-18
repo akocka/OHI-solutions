@@ -48,7 +48,7 @@
       '<div class="fm-g">' + v.f.map(function (x) { return FIELD[x]; }).join('') + '</div>' +
       '<input class="fm-hp" name="company" tabindex="-1" autocomplete="off" aria-hidden="true">' +
       '<div class="fm-end"><button type="submit" class="fm-go"><span>' + v.go + '</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>' +
-      '<p class="fm-alt">sau sună-ne: <a href="tel:+40740267706">0740 267 706</a></p></div>' +
+      '<p class="fm-alt">sau sună-ne: <a href="tel:+40740267706">0740 267 706</a> · <a href="mailto:creativeohi2026@gmail.com">creativeohi2026@gmail.com</a></p></div>' +
       '<p class="fm-msg" role="status" aria-live="polite"></p>' +
       '<p class="fm-note">Folosim datele doar ca să te contactăm despre această cerere.</p>';
     var t0 = Date.now(), sent = false, msgEl = f.querySelector('.fm-msg'), go = f.querySelector('.fm-go');

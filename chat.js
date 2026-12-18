@@ -24,7 +24,7 @@
         '<div class="qf-bar" role="progressbar" aria-valuemin="1" aria-valuemax="' + Q.length + '"><i></i></div><span class="qf-n"></span></div>' +
       '<div class="qf-stage" aria-live="polite"></div>' +
       '<input class="ch-hp" name="company" tabindex="-1" autocomplete="off" aria-hidden="true">' +
-      '<p class="ch-note">Folosim datele doar ca să te contactăm. Sau sună: <a href="tel:+40740267706">0740 267 706</a></p>' +
+      '<p class="ch-note">Folosim datele doar ca să te contactăm. Sau sună: <a href="tel:+40740267706">0740 267 706</a> · <a href="mailto:creativeohi2026@gmail.com">creativeohi2026@gmail.com</a></p>' +
     '</form>';
   var form = host.querySelector('.qf'), stage = host.querySelector('.qf-stage'), back = host.querySelector('.qf-back'),
       bar = host.querySelector('.qf-bar'), num = host.querySelector('.qf-n'), hp = form.company;
