@@ -73,7 +73,7 @@ function start(wrap) {
   inkMat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed += normalize(normal) * 0.03;'); };
   const ink = new T.Mesh(band.geometry, inkMat);
   const CER = { c: new T.Color('#E9E1D3'), m: 0, r: .46 }, MET = { c: new T.Color('#E8D4B2'), m: 1, r: .2 };
-  let wT = 0, wM = 0;   // weights: cartoon, metal (ceramic is what is left)
+  let wT = -1, wM = -1;   // -1 forces the first setLook; weights: cartoon, metal (ceramic is what is left)
   function setLook(t, m) {
     wT = t; wM = m;
     bandMat.color.copy(CER.c).lerp(MET.c, m); bandMat.metalness = m; bandMat.roughness = CER.r + (MET.r - CER.r) * m;
