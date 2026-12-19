@@ -51,10 +51,20 @@ async function readJson(req, maxBytes) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
 }
 
+// Supabase accepts two kinds of keys: older ones are JWTs (three dot-separated parts) and go in both
+// headers; newer ones (sb_publishable_..., sb_secret_...) must only be sent as "apikey", with the
+// user's own login token (if any) as Authorization.
+function keyHeaders(key, token) {
+  const h = { apikey: key };
+  if (token) h.Authorization = 'Bearer ' + token;
+  else if (key.split('.').length === 3) h.Authorization = 'Bearer ' + key;
+  return h;
+}
+
 // Supabase REST call. `token` = the user's own token (RLS applies) or null for the service role.
 async function db(path, { method = 'GET', body, token, prefer } = {}) {
   const key = token ? env('SUPABASE_ANON_KEY') : env('SUPABASE_SERVICE_ROLE_KEY');
-  const headers = { apikey: key, Authorization: 'Bearer ' + (token || key), 'Content-Type': 'application/json' };
+  const headers = Object.assign({ 'Content-Type': 'application/json' }, keyHeaders(key, token));
   if (prefer) headers.Prefer = prefer;
   const r = await fetch(env('SUPABASE_URL') + '/rest/v1/' + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
   const text = await r.text();
@@ -67,7 +77,7 @@ async function user(req) {
   const h = String(req.headers.authorization || '');
   const token = h.startsWith('Bearer ') ? h.slice(7) : '';
   if (!token || token.length > 4096) return null;
-  const r = await fetch(env('SUPABASE_URL') + '/auth/v1/user', { headers: { apikey: env('SUPABASE_ANON_KEY'), Authorization: 'Bearer ' + token } });
+  const r = await fetch(env('SUPABASE_URL') + '/auth/v1/user', { headers: keyHeaders(env('SUPABASE_ANON_KEY'), token) });
   if (!r.ok) return null;
   const u = await r.json();
   return u && u.id ? { id: u.id, token } : null;
@@ -95,4 +105,4 @@ function guard(handler) {
   };
 }
 
-module.exports = { env, missing, send, sameOrigin, limited, ipOf, readJson, db, user, siteRole, clean, guard };
+module.exports = { keyHeaders, env, missing, send, sameOrigin, limited, ipOf, readJson, db, user, siteRole, clean, guard };

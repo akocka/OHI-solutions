@@ -27,7 +27,7 @@ module.exports = L.guard(async (req, res) => {
   if (!uid) {
     const origin = 'https://' + (req.headers['x-forwarded-host'] || req.headers.host);
     const inv = await fetch(L.env('SUPABASE_URL') + '/auth/v1/invite?redirect_to=' + encodeURIComponent(origin + '/app/'), {
-      method: 'POST', headers: { apikey: L.env('SUPABASE_SERVICE_ROLE_KEY'), Authorization: 'Bearer ' + L.env('SUPABASE_SERVICE_ROLE_KEY'), 'Content-Type': 'application/json' },
+      method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, L.keyHeaders(L.env('SUPABASE_SERVICE_ROLE_KEY'))),
       body: JSON.stringify({ email })
     });
     const j = await inv.json().catch(() => ({}));
