@@ -185,7 +185,7 @@
     if (!SB.session()) { S.loaded = false; return login(); }
     if (route() === 'parola-noua') return newPassword();
     vis(false); $('#app').innerHTML = '<div class="boot" role="status"><span class="spin"></span>Se încarcă contul…</div>';
-    loadAll().then(function () { render(); if (!S.sites.length) newSiteDialog(true); }, function (e) {
+    loadAll().then(function () { render(); if (!S.sites.length) SB.api('admin', { action: 'me' }).then(function () { location.replace('/admin/'); }, function () { newSiteDialog(true); }); }, function (e) {
       if (e && (e.status === 401 || e.code === 'refresh_token_not_found' || e.code === 'bad_jwt')) { SB.signOut(); return login('Sesiunea a expirat. Intră din nou în cont.'); }
       $('#app').innerHTML = '<div class="boot"><p>' + (e && e.code === 'not_configured' ? 'Contul nu e încă legat la baza de date.' : 'Nu am putut încărca contul.') + '</p><button class="bt bt-p" type="button" data-act="retry">Încearcă din nou</button></div>';
     });
@@ -652,6 +652,7 @@
         if (who !== 'voi') return sid;
         var body = 'Vreau să-mi faceți voi site-ul.\nFirma: ' + name + '\nTip: ' + T.name + (city ? '\nOraș: ' + city : '') + (tel ? '\nTelefon: ' + tel : '') + (f.d.value.trim() ? '\nCe vreau pe site: ' + f.d.value.trim() : '');
         return SB.select('sites', 'select=org_id&id=eq.' + sid).then(function (r) {
+          SB.rpc('set_build_mode', { p_org: r[0].org_id, p_mode: 'ohi' }).catch(function () {});
           return SB.insert('tickets', { org_id: r[0].org_id, site_id: sid, subject: 'Vreau să-mi faceți site-ul' }).then(function (tk) { return SB.insert('ticket_messages', { ticket_id: tk[0].id, body: body }); });
         }).then(function () { return sid; }, function () { return sid; });
       };
