@@ -1,0 +1,66 @@
+// POST /api/admin { action, ... } — the OHI team's admin page. Every call checks the login token,
+// then checks in the database that this person is OHI staff (private.staff). Clients get 403.
+//   me                                   -> { staff: true }
+//   clients                              -> all client businesses with plan, payment, deadline, notes
+//   update  { org, plan, billing, started, due, note }
+//   tickets                              -> open support tickets with their messages
+//   reply   { ticket, body, close }      -> answer as OHI
+'use strict';
+const L = require('./_lib');
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const PLANS = ['trial', 'basic', 'pro', 'ultra'];
+const BILLING = ['none', 'pending', 'active', 'past_due', 'cancelled'];
+const day = (v) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v + 'T12:00:00Z' : null);
+
+module.exports = L.guard(async (req, res) => {
+  res.setHeader('X-Robots-Tag', 'noindex');
+  if (req.method !== 'POST') return L.send(res, 405, { error: 'method' });
+  if (!L.sameOrigin(req)) return L.send(res, 403, { error: 'origin' });
+  if (L.missing('SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY').length) return L.send(res, 503, { error: 'not_configured' });
+
+  const u = await L.user(req);
+  if (!u) return L.send(res, 401, { error: 'login' });
+  if (L.limited('adm:' + u.id, 240, 10 * 60 * 1000)) return L.send(res, 429, { error: 'slow_down' });
+  const staff = await L.db('rpc/admin_is_staff', { method: 'POST', body: { p_user: u.id } });
+  if (staff !== true) return L.send(res, 403, { error: 'forbidden' });
+
+  const b = await L.readJson(req, 16 * 1024);
+  switch (b.action) {
+    case 'me':
+      return L.send(res, 200, { staff: true });
+
+    case 'clients': {
+      const list = await L.db('rpc/admin_clients', { method: 'POST', body: { p_user: u.id } });
+      return L.send(res, 200, { clients: list || [] });
+    }
+
+    case 'update': {
+      if (!UUID.test(b.org || '')) return L.send(res, 400, { error: 'org' });
+      const plan = PLANS.includes(b.plan) ? b.plan : null;
+      const billing = BILLING.includes(b.billing) ? b.billing : null;
+      const note = b.note == null ? null : L.clean(b.note, 4000);
+      await L.db('rpc/admin_update_client', { method: 'POST', body: {
+        p_user: u.id, p_org: b.org, p_plan: plan, p_billing: billing, p_started: day(b.started), p_due: day(b.due), p_note: note } });
+      return L.send(res, 200, { ok: true });
+    }
+
+    case 'tickets': {
+      const t = await L.db('tickets?select=id,org_id,subject,status,created_at,orgs(name),ticket_messages(id,body,staff,created_at)'
+        + '&status=neq.closed&order=created_at.desc&limit=100&ticket_messages.order=created_at.asc');
+      return L.send(res, 200, { tickets: t || [] });
+    }
+
+    case 'reply': {
+      if (!UUID.test(b.ticket || '')) return L.send(res, 400, { error: 'ticket' });
+      const body = L.clean(b.body, 8000);
+      if (body.length < 1 && !b.close) return L.send(res, 400, { error: 'body' });
+      if (body) await L.db('ticket_messages', { method: 'POST', body: { ticket_id: b.ticket, author: u.id, body, staff: true }, prefer: 'return=minimal' });
+      await L.db('tickets?id=eq.' + b.ticket, { method: 'PATCH', body: { status: b.close ? 'closed' : 'waiting' }, prefer: 'return=minimal' });
+      return L.send(res, 200, { ok: true });
+    }
+
+    default:
+      return L.send(res, 400, { error: 'action' });
+  }
+});

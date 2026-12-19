@@ -1,0 +1,194 @@
+/* OHI admin page. Login uses the same account system as /app/. Every request goes to /api/admin,
+   which checks that the signed-in person is OHI staff. All text from the database is set with
+   textContent (never as HTML). */
+(function () {
+  'use strict';
+  var SB = window.OHI_SB, main = document.getElementById('main'), dlg = document.getElementById('dlg');
+  var PLAN = { trial: 'Probă', basic: 'Basic', pro: 'Pro', ultra: 'Ultra' };
+  var PRICE = { basic: 155, pro: 345, ultra: 1160 };
+  var DAYS = { basic: 11, pro: 8, ultra: 6 };                     // promised delivery (upper end)
+  var BILL = { none: 'Neplătit', pending: 'Plată în așteptare', active: 'Plătit', past_due: 'Restanță', cancelled: 'Anulat' };
+  var state = { tab: 'clients', filter: 'all', clients: [], tickets: [] };
+
+  function el(tag, attrs, kids) {
+    var e = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      if (k === 'text') e.textContent = attrs[k];
+      else if (k === 'on') Object.keys(attrs.on).forEach(function (ev) { e.addEventListener(ev, attrs.on[ev]); });
+      else if (attrs[k] !== null && attrs[k] !== undefined && attrs[k] !== false) e.setAttribute(k, attrs[k]);
+    });
+    (kids || []).forEach(function (c) { if (c) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return e;
+  }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+  function toast(t) { var x = el('div', { class: 'toast', role: 'status', text: t }); document.body.appendChild(x); setTimeout(function () { x.remove(); }, 2600); }
+  function api(action, extra) { var b = extra || {}; b.action = action; return SB.api('admin', b); }
+  var dayStr = function (iso) { return iso ? String(iso).slice(0, 10) : ''; };
+  var today = function () { return new Date().toISOString().slice(0, 10); };
+  function addDays(d, n) { var x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
+  function fmt(iso) { try { return new Date(iso).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } }
+
+  /* ---------- login ---------- */
+  function showLogin(msg) {
+    document.getElementById('out').hidden = true;
+    clear(main);
+    var err = el('p', { class: 'err', role: 'alert', text: msg || '' });
+    var email = el('input', { class: 'in', type: 'email', autocomplete: 'username', required: true });
+    var pass = el('input', { class: 'in', type: 'password', autocomplete: 'current-password', required: true });
+    var btn = el('button', { class: 'btn', type: 'submit', text: 'Intră' });
+    var f = el('form', { class: 'login', on: { submit: function (e) {
+      e.preventDefault(); btn.disabled = true; err.textContent = '';
+      SB.signIn(email.value.trim(), pass.value).then(start, function () { err.textContent = 'E-mail sau parolă greșită.'; btn.disabled = false; });
+    } } }, [el('h1', { text: 'Admin OHI' }), el('p', { class: 'muted', text: 'Intră cu contul de echipă OHI.' }),
+      el('label', { class: 'fl' }, [el('span', { text: 'E-mail' }), email]),
+      el('label', { class: 'fl' }, [el('span', { text: 'Parolă' }), pass]), err, btn]);
+    main.appendChild(f); email.focus();
+  }
+
+  function start() {
+    if (!SB.session()) return showLogin();
+    api('me').then(function () {
+      document.getElementById('out').hidden = false;
+      load();
+    }, function (e) {
+      if (e.status === 401) { SB.signOut(); return showLogin('Sesiunea a expirat. Intră din nou.'); }
+      if (e.status === 403) { clear(main); main.appendChild(el('div', { class: 'login' }, [el('h1', { text: 'Fără acces' }),
+        el('p', { class: 'muted', text: 'Contul acesta nu face parte din echipa OHI.' }),
+        el('button', { class: 'ghost', text: 'Ieși', on: { click: function () { SB.signOut(); showLogin(); } } })])); return; }
+      clear(main); main.appendChild(el('p', { class: 'pad err', text: 'Serverul nu răspunde acum. Încearcă din nou peste un minut.' }));
+    });
+  }
+  document.getElementById('out').addEventListener('click', function () { SB.signOut(); showLogin(); });
+
+  /* ---------- data ---------- */
+  function load() {
+    Promise.all([api('clients'), api('tickets')]).then(function (r) {
+      state.clients = r[0].clients || []; state.tickets = r[1].tickets || []; render();
+    }, function () { clear(main); main.appendChild(el('p', { class: 'pad err', text: 'Nu am putut încărca datele. Reîncarcă pagina.' })); });
+  }
+
+  function dueInfo(c) {
+    if (!c.delivery_due) return null;
+    var d = Math.ceil((new Date(c.delivery_due) - Date.now()) / 86400000);
+    if (d < 0) return { t: 'Întârziat ' + (-d) + (d === -1 ? ' zi' : ' zile'), cls: 'late' };
+    if (d === 0) return { t: 'Livrare azi', cls: 'soon' };
+    return { t: 'Livrare în ' + d + (d === 1 ? ' zi' : ' zile'), cls: d <= 2 ? 'soon' : '' };
+  }
+  var FILTERS = [['all', 'Toți'], ['todo', 'De activat'], ['active', 'Activi'], ['late', 'Restanțe'], ['ohi', 'Îl facem noi']];
+  function match(c, f) {
+    if (f === 'todo') return c.billing === 'none' || c.billing === 'pending';
+    if (f === 'active') return c.billing === 'active';
+    if (f === 'late') return c.billing === 'past_due';
+    if (f === 'ohi') return c.build_mode === 'ohi';
+    return true;
+  }
+
+  function render() {
+    clear(main);
+    var w = el('div', { class: 'wrap' });
+    var open = state.tickets.length;
+    var tabs = el('div', { class: 'tabs', role: 'tablist' }, [
+      el('button', { class: 'tab', role: 'tab', 'aria-selected': String(state.tab === 'clients'), on: { click: function () { state.tab = 'clients'; render(); } } }, ['Clienți', el('b', { text: String(state.clients.length) })]),
+      el('button', { class: 'tab', role: 'tab', 'aria-selected': String(state.tab === 'support'), on: { click: function () { state.tab = 'support'; render(); } } }, ['Suport', open ? el('b', { text: String(open) }) : null])
+    ]);
+    w.appendChild(tabs);
+    w.appendChild(state.tab === 'clients' ? clientsView() : supportView());
+    main.appendChild(w);
+  }
+
+  function clientsView() {
+    var box = el('div');
+    var chips = el('div', { class: 'chips' });
+    FILTERS.forEach(function (f) {
+      var n = state.clients.filter(function (c) { return match(c, f[0]); }).length;
+      chips.appendChild(el('button', { class: 'chip', 'aria-pressed': String(state.filter === f[0]), text: f[1] + ' (' + n + ')',
+        on: { click: function () { state.filter = f[0]; render(); } } }));
+    });
+    box.appendChild(chips);
+    var list = el('div', { class: 'list' });
+    var rows = state.clients.filter(function (c) { return match(c, state.filter); });
+    if (!rows.length) list.appendChild(el('div', { class: 'empty', text: state.clients.length ? 'Niciun client în această listă.' : 'Încă nu ai clienți. Când cineva se înscrie, apare aici.' }));
+    rows.forEach(function (c) {
+      var due = dueInfo(c);
+      list.appendChild(el('button', { class: 'cl', on: { click: function () { edit(c); } } }, [
+        el('h3', { text: c.name }),
+        due ? el('span', { class: 'due ' + due.cls, text: due.t }) : el('span', { class: 'due muted', text: 'Fără termen' }),
+        el('span', { class: 'sub', text: (c.owner_email || 'fără e-mail') + ' · înscris ' + fmt(c.created_at) }),
+        el('div', { class: 'tags' }, [
+          el('span', { class: 'tg plan', text: PLAN[c.plan] || c.plan }),
+          el('span', { class: 'tg ' + c.billing, text: BILL[c.billing] || c.billing }),
+          c.build_mode === 'ohi' ? el('span', { class: 'tg ohi', text: 'Îl facem noi' }) : null,
+          c.open_tickets ? el('span', { class: 'tg', text: c.open_tickets + (c.open_tickets === 1 ? ' tichet' : ' tichete') }) : null,
+          c.leads_30d ? el('span', { class: 'tg', text: c.leads_30d + ' cereri / 30 zile' }) : null
+        ])
+      ]));
+    });
+    box.appendChild(list);
+    return box;
+  }
+
+  function edit(c) {
+    clear(dlg);
+    var plan = el('select', { class: 'in' }, Object.keys(PLAN).map(function (k) { return el('option', { value: k, text: PLAN[k] + (PRICE[k] ? ' · ' + PRICE[k] + ' lei/lună' : ''), selected: c.plan === k ? 'selected' : null }); }));
+    var bill = el('select', { class: 'in' }, Object.keys(BILL).map(function (k) { return el('option', { value: k, text: BILL[k], selected: c.billing === k ? 'selected' : null }); }));
+    var started = el('input', { class: 'in', type: 'date', value: dayStr(c.plan_started_at) });
+    var due = el('input', { class: 'in', type: 'date', value: dayStr(c.delivery_due) });
+    var note = el('textarea', { class: 'in', maxlength: '4000', placeholder: 'Ce ați vorbit, ce mai trebuie, când suni din nou…' });
+    note.value = c.note || '';
+    function autoDue() { if (!due.value && started.value && DAYS[plan.value]) due.value = addDays(started.value, DAYS[plan.value]); }
+    plan.addEventListener('change', function () { if (started.value && DAYS[plan.value]) due.value = addDays(started.value, DAYS[plan.value]); });
+    started.addEventListener('change', autoDue);
+    var err = el('p', { class: 'err', role: 'alert' });
+    var save = el('button', { class: 'btn o', type: 'submit', text: 'Salvează' });
+    var site = (c.sites || [])[0];
+    var form = el('form', { on: { submit: function (e) {
+      e.preventDefault(); save.disabled = true; err.textContent = '';
+      api('update', { org: c.id, plan: plan.value, billing: bill.value, started: started.value || null, due: due.value || null, note: note.value })
+        .then(function () { dlg.close(); toast('Salvat'); load(); }, function () { err.textContent = 'Nu s-a salvat. Încearcă din nou.'; save.disabled = false; });
+    } } }, [
+      el('div', { class: 'dh' }, [el('h2', { text: c.name }), el('button', { class: 'ghost', type: 'button', text: 'Închide', on: { click: function () { dlg.close(); } } })]),
+      el('div', { class: 'db' }, [
+        el('div', { class: 'facts' }, [
+          c.owner_email ? el('span', {}, ['E-mail: ', el('a', { href: 'mailto:' + c.owner_email, text: c.owner_email })]) : null,
+          el('span', { text: 'Înscris: ' + fmt(c.created_at) + (c.build_mode === 'ohi' ? ' · vrea să-l facem noi' : ' · îl face singur') }),
+          site ? el('span', { text: 'Site: ' + site.name + ' (' + site.slug + ') · ' + site.status }) : el('span', { text: 'Încă nu are site.' })
+        ]),
+        el('div', { class: 'row2' }, [el('label', { class: 'fl' }, [el('span', { text: 'Plan' }), plan]), el('label', { class: 'fl' }, [el('span', { text: 'Plată' }), bill])]),
+        el('div', { class: 'row2' }, [el('label', { class: 'fl' }, [el('span', { text: 'Început plan' }), started]), el('label', { class: 'fl' }, [el('span', { text: 'Termen livrare' }), due])]),
+        el('label', { class: 'fl' }, [el('span', { text: 'Notițele tale (clientul nu le vede)' }), note]),
+        err, el('div', { class: 'actions' }, [save])
+      ])
+    ]);
+    dlg.appendChild(form);
+    dlg.showModal();
+  }
+
+  function supportView() {
+    var list = el('div', { class: 'list' });
+    if (!state.tickets.length) list.appendChild(el('div', { class: 'empty', text: 'Niciun tichet deschis.' }));
+    state.tickets.forEach(function (t) {
+      var box = el('div', { class: 'tk' }, [
+        el('h3', { text: t.subject }),
+        el('span', { class: 'muted', text: ((t.orgs && t.orgs.name) || 'Client') + ' · ' + fmt(t.created_at) + (t.status === 'waiting' ? ' · așteaptă clientul' : ' · nou') })
+      ]);
+      (t.ticket_messages || []).forEach(function (m) {
+        box.appendChild(el('div', { class: 'msg' + (m.staff ? ' staff' : '') }, [el('small', { text: (m.staff ? 'OHI' : 'Client') + ' · ' + fmt(m.created_at) }), m.body]));
+      });
+      var ta = el('textarea', { class: 'in', maxlength: '8000', placeholder: 'Răspunsul tău…', 'aria-label': 'Răspuns' });
+      function send(close) {
+        if (!ta.value.trim() && !close) return;
+        api('reply', { ticket: t.id, body: ta.value, close: !!close }).then(function () { toast(close ? 'Tichet închis' : 'Răspuns trimis'); load(); },
+          function () { toast('Nu s-a trimis. Încearcă din nou.'); });
+      }
+      box.appendChild(ta);
+      box.appendChild(el('div', { class: 'actions' }, [
+        el('button', { class: 'btn o', type: 'button', text: 'Trimite', on: { click: function () { send(false); } } }),
+        el('button', { class: 'ghost', type: 'button', text: 'Trimite și închide', on: { click: function () { send(true); } } })
+      ]));
+      list.appendChild(box);
+    });
+    return list;
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
