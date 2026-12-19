@@ -66,4 +66,92 @@ revoke all on function private.audit_org() from public, anon, authenticated;
 create trigger orgs_audit after update of plan, billing, plan_started_at, delivery_due, build_mode on public.orgs
   for each row execute function private.audit_org();
 
+-- ------------------------------------------------------------ server-only entry points for /admin
+-- Our API calls these with the service role after it has checked the caller's sign-in token.
+-- Each one checks again that the caller user is OHI staff. Nobody else can execute them.
+create or replace function public.admin_is_staff(p_user uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from private.staff where user_id = p_user);
+$$;
+
+create or replace function public.admin_clients(p_user uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.admin_is_staff(p_user) then raise exception 'not staff' using errcode = '42501'; end if;
+  return coalesce((select jsonb_agg(c order by c->>'created_at' desc) from (
+    select jsonb_build_object(
+      'id', o.id, 'name', o.name, 'plan', o.plan, 'billing', o.billing, 'build_mode', o.build_mode,
+      'plan_started_at', o.plan_started_at, 'delivery_due', o.delivery_due, 'created_at', o.created_at,
+      'owner_email', (select u.email from public.memberships m join auth.users u on u.id = m.user_id
+                      where m.org_id = o.id and m.role = 'owner' limit 1),
+      'sites', (select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'slug', s.slug, 'name', s.name, 'status', s.status, 'kind', s.kind)), '[]'::jsonb)
+                from public.sites s where s.org_id = o.id),
+      'open_tickets', (select count(*) from public.tickets t where t.org_id = o.id and t.status <> 'closed'),
+      'leads_30d', (select count(*) from public.leads l join public.sites s on s.id = l.site_id
+                    where s.org_id = o.id and l.created_at > now() - interval '30 days'),
+      'note', (select a.note from private.client_admin a where a.org_id = o.id)
+    ) c from public.orgs o
+    where not exists (select 1 from public.memberships m join private.staff st on st.user_id = m.user_id where m.org_id = o.id)
+  ) x), '[]'::jsonb);
+end $$;
+
+create or replace function public.admin_update_client(p_user uuid, p_org uuid, p_plan text, p_billing text,
+  p_started timestamptz, p_due timestamptz, p_note text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.admin_is_staff(p_user) then raise exception 'not staff' using errcode = '42501'; end if;
+  update public.orgs set plan = coalesce(p_plan, plan), billing = coalesce(p_billing, billing),
+         plan_started_at = coalesce(p_started, plan_started_at), delivery_due = coalesce(p_due, delivery_due)
+   where id = p_org;
+  if not found then raise exception 'no such client' using errcode = 'P0002'; end if;
+  if p_note is not null then
+    insert into private.client_admin (org_id, note) values (p_org, p_note)
+      on conflict (org_id) do update set note = excluded.note, updated_at = now();
+  end if;
+  insert into public.audit_log (org_id, actor, action, target) values (p_org, p_user, 'admin.update', coalesce(p_plan, '') || '/' || coalesce(p_billing, ''));
+end $$;
+
+-- new-client alerts: which businesses have not been announced yet (and mark them as announced)
+create or replace function public.admin_take_new_clients() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare r jsonb;
+begin
+  with fresh as (
+    select o.id, o.name, o.build_mode, o.created_at from public.orgs o
+    where o.created_at > now() - interval '2 days'
+      and not exists (select 1 from private.client_admin a where a.org_id = o.id and a.notified_at is not null)
+      and not exists (select 1 from public.memberships m join private.staff st on st.user_id = m.user_id where m.org_id = o.id)
+  ), mark as (
+    insert into private.client_admin (org_id, notified_at) select id, now() from fresh
+      on conflict (org_id) do update set notified_at = now()
+  )
+  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'name', name, 'build_mode', build_mode, 'created_at', created_at)), '[]'::jsonb) into r from fresh;
+  return r;
+end $$;
+
+create or replace function public.admin_push_save(p_user uuid, p_endpoint text, p_p256dh text, p_auth text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.admin_is_staff(p_user) then raise exception 'not staff' using errcode = '42501'; end if;
+  insert into private.push_subs (endpoint, user_id, p256dh, auth) values (p_endpoint, p_user, p_p256dh, p_auth)
+    on conflict (endpoint) do update set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth;
+end $$;
+
+create or replace function public.admin_push_list() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('endpoint', endpoint, 'p256dh', p256dh, 'auth', auth)), '[]'::jsonb) from private.push_subs;
+$$;
+
+create or replace function public.admin_push_drop(p_endpoint text) returns void
+language sql security definer set search_path = '' as $$ delete from private.push_subs where endpoint = p_endpoint; $$;
+
+do $$ declare f text; begin
+  foreach f in array array['public.admin_is_staff(uuid)','public.admin_clients(uuid)',
+    'public.admin_update_client(uuid,uuid,text,text,timestamptz,timestamptz,text)','public.admin_take_new_clients()',
+    'public.admin_push_save(uuid,text,text,text)','public.admin_push_list()','public.admin_push_drop(text)'] loop
+    execute 'revoke all on function ' || f || ' from public, anon, authenticated';
+    if exists (select 1 from pg_roles where rolname = 'service_role') then execute 'grant execute on function ' || f || ' to service_role'; end if;
+  end loop;
+end $$;
+
 commit;

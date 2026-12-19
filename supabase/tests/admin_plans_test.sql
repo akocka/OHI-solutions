@@ -54,3 +54,28 @@ do $$ declare a uuid; begin
   begin update public.orgs set plan='agency' where id=a; perform pg_temp.ok(false,'old plan names refused');
   exception when others then perform pg_temp.ok(true,'old plan names refused'); end;
 end $$;
+
+-- server-only admin functions
+set role authenticated; select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-000000000001',false);
+do $$ declare ok boolean; begin
+  begin perform public.admin_clients('aaaaaaaa-0000-0000-0000-000000000001'); ok:=false; exception when others then ok:=true; end;
+  perform pg_temp.ok(ok,'clients cannot call the admin client list');
+  begin perform public.admin_take_new_clients(); ok:=false; exception when others then ok:=true; end;
+  perform pg_temp.ok(ok,'clients cannot read new-client alerts');
+  begin perform public.admin_push_list(); ok:=false; exception when others then ok:=true; end;
+  perform pg_temp.ok(ok,'clients cannot read push subscriptions via function');
+end $$;
+reset role;
+do $$ declare ok boolean; n int; begin
+  begin perform public.admin_clients('aaaaaaaa-0000-0000-0000-000000000001'); ok:=false; exception when others then ok:=true; end;
+  perform pg_temp.ok(ok,'non-staff user id is refused by admin list');
+  insert into auth.users (id, email) values ('cccccccc-0000-0000-0000-000000000003','creativeohi2026@gmail.com') on conflict do nothing;
+  insert into private.staff values ('cccccccc-0000-0000-0000-000000000003');
+  n := jsonb_array_length(public.admin_clients('cccccccc-0000-0000-0000-000000000003'));
+  perform pg_temp.ok(n >= 2,'staff sees all client businesses');
+  perform pg_temp.ok(jsonb_array_length(public.admin_take_new_clients()) >= 2,'new clients are announced once');
+  perform pg_temp.ok(jsonb_array_length(public.admin_take_new_clients()) = 0,'and not announced twice');
+  perform public.admin_update_client('cccccccc-0000-0000-0000-000000000003',(select id from public.orgs where name='[test] Firma B'),'basic','active',now(),now()+interval '9 days','sună marți');
+  perform pg_temp.ok((select billing from public.orgs where name='[test] Firma B')='active','staff can set plan and payment');
+  perform pg_temp.ok((select note from private.client_admin a join public.orgs o on o.id=a.org_id where o.name='[test] Firma B')='sună marți','staff note is saved');
+end $$;
