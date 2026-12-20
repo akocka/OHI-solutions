@@ -74,7 +74,7 @@
   function lei(n) { return n.toLocaleString('ro-RO') + ' lei'; }
   var SITE_ST = { live: 'Online', preview: 'Previzualizare publicată', progress: 'Nepublicat' };
   var ROUTES = [
-    ['acasa', 'Acasă', 'home'], ['cereri', 'Cereri', 'inbox'], ['site', 'Site-ul meu', 'edit'], ['functii', 'Pluginuri', 'plug'],
+    ['acasa', 'Acasă', 'home'], ['cereri', 'Cereri', 'inbox'], ['site', 'Site-ul meu', 'edit'], ['reguli', 'Reguli pentru clienți', 'form'], ['functii', 'Pluginuri', 'plug'],
     ['gazduire', 'Domeniu și găzduire', 'globe', 1], ['echipa', 'Echipă', 'users', 1], ['facturi', 'Plan și facturi', 'card', 1], ['ajutor', 'Ajutor', 'help']
   ];
   var route = function () { var r = (location.hash || '').replace(/^#\/?/, ''); return ROUTES.some(function (x) { return x[0] === r; }) || r === 'parola-noua' || r === 'setari' ? r : 'acasa'; };
@@ -586,6 +586,125 @@
         return '<div class="lr" style="cursor:default"><span class="lr-top"><b>' + esc(t.subject) + '</b></span><small>' + (stN[t.status] || esc(t.status)) + '</small><p style="color:var(--mute)">' + when(t.created_at) + '</p></div>';
       }).join('') || '<p class="empty">Nicio cerere încă.</p>') + '</div></section></div>';
   }
+  /* ---------- rules for customers (returns, delivery, payment, cancellations) ----------
+     A small step-by-step window. The answers are kept on the site (model.policies) and turned into a
+     "Livrare, retur și plată" questions-and-answers section (a faq block marked policy:true). */
+  var POL_DEF = { sells: [], ret: { days: 14, cond: ['nefolosit', 'ambalaj'], ship: 'client', custom: true, shop: 'schimb' },
+    del: { ways: ['curier'], area: '', cost: 'prag', costVal: '', prag: '', time: '2-4 zile lucrătoare' }, pay: { ways: ['numerar', 'card'] },
+    book: { cancelH: 24, late: 15, deposit: false }, extra: '' };
+  var POL_TXT = { online: 'Produse online', shop: 'Produse în magazin', services: 'Servicii cu programare',
+    nefolosit: 'nefolosit', ambalaj: 'în ambalajul original', eticheta: 'cu etichetele atașate',
+    curier: 'curier', ridicare: 'ridicare personală', propriu: 'transportul nostru',
+    numerar: 'numerar', card: 'card la plată', online_p: 'card online', transfer: 'transfer bancar', ramburs: 'ramburs (plata la livrare)' };
+  var deN = function (n, w) { n = +n || 0; var r = n % 100; return n + (r === 0 && n > 0 || r >= 20 ? ' de ' : ' ') + w; };
+  var listRo = function (a) { return a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' sau ' + a[a.length - 1]; };
+  function policyItems(P) {
+    var out = [], on = function (k) { return P.sells.indexOf(k) >= 0; };
+    if (on('online')) {
+      var cond = P.ret.cond.map(function (k) { return POL_TXT[k]; });
+      out.push({ q: 'Pot returna un produs comandat online?', a: 'Da. Ai ' + deN(P.ret.days, 'zile') + ' de la primirea coletului ca să returnezi produsul, fără să ne spui motivul.' +
+        (cond.length ? ' Produsul trebuie să fie ' + listRo(cond).replace(' sau ', ' și ') + '.' : '') +
+        ' Banii îi primești înapoi în cel mult 14 zile de când ne anunți. ' + (P.ret.ship === 'noi' ? 'Transportul pentru retur e pe noi.' : 'Transportul pentru retur îl plătește clientul.') +
+        (P.ret.custom ? ' Produsele făcute la comandă sau personalizate nu pot fi returnate.' : '') });
+    }
+    if (on('shop')) out.push({ q: 'Pot schimba un produs cumpărat din magazin?', a: P.ret.shop === 'schimb'
+      ? 'Da, în ' + deN(P.ret.days, 'zile') + ', cu bonul fiscal și produsul nefolosit. Produsele cu defecte le reparăm, le înlocuim sau îți dăm banii înapoi.'
+      : 'Produsele cu defecte le reparăm, le înlocuim sau îți dăm banii înapoi, conform garanției. Adu produsul și bonul fiscal.' });
+    if (on('online')) {
+      var c = P.del.cost === 'gratuit' ? 'Livrarea e gratuită.' : P.del.cost === 'fix' ? 'Livrarea costă ' + (P.del.costVal ? deN(P.del.costVal, 'lei') : '… lei') + '.' :
+        P.del.cost === 'prag' ? 'Livrarea e gratuită pentru comenzi peste ' + (P.del.prag ? deN(P.del.prag, 'lei') : '… lei') + '; sub această sumă costă ' + (P.del.costVal ? deN(P.del.costVal, 'lei') : '… lei') + '.' : 'Costul livrării ți-l spunem la telefon, înainte să confirmi comanda.';
+      out.push({ q: 'Cum livrați și cât durează?', a: 'Livrăm prin ' + listRo(P.del.ways.map(function (k) { return POL_TXT[k]; })) + (P.del.area ? ', în ' + P.del.area : '') + '. ' + c + (P.del.time ? ' Comanda ajunge de obicei în ' + P.del.time + '.' : '') });
+    }
+    if (P.pay.ways.length) out.push({ q: 'Cum pot plăti?', a: 'Poți plăti prin ' + listRo(P.pay.ways.map(function (k) { return POL_TXT[k === 'online' ? 'online_p' : k]; })) + '.' });
+    if (on('services')) out.push({ q: 'Cum anulez sau mut o programare?', a: 'Anunță-ne cu cel puțin ' + deN(P.book.cancelH, 'ore') + ' înainte și o mutăm sau o anulăm fără probleme.' +
+      (P.book.late ? ' Dacă întârzii mai mult de ' + deN(P.book.late, 'minute') + ', s-ar putea să trebuiască să mutăm programarea.' : '') + (P.book.deposit ? ' Pentru unele servicii cerem un avans, pe care îl returnăm dacă anulezi la timp.' : '') });
+    if ((P.extra || '').trim()) out.push({ q: 'Alte reguli', a: P.extra.trim().slice(0, 1500) });
+    return out;
+  }
+  function pageRules() {
+    var s = site(), P = s.model && s.model.policies, items = P ? policyItems(P) : [];
+    return '<div class="tb"><div><h1>Reguli pentru clienți</h1><p>Returul, livrarea, plata și programările, explicate clar pe site. Răspunzi la câteva întrebări și noi scriem textul.</p></div>' +
+      (can('editor') ? '<button class="bt bt-p" type="button" data-act="rules">' + (P ? 'Modifică pas cu pas' : 'Începe pas cu pas') + '</button>' : '') + '</div>' +
+      '<div class="g g2"><section class="cd"><h2>Ce văd clienții pe site</h2>' + (items.length ? '<div class="rq">' + items.map(function (it) { return '<p><b>' + esc(it.q) + '</b><br>' + esc(it.a) + '</p>'; }).join('') + '</div>' :
+        '<p class="empty">Încă nu ai completat regulile. Durează cam 2 minute.</p>') + '</section>' +
+      '<section class="cd"><h2>Bine de știut</h2><p class="sub" style="margin:0">Pentru vânzările online, legea dă clienților cel puțin 14 zile pentru retur, cu unele excepții (ex. produse făcute la comandă). Textul nostru e un punct de plecare, nu un sfat juridic: verifică-l cu un contabil sau un jurist.</p></section></div>';
+  }
+  function rulesWizard() {
+    var s = site(); if (!can('editor')) return;
+    var P = JSON.parse(JSON.stringify((s.model && s.model.policies) || POL_DEF)), at = 0;
+    var ov = document.createElement('div'); ov.className = 'dw-bg';
+    var w = document.createElement('div'); w.className = 'rw'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'Reguli pentru clienți');
+    var close = function () { ov.remove(); w.remove(); };
+    ov.addEventListener('click', close);
+    var steps = function () { var on = function (k) { return P.sells.indexOf(k) >= 0; }, a = ['ce'];
+      if (on('online') || on('shop')) a.push('retur'); if (on('online')) a.push('livrare'); a.push('plata'); if (on('services')) a.push('programari'); a.push('alte', 'rezumat'); return a; };
+    var chips = function (key, opts, multi, val) { return '<div class="rw-ch">' + opts.map(function (o) {
+      var sel = multi ? val.indexOf(o[0]) >= 0 : val === o[0];
+      return '<button type="button" class="rw-c" data-k="' + key + '" data-v="' + o[0] + '" data-m="' + (multi ? 1 : 0) + '" aria-pressed="' + sel + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>'; };
+    var num = function (key, val, unit) { return '<label class="rw-n"><input class="in" type="number" inputmode="numeric" min="0" max="999" data-n="' + key + '" value="' + esc(String(val == null ? '' : val)) + '"><span>' + unit + '</span></label>'; };
+    var txt = function (key, val, ph) { return '<input class="in" data-t="' + key + '" maxlength="80" value="' + esc(val || '') + '" placeholder="' + esc(ph) + '">'; };
+    var body = {
+      ce: function () { return '<h3>Ce vinzi?</h3><p>Alege tot ce se potrivește.</p>' + chips('sells', [['online', 'Produse online'], ['shop', 'Produse în magazin'], ['services', 'Servicii cu programare']], true, P.sells); },
+      retur: function () { var on = P.sells.indexOf('online') >= 0, shop = P.sells.indexOf('shop') >= 0;
+        return '<h3>Retur</h3>' + (on ? '<p>În câte zile poate clientul returna un produs comandat online? Legea cere cel puțin 14.</p>' + chips('ret.days', [[14, '14 zile'], [30, '30 de zile']], false, P.ret.days) +
+          '<p>Cum trebuie să fie produsul?</p>' + chips('ret.cond', [['nefolosit', 'Nefolosit'], ['ambalaj', 'În ambalajul original'], ['eticheta', 'Cu etichete']], true, P.ret.cond) +
+          '<p>Cine plătește transportul la retur?</p>' + chips('ret.ship', [['client', 'Clientul'], ['noi', 'Noi']], false, P.ret.ship) +
+          '<p>Faci produse la comandă sau personalizate?</p>' + chips('ret.custom', [[true, 'Da, nu se returnează'], [false, 'Nu']], false, P.ret.custom) : '') +
+          (shop ? '<p>' + (on ? 'Și pentru ce cumpără din magazin?' : 'Pentru ce cumpără din magazin:') + '</p>' + chips('ret.shop', [['schimb', 'Schimb sau retur cu bonul'], ['defecte', 'Doar pentru defecte']], false, P.ret.shop) + (!on ? '<p>În câte zile?</p>' + chips('ret.days', [[14, '14 zile'], [30, '30 de zile']], false, P.ret.days) : '') : ''); },
+      livrare: function () { return '<h3>Livrare</h3><p>Cum ajung produsele la client?</p>' + chips('del.ways', [['curier', 'Curier'], ['ridicare', 'Ridicare personală'], ['propriu', 'Transportul nostru']], true, P.del.ways) +
+        '<p>Unde livrezi? <small>(gol = în toată țara)</small></p>' + txt('del.area', P.del.area, 'ex. toată țara, județul Mureș') +
+        '<p>Cât costă livrarea?</p>' + chips('del.cost', [['gratuit', 'Gratuit'], ['fix', 'Preț fix'], ['prag', 'Gratuit peste o sumă'], ['telefon', 'Spunem la telefon']], false, P.del.cost) +
+        (P.del.cost === 'fix' || P.del.cost === 'prag' ? '<div class="rw-row">' + num('del.costVal', P.del.costVal, 'lei livrarea') + (P.del.cost === 'prag' ? num('del.prag', P.del.prag, 'lei pragul') : '') + '</div>' : '') +
+        '<p>În cât timp ajunge?</p>' + txt('del.time', P.del.time, 'ex. 2-4 zile lucrătoare'); },
+      plata: function () { return '<h3>Plată</h3><p>Cum pot plăti clienții?</p>' + chips('pay.ways', [['numerar', 'Numerar'], ['card', 'Card la plată'], ['online', 'Card online'], ['transfer', 'Transfer bancar'], ['ramburs', 'Ramburs']], true, P.pay.ways); },
+      programari: function () { return '<h3>Programări</h3><p>Cu cât timp înainte se poate anula sau muta o programare?</p><div class="rw-row">' + num('book.cancelH', P.book.cancelH, 'ore înainte') + '</div>' +
+        '<p>Cât aștepți dacă clientul întârzie?</p><div class="rw-row">' + num('book.late', P.book.late, 'minute') + '</div>' +
+        '<p>Ceri avans pentru unele servicii?</p>' + chips('book.deposit', [[true, 'Da'], [false, 'Nu']], false, P.book.deposit); },
+      alte: function () { return '<h3>Altceva?</h3><p>Orice altă regulă pe care vrei s-o știe clienții. <small>(poți sări peste)</small></p><textarea class="in" data-t="extra" maxlength="1500" placeholder="ex. Garanție 2 ani la toate produsele. Montajul se face în 3 zile de la livrare.">' + esc(P.extra || '') + '</textarea>'; },
+      rezumat: function () { var it = policyItems(P); return '<h3>Așa apare pe site</h3><p>Verifică textul. Îl poți schimba oricând.</p><div class="rq rw-pv">' + (it.length ? it.map(function (x) { return '<p><b>' + esc(x.q) + '</b><br>' + esc(x.a) + '</p>'; }).join('') : '<p class="empty">Nu ai ales nimic încă.</p>') + '</div>'; }
+    };
+    var draw = function () {
+      var st = steps(); if (at >= st.length) at = st.length - 1;
+      var last = at === st.length - 1, need = st[at] === 'ce' && !P.sells.length;
+      w.innerHTML = '<div class="rw-h"><div><small>Reguli pentru clienți · pasul ' + (at + 1) + ' din ' + st.length + '</small><div class="rw-bar"><i style="width:' + Math.round((at + 1) / st.length * 100) + '%"></i></div></div><button class="x" type="button" data-rw="x" aria-label="Închide">×</button></div>' +
+        '<div class="rw-b">' + body[st[at]]() + '</div>' +
+        '<div class="rw-f">' + (at ? '<button class="bt bt-g" type="button" data-rw="back">Înapoi</button>' : '<span></span>') +
+        (last ? '<button class="bt bt-p" type="button" data-rw="save">Salvează pe site</button>' : '<button class="bt bt-p" type="button" data-rw="next"' + (need ? ' disabled' : '') + '>Continuă</button>') + '</div>';
+    };
+    var setv = function (path, v) { var p = path.split('.'), o = P; while (p.length > 1) o = o[p.shift()]; o[p[0]] = v; };
+    var getv = function (path) { var p = path.split('.'), o = P; while (p.length) o = o[p.shift()]; return o; };
+    w.addEventListener('click', function (e) {
+      var c = e.target.closest('.rw-c'), b = e.target.closest('[data-rw]');
+      if (c) { var k = c.dataset.k, raw = c.dataset.v, v = raw === 'true' ? true : raw === 'false' ? false : /^\d+$/.test(raw) ? +raw : raw;
+        if (c.dataset.m === '1') { var a = getv(k).slice(), i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else a.push(v); setv(k, a); } else setv(k, v);
+        draw(); var f = w.querySelector('[data-k="' + k + '"][data-v="' + raw + '"]'); if (f) f.focus(); return; }
+      if (!b) return;
+      if (b.dataset.rw === 'x') return close();
+      if (b.dataset.rw === 'back') { at--; return draw(); }
+      if (b.dataset.rw === 'next') { at++; draw(); var h = w.querySelector('h3'); if (h) { h.tabIndex = -1; h.focus(); } return; }
+      if (b.dataset.rw === 'save') {
+        b.disabled = true;
+        var m = s.model ? copy(s.model) : window.OHIModel.fromSite(s), items = policyItems(P);
+        m.policies = P;
+        var ex = m.blocks.filter(function (x) { return x.type === 'faq' && x.d && x.d.policy; })[0];
+        var title = P.sells.indexOf('online') >= 0 ? 'Livrare, retur și plată' : P.sells.indexOf('services') >= 0 && P.sells.length === 1 ? 'Programări și plată' : 'Retur și plată';
+        if (ex) { ex.d.items = items; ex.d.title = title; ex.hidden = !items.length; }
+        else if (items.length) { var at2 = m.blocks.map(function (x) { return x.type; }).indexOf('hours'); if (at2 < 1) at2 = Math.max(1, m.blocks.length - 1);
+          m.blocks.splice(at2, 0, window.OHIModel.block('faq', { title: title, items: items, navLabel: 'Reguli', policy: true }, { bg: 'surface' })); }
+        SB.update('sites', 'id=eq.' + s.id, { draft: m }).then(function () {
+          s.model = m; s.content = contentOf(m); draft = null; close(); render(); toast('Regulile sunt salvate. Apar pe site după ce publici.');
+        }, function (er) { b.disabled = false; fail(er); });
+      }
+    });
+    w.addEventListener('input', function (e) {
+      var t = e.target; if (t.dataset.n) setv(t.dataset.n, t.value === '' ? '' : Math.max(0, Math.min(999, parseInt(t.value, 10) || 0)));
+      if (t.dataset.t) setv(t.dataset.t, t.value);
+    });
+    w.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+    draw(); document.body.appendChild(ov); document.body.appendChild(w);
+    var f0 = w.querySelector('.rw-c,button'); if (f0) f0.focus();
+  }
+
   /* settings: your name, password, and the business name */
   function pageSettings() {
     var s = site();
@@ -697,7 +816,7 @@
     if (!site()) { $('#app').innerHTML = '<div class="boot"></div>'; return; }
     var r = route(), titles = { setari: 'Setări' }; ROUTES.forEach(function (x) { titles[x[0]] = x[1]; });
     document.title = titles[r] + ' · ' + site().name + ' | OHI';
-    shell(r, { acasa: pageHome, cereri: pageLeads, site: pageSite, functii: pageAddons, gazduire: pageHosting, facturi: pageBilling, ajutor: pageHelp, echipa: pageTeam, setari: pageSettings }[r]());
+    shell(r, { acasa: pageHome, cereri: pageLeads, site: pageSite, reguli: pageRules, functii: pageAddons, gazduire: pageHosting, facturi: pageBilling, ajutor: pageHelp, echipa: pageTeam, setari: pageSettings }[r]());
     $$('iframe[data-pv]').forEach(function (f) {
       var go = function () { try { if (f.contentWindow.OHIRender) f.contentWindow.OHIRender.render(modelOf(f.dataset.pv === 'draft' ? draft : site()), {}); } catch (e) { /* not ready */ } };
       f.addEventListener('load', go); go();
@@ -743,6 +862,7 @@
     if (a === 'sbgrp') { if (S.sbc) { S.sbc = false; S.sbg = true; save(); render(); return; } S.sbg = !t.closest('.nv-g').classList.contains('open'); save(); t.closest('.nv-g').classList.toggle('open', S.sbg); t.setAttribute('aria-expanded', S.sbg); return; }
     if (a === 'logout') { SB.signOut(); S.loaded = false; S.sites = []; cache = {}; draft = null; menuOpen = false; $$('.nsd,.nsd-bg,.dw,.dw-bg').forEach(function (x) { x.remove(); }); history.replaceState(null, '', '/app/'); authMode = 'in'; login('Ai ieșit din cont.'); return; }
     if (a === 'newclient') { menuOpen = false; render(); newSiteDialog(); return; }
+    if (a === 'rules') { rulesWizard(); return; }
     if (a === 'adddom') { domainDialog(); return; }
     if (a === 'publish') { if (!busy) saveDraft(true); return; }
     if (a === 'savedraft') { if (!busy) saveDraft(false); return; }

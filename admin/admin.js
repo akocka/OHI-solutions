@@ -184,7 +184,7 @@
       el('div', { class: 'db' }, [
         el('div', { class: 'facts' }, [
           c.owner_email ? el('span', {}, ['E-mail: ', el('a', { href: 'mailto:' + c.owner_email, text: c.owner_email })]) : null,
-          el('span', { text: 'Înscris: ' + fmt(c.created_at) + (c.build_mode === 'ohi' ? ' · vrea să-l facem noi' : ' · îl face singur') }),
+          el('span', { text: 'Înscris: ' + fmt(c.created_at) + (c.build_mode === 'ohi' ? ' · vrea să-l facem noi' : ' · face singur un demo') }),
           site ? el('span', { text: 'Site: ' + site.name + ' (' + site.slug + ') · ' + site.status }) : el('span', { text: 'Încă nu are site.' })
         ]),
         el('div', { class: 'row2' }, [el('label', { class: 'fl' }, [el('span', { text: 'Plan' }), plan]), el('label', { class: 'fl' }, [el('span', { text: 'Plată' }), bill])]),

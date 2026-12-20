@@ -28,7 +28,7 @@ const handler = L.guard(async (req, res) => {
 
   const fresh = (await L.db('rpc/admin_take_new_clients', { method: 'POST', body: {} })) || [];
   for (const c of fresh) {
-    await alertStaff('Client nou: ' + String(c.name).slice(0, 60), c.build_mode === 'ohi' ? 'Vrea să-i faceți voi site-ul. Sună-l azi.' : 'S-a înscris și își face singur site-ul.');
+    await alertStaff('Client nou: ' + String(c.name).slice(0, 60), c.build_mode === 'ohi' ? 'Vrea să-i faceți voi site-ul. Sună-l azi.' : 'S-a înscris și face singur un demo.');
   }
   L.send(res, 200, { ok: true });
 });
