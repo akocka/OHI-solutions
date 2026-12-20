@@ -16,12 +16,15 @@
   var site = function () { return S.sites.filter(function (x) { return x.id === S.siteId; })[0] || S.sites[0] || null; };
   /* every site has a block model (made by the visual editor); quick edits are copied into it */
   var modelOf = function (x) {
-    var src = x.model ? copy(x.model) : window.OHIModel.fromSite(x), c = x.content || {};
+    if (x.model) return window.OHIModel.normalize(copy(x.model));   /* the saved model is the truth; quick edits now change it directly */
+    if (x._gen) return copy(x._gen);   /* a site with no saved design: build the starting one once, so section ids stay the same */
+    var src = window.OHIModel.fromSite(x), c = x.content || {};
     var first = function (t) { return src.blocks.filter(function (b) { return b.type === t; })[0]; };
     var h = first('hero'), pr = first('prices'), ho = first('hours');
     if (h) { h.d.title = c.heroTitle; h.d.text = c.heroText; }
     if (pr) pr.d.items = copy(c.prices || []);
     if (ho) { ho.d.hours = copy(c.hours || []); ho.d.address = c.address; ho.d.phone = c.phone; }
+    try { Object.defineProperty(x, '_gen', { value: copy(src), writable: true, configurable: true }); } catch (e) {}
     return src;
   };
   var initials = function (n) { return String(n || '?').trim().split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase(); };
@@ -327,7 +330,7 @@
     var Q = [
       ['go', 'site', 'texte', 'edit', 'Texte', 'Titluri și descrieri'], ['go', 'site', 'preturi', 'tag', 'Prețuri', 'Servicii și tarife'],
       ['go', 'site', 'program', 'clock', 'Program', 'Ore și zile libere'], ['go', 'site', 'contact', 'phone', 'Contact', 'Telefon și adresă'],
-      ['href', '/app/builder.html?site=' + encodeURIComponent(s.id), '', 'photo', 'Poze și secțiuni', 'Editorul vizual'], ['href', '#/reguli', '', 'form', 'Reguli', 'Retur, livrare, plată'],
+      ['go', 'site', 'galerie', 'photo', 'Poze', 'Galerie și poza principală'], ['href', '#/reguli', '', 'form', 'Reguli', 'Retur, livrare, plată'],
       ['href', '#/materiale', '', 'spark', 'Materiale', 'Logo, poze, date'], ['href', '#/functii', '', 'plug', 'Pluginuri', 'Programări, magazin'],
       ['href', '#/gazduire', '', 'globe', 'Domeniu', 'Adresa site-ului'], ['href', '#/echipa', '', 'users', 'Echipă', 'Cine are acces'],
       ['ext', '/s/' + encodeURIComponent(s.slug), '', 'eye', 'Vezi site-ul', 'Se deschide separat'], ['href', '#/ajutor', '', 'help', 'Cere ajutor', 'O schimbăm noi']];
@@ -437,41 +440,196 @@
     document.body.appendChild(bg); document.body.appendChild(d); d.querySelector('.x').focus();
   }
 
+  /* ---------- Site-ul meu: a guided editor for people who build the site themselves ---------- */
+  var scOpen = false;
+  var SITE_TABS = [['inceput', 'Început'], ['oferta', ''], ['galerie', 'Poze'], ['contact', 'Contact'], ['sectiuni', 'Secțiuni'], ['aspect', 'Culori și fonturi']];
+  var TAB_ALIAS = { texte: 'inceput', preturi: 'oferta', program: 'contact' };
+  var DEFAULTS = { title: 'Titlul care spune ce faci', phone: '07xx xxx xxx', address: 'Strada, număr, oraș' };
+  var siteModel = function (s) { s = s || site(); return draft && draft.id === s.id ? draft.m : modelOf(s); };
+  var ensureDraft = function () { var s = site(); if (!draft || draft.id !== s.id) draft = { id: s.id, m: modelOf(s) }; return draft.m; };
+  var isDirty = function () { var s = site(); return !!(draft && draft.id === s.id && JSON.stringify(draft.m) !== JSON.stringify(modelOf(s))); };
+  var blk = function (m, type) { return m.blocks.filter(function (b) { return b.type === type; })[0]; };
+  var blkById = function (m, id) { return m.blocks.filter(function (b) { return b.id === id; })[0]; };
+  var realRows = function (rows, bad) { return (rows || []).filter(function (r) { var n = Array.isArray(r) ? r[0] : r.t; return n && String(n).trim() && bad.indexOf(String(n).trim()) < 0; }); };
+  /* what still needs doing before the site looks finished */
+  function siteChecks(s, m) {
+    var K = kinds(s), h = blk(m, 'hero'), pr = blk(m, 'prices'), pd = blk(m, 'products'), g = blk(m, 'gallery'), ho = blk(m, 'hours');
+    var C = [];
+    C.push(['Titlul principal', 'Spune într-o frază ce faci', 'inceput', !!(h && h.d.title && h.d.title.trim().length > 3 && h.d.title !== DEFAULTS.title)]);
+    C.push(['Poza principală', 'Prima imagine pe care o vede clientul', 'inceput', !!(h && h.d.img)]);
+    if (K.indexOf('oferte') > -1) C.push(['Prețuri', 'Cel puțin un serviciu cu preț', 'oferta', !!(pr && !pr.hidden && realRows(pr.d.items, ['Serviciu', 'Alt serviciu']).length)]);
+    if (K.indexOf('comenzi') > -1) C.push(['Produse', 'Cel puțin un produs cu preț și poză', 'oferta', !!(pd && !pd.hidden && (pd.d.items || []).some(function (p) { return p.t && p.t !== 'Produsul tău' && p.t !== 'Alt produs' && p.p && p.img; }))]);
+    C.push(['Poze cu munca ta', 'Cel puțin 3 poze în galerie', 'galerie', !!(g && !g.hidden && (g.d.imgs || []).length >= 3)]);
+    C.push(['Telefon', 'Numărul la care te sună clienții', 'contact', !!(ho && /\d{6,}/.test(String(ho.d.phone || '').replace(/\D/g, '')))]);
+    C.push(['Adresă', 'Unde te găsesc clienții', 'contact', !!(ho && ho.d.address && ho.d.address !== DEFAULTS.address && ho.d.address.trim().length > 4)]);
+    C.push(['Program', 'Zilele și orele în care lucrezi', 'contact', !!(ho && realRows(ho.d.hours, []).length)]);
+    C.push(['Publicat', 'Site-ul se vede pe internet', 'publish', !!s.publishedAt]);
+    return C;
+  }
+  function checksHtml(s, m) {
+    var C = siteChecks(s, m), done = C.filter(function (c) { return c[3]; }).length, next = C.filter(function (c) { return !c[3]; })[0];
+    return '<div class="h2-ct"><h2>' + (done === C.length ? 'Site-ul e complet' : 'Ce mai lipsește') + '</h2><span class="h2-hint">' + done + ' din ' + C.length + ' gata</span></div>' +
+      '<span class="pj-bar sc-bar"><i style="width:' + Math.round(done / C.length * 100) + '%"></i></span>' +
+      '<ul class="sc">' + C.filter(function (c) { return scOpen || !c[3]; }).filter(function (c, i) { return scOpen || i < 3; }).map(function (c) {
+        return '<li class="' + (c[3] ? 'ok' : '') + (next === c ? ' nx' : '') + '"><button type="button" ' + (c[2] === 'publish' ? 'data-act="publish"' : 'data-tab2="' + c[2] + '"') + '><i aria-hidden="true">' + (c[3] ? '✓' : '') + '</i><span><b>' + c[0] + '</b><small>' + c[1] + '</small></span><em>' + (c[3] ? 'Gata' : c[2] === 'publish' ? 'Publică' : 'Completează') + '</em></button></li>'; }).join('') + '</ul>' +
+      (scOpen ? '<button type="button" class="sc-more" data-act="scmore">Arată doar ce lipsește</button>' : C.length > 3 || done ? '<button type="button" class="sc-more" data-act="scmore">Vezi toată lista (' + C.length + ')' + (done ? ', ' + done + ' gata' : '') + '</button>' : '');
+  }
+  var fl = function (label, inner, hint) { return '<label class="fl"><span>' + label + '</span>' + inner + (hint ? '<small class="fl-h">' + hint + '</small>' : '') + '</label>'; };
+  var inp = function (b, k, ph, extra) { return '<input class="in" data-bf="' + b.id + '|' + k + '" value="' + esc(b.d[k] || '') + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + (extra || '') + '>'; };
+  var imgPick = function (b, k, label) {
+    var v = b.d[k];
+    return '<div class="fl"><span>' + label + '</span>' + (v ? '<div class="si-img"><img src="' + esc(v) + '" alt=""><div><label class="bt bt-s si-up"><input type="file" accept="image/*" data-bimg="' + b.id + '|' + k + '">Schimbă poza</label><button type="button" class="bt bt-g" data-brmimg="' + b.id + '|' + k + '">Scoate</button></div></div>'
+      : '<label class="si-drop"><input type="file" accept="image/*" data-bimg="' + b.id + '|' + k + '">' + ic('photo') + '<b>Încarcă o poză</b><small>JPG sau PNG, din telefon sau calculator</small></label>') + '</div>';
+  };
+  var addBlockBtn = function (type, label, why) { return '<div class="si-empty"><p>' + why + '</p><button type="button" class="bt bt-p" data-baddtype="' + type + '">' + label + '</button></div>'; };
+  function sitePanel(s, m, t) {
+    var K = kinds(s), h = blk(m, 'hero'), pr = blk(m, 'prices'), pd = blk(m, 'products'), g = blk(m, 'gallery'), ho = blk(m, 'hours'), L = window.OHIModel.LIB;
+    if (t === 'inceput') return !h ? addBlockBtn('hero', 'Adaugă începutul', 'Site-ul nu are o secțiune de început.') :
+      '<p class="si-lead">Primul lucru pe care îl vede un client când îți deschide site-ul.</p>' +
+      fl('Titlul mare', inp(h, 'title', 'Ex.: Tunsori și vopsit în Reghin, fără așteptare', ' maxlength="90"'), 'O frază: ce faci și unde.') +
+      fl('Textul de sub titlu', '<textarea class="in" rows="3" maxlength="220" data-bf="' + h.id + '|text">' + esc(h.d.text || '') + '</textarea>', 'De ce să te aleagă pe tine.') +
+      '<div class="si-2">' + fl('Butonul principal', inp(h, 'btn', 'Ex.: Cere ofertă', ' maxlength="30"')) + fl('Al doilea buton', inp(h, 'btn2', 'Lasă gol ca să nu apară', ' maxlength="30"')) + '</div>' +
+      imgPick(h, 'img', 'Poza principală');
+    if (t === 'oferta') {
+      var out = '';
+      var both = K.length > 1;
+      if (K.indexOf('oferte') > -1) out += (both ? '<h3 class="si-h">Prețuri</h3>' : '') + (!pr ? addBlockBtn('prices', 'Adaugă lista de prețuri', 'Clienții vor să știe cât costă înainte să te sune.') :
+        (pr.hidden ? '<p class="si-warn">Secțiunea e ascunsă pe site. <button type="button" class="lnk" data-bhide="' + pr.id + '">Arat-o</button></p>' : '') +
+        fl('Titlul secțiunii', inp(pr, 'title', 'Prețuri')) +
+        '<div class="rows">' + (pr.d.items || []).map(function (r, i) {
+          return '<div class="row2"><input class="in" data-br="' + pr.id + '|items|' + i + '|0" value="' + esc(r[0]) + '" placeholder="Serviciu" aria-label="Serviciu"><input class="in" data-br="' + pr.id + '|items|' + i + '|1" value="' + esc(r[1]) + '" placeholder="Ex.: 80 lei" aria-label="Preț"><button type="button" class="rm" data-brm="' + pr.id + '|items|' + i + '" aria-label="Șterge rândul">×</button></div>'; }).join('') + '</div>' +
+        '<button type="button" class="bt bt-s" data-badd="' + pr.id + '|items|pair">+ Adaugă serviciu</button>');
+      if (K.indexOf('comenzi') > -1) out += (both ? '<h3 class="si-h">Produse</h3>' : '') + (!pd ? addBlockBtn('products', 'Adaugă produsele', 'Arată ce vinzi, cu poză și preț, ca lumea să poată comanda.') :
+        (pd.hidden ? '<p class="si-warn">Secțiunea e ascunsă pe site. <button type="button" class="lnk" data-bhide="' + pd.id + '">Arat-o</button></p>' : '') +
+        '<div class="si-prods">' + (pd.d.items || []).map(function (p, i) {
+          return '<div class="si-prod"><label class="si-pimg">' + (p.img ? '<img src="' + esc(p.img) + '" alt="">' : ic('photo') + '<small>Poză</small>') + '<input type="file" accept="image/*" data-bimg="' + pd.id + '|items.' + i + '.img" aria-label="Poza produsului"></label>' +
+            '<div class="si-pf"><input class="in" data-br="' + pd.id + '|items|' + i + '|t" value="' + esc(p.t) + '" placeholder="Numele produsului" aria-label="Numele produsului">' +
+            '<input class="in" data-br="' + pd.id + '|items|' + i + '|p" value="' + esc(p.p) + '" placeholder="Preț, ex.: 120 lei" aria-label="Preț">' +
+            '<input class="in" data-br="' + pd.id + '|items|' + i + '|x" value="' + esc(p.x) + '" placeholder="O frază despre produs" aria-label="Descriere"></div>' +
+            '<button type="button" class="rm" data-brm="' + pd.id + '|items|' + i + '" aria-label="Șterge produsul">×</button></div>'; }).join('') + '</div>' +
+        '<button type="button" class="bt bt-s" data-badd="' + pd.id + '|items|prod">+ Adaugă produs</button>');
+      return out;
+    }
+    if (t === 'galerie') return !g ? addBlockBtn('gallery', 'Adaugă galeria', 'Pozele cu munca ta conving mai mult decât orice text.') :
+      (g.hidden ? '<p class="si-warn">Galeria e ascunsă pe site. <button type="button" class="lnk" data-bhide="' + g.id + '">Arat-o</button></p>' : '') +
+      '<p class="si-lead">Poze reale cu munca ta, locul tău sau produsele tale. Cel puțin 3, cel mult 12.</p>' +
+      fl('Titlul galeriei', inp(g, 'title', 'Ex.: Lucrări recente')) +
+      '<div class="si-gal">' + (g.d.imgs || []).map(function (src, i) { return '<div class="si-g"><img src="' + esc(src) + '" alt=""><button type="button" data-brmg="' + g.id + '|imgs|' + i + '" aria-label="Scoate poza">×</button></div>'; }).join('') +
+        ((g.d.imgs || []).length < 12 ? '<label class="si-g si-add"><input type="file" accept="image/*" multiple data-bimgs="' + g.id + '|imgs">' + ic('photo') + '<small>Adaugă poze</small></label>' : '') + '</div>';
+    if (t === 'contact') return !ho ? addBlockBtn('hours', 'Adaugă programul și contactul', 'Clienții trebuie să știe când și unde te găsesc.') :
+      '<div class="si-2">' + fl('Telefon', '<input class="in" inputmode="tel" data-bf="' + ho.id + '|phone" value="' + esc(ho.d.phone === DEFAULTS.phone ? '' : ho.d.phone || '') + '" placeholder="07xx xxx xxx">') +
+        fl('Adresă', '<input class="in" data-bf="' + ho.id + '|address" value="' + esc(ho.d.address === DEFAULTS.address ? '' : ho.d.address || '') + '" placeholder="Strada, număr, oraș">') + '</div>' +
+      '<label class="si-chk"><input type="checkbox" data-bchk="' + ho.id + '|map"' + (ho.d.map ? ' checked' : '') + '><span>Arată harta lângă adresă</span></label>' +
+      '<h3 class="si-h">Program</h3><div class="rows">' + (ho.d.hours || []).map(function (r, i) {
+        return '<div class="row2"><input class="in" data-br="' + ho.id + '|hours|' + i + '|0" value="' + esc(r[0]) + '" placeholder="Ex.: Luni – Vineri" aria-label="Zile"><input class="in" data-br="' + ho.id + '|hours|' + i + '|1" value="' + esc(r[1]) + '" placeholder="09:00 – 18:00 sau Închis" aria-label="Ore"><button type="button" class="rm" data-brm="' + ho.id + '|hours|' + i + '" aria-label="Șterge rândul">×</button></div>'; }).join('') + '</div>' +
+      '<button type="button" class="bt bt-s" data-badd="' + ho.id + '|hours|pair">+ Adaugă zile</button>';
+    if (t === 'sectiuni') {
+      var list = m.blocks.filter(function (b) { return b.type !== 'nav' && b.type !== 'footer'; });
+      return '<p class="si-lead">Ordinea de pe pagina principală. Ascunde ce nu folosești; nu se șterge nimic.</p><ul class="si-secs">' + list.map(function (b, i) {
+        var nm = (L[b.type] || {}).name || b.type, sub = b.d.title || b.d.navLabel || '';
+        return '<li class="' + (b.hidden ? 'off' : '') + '"><span class="si-sn"><b>' + esc(nm) + '</b>' + (sub && sub !== nm ? '<small>' + esc(sub) + '</small>' : '') + '</span>' +
+          '<button type="button" class="si-mv" data-bmove="' + b.id + '|-1" aria-label="Mută mai sus"' + (i === 0 ? ' disabled' : '') + '>↑</button><button type="button" class="si-mv" data-bmove="' + b.id + '|1" aria-label="Mută mai jos"' + (i === list.length - 1 ? ' disabled' : '') + '>↓</button>' +
+          '<button type="button" class="si-tg" role="switch" aria-checked="' + !b.hidden + '" data-bhide="' + b.id + '" aria-label="' + esc((b.hidden ? 'Arată ' : 'Ascunde ') + nm) + '"><i></i></button></li>'; }).join('') + '</ul>' +
+        '<p class="mini-t">Secțiuni noi, pagini separate și stiluri avansate: în <a href="/app/builder.html?site=' + encodeURIComponent(s.id) + '">editorul vizual</a>.</p>';
+    }
+    if (t === 'aspect') {
+      var P = window.OHIModel.PALETTES, F = window.OHIModel.FONT_PAIRS, cur = m.brand.palette, cf = m.brand.fontPair;
+      return '<h3 class="si-h" style="margin-top:0">Culori</h3><div class="si-pals" role="radiogroup" aria-label="Culori">' + P.map(function (p) {
+          var c = p.colors; return '<button type="button" role="radio" aria-checked="' + (cur === p.id) + '" data-pal="' + p.id + '"><span class="si-sw"><i style="background:' + c.bg + '"></i><i style="background:' + c.surface + '"></i><i style="background:' + c.accent + '"></i><i style="background:' + c.ink + '"></i></span>' + esc(p.name) + '</button>'; }).join('') + '</div>' +
+        '<h3 class="si-h">Fonturi</h3><div class="si-pals" role="radiogroup" aria-label="Fonturi">' + F.map(function (f) {
+          return '<button type="button" role="radio" aria-checked="' + (cf === f.id) + '" data-fonts="' + f.id + '"><span class="si-fa">Aa</span>' + esc(f.name) + '</button>'; }).join('') + '</div>' +
+        '<p class="mini-t">Vezi rezultatul în previzualizare. Nimic nu apare pe site până nu apeși Publică.</p>';
+    }
+    return '';
+  }
+  function saveBarHtml(dirty) {
+    return dirty ? '<span>Ai modificări nesalvate</span><button class="bt bt-g" type="button" data-act="discard">Renunță</button><button class="bt bt-s" type="button" data-act="savedraft">Salvează</button><button class="bt bt-p" type="button" data-act="publish">Publică</button>' : '';
+  }
   function pageSite() {
-    var s = site(); if (!draft || draft.id !== s.id) draft = copy(s);
-    var c = draft.content, T = [['texte', 'Texte'], ['preturi', 'Prețuri'], ['program', 'Program'], ['contact', 'Contact']];
-    var listRows = function (key, a, b) {
-      return '<div class="rows" data-list="' + key + '">' + c[key].map(function (r, i) {
-        return '<div class="row2"><input class="in" data-row="' + key + '" data-i="' + i + '" data-j="0" value="' + esc(r[0]) + '" aria-label="' + a + '"><input class="in" data-row="' + key + '" data-i="' + i + '" data-j="1" value="' + esc(r[1]) + '" aria-label="' + b + '"><button type="button" class="rm" data-rm="' + key + '" data-i="' + i + '" aria-label="Șterge rândul">×</button></div>';
-      }).join('') + '</div><button type="button" class="bt bt-s" data-add="' + key + '">+ Adaugă rând</button>';
-    };
-    var panel = {
-      texte: '<label class="fl"><span>Titlul mare</span><input class="in" data-f="heroTitle" value="' + esc(c.heroTitle) + '" maxlength="80"></label>' +
-        '<label class="fl"><span>Textul de sub titlu</span><textarea class="in" data-f="heroText" maxlength="200">' + esc(c.heroText) + '</textarea></label>' +
-        '<p class="mini-t">Restul textelor, pozele și secțiunile le schimbi în editorul vizual.</p>',
-      preturi: listRows('prices', 'Serviciu', 'Preț'),
-      program: listRows('hours', 'Zile', 'Ore'),
-      contact: '<label class="fl"><span>Telefon</span><input class="in" data-f="phone" value="' + esc(c.phone) + '" inputmode="tel"></label>' +
-        '<label class="fl"><span>Adresă</span><input class="in" data-f="address" value="' + esc(c.address) + '"></label>'
-    }[tab];
-    var dirty = JSON.stringify(draft.content) !== JSON.stringify(s.content);
-    if (!can('editor')) return '<div class="tb"><div><h1>Site-ul meu</h1><p>Ai acces doar pentru vizualizare. Cere unui administrator al firmei să-ți schimbe rolul dacă vrei să editezi.</p></div><div class="tb-a"><a class="bt bt-s" href="/s/' + encodeURIComponent(s.slug) + '" target="_blank" rel="noopener">' + ic('ext') + 'Vezi site-ul</a></div></div>';
-    return '<div class="tb"><div><h1>Site-ul meu</h1><p>Schimbări rapide aici. Pentru design, secțiuni, culori și poze, deschide editorul vizual.</p>' +
-        (s.publishedAt ? '<p class="mini-t">Publicat ultima dată: ' + when(s.publishedAt) + ' · <a href="/s/' + encodeURIComponent(s.slug) + '" target="_blank" rel="noopener">vezi site-ul</a></p>' : '<p class="mini-t">Nepublicat încă.</p>') +
-      '</div><div class="tb-a"><a class="bt bt-p" href="/app/builder.html?site=' + encodeURIComponent(s.id) + '">' + ic('edit') + 'Deschide editorul vizual</a></div></div>' +
-      '<div class="ed"><section class="cd"><div class="ed-tabs" role="tablist">' + T.map(function (t) {
-        return '<button type="button" role="tab" data-tab2="' + t[0] + '" aria-selected="' + (tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
-        '<div id="edp">' + panel + '</div>' +
-        '<div class="save" id="sv"><span>' + (dirty ? 'Ai modificări nesalvate' : 'Totul e salvat') + '</span>' + (dirty ? '<button class="bt bt-g" type="button" data-act="discard">Renunță</button><button class="bt bt-s" type="button" data-act="savedraft">Salvează</button>' : '') + '<button class="bt bt-p" type="button" data-act="publish">Publică</button></div></section>' +
-      '<section class="pv" aria-label="Previzualizare"><div class="pv-bar"><b>Previzualizare</b>' + esc(s.domain) + '<div class="pv-dev" role="group"><button type="button" data-dev="desk" aria-pressed="' + (device === 'desk') + '">Calculator</button><button type="button" data-dev="mob" aria-pressed="' + (device === 'mob') + '">Telefon</button></div></div>' +
-      '<div class="pv-fr' + (device === 'mob' ? ' mob' : '') + '"><iframe src="/app/render.html" title="Previzualizare site" data-pv="draft"></iframe></div></section></div>';
+    var s = site(), m = siteModel(s), dirty = isDirty(), K = kinds(s), url = '/s/' + encodeURIComponent(s.slug);
+    tab = TAB_ALIAS[tab] || tab; if (!SITE_TABS.some(function (x) { return x[0] === tab; })) tab = 'inceput';
+    var offerName = K.indexOf('comenzi') > -1 ? (K.indexOf('oferte') > -1 ? 'Prețuri și produse' : 'Produse') : 'Prețuri';
+    var st = dirty ? ['edit', 'Ai modificări nepublicate', 'Salvează sau publică ca să nu le pierzi.'] : s.publishedAt ? ['live', 'Publicat', 'Ultima dată: ' + when(s.publishedAt)] : ['progress', 'Nepublicat încă', 'Completează ce lipsește, apoi apasă Publică.'];
+    if (!can('editor')) return '<header class="h2-h"><div><h1>Site-ul tău</h1><p class="h2-d">Ai acces doar pentru vizualizare. Cere unui administrator să-ți schimbe rolul ca să poți edita.</p></div><a class="bt bt-s" href="' + url + '" target="_blank" rel="noopener">' + ic('eye') + 'Vezi site-ul</a></header>';
+    var weBuild = s.mode === 'ohi';
+    return '<header class="h2-h"><div><p class="h2-d">Site-ul tău</p><h1>' + esc(s.name) + '</h1></div>' +
+        '<a class="h2-chip" href="/app/builder.html?site=' + encodeURIComponent(s.id) + '">' + ic('edit') + 'Editor avansat</a></header>' +
+      '<section class="h2-c si-st"><div class="si-st-l"><i class="hm-dot ' + st[0] + '"></i><div><b>' + st[1] + '</b><small>' + st[2] + '</small></div></div>' +
+        '<div class="si-url"><span>' + esc(s.domain) + '</span>' + (s.publishedAt ? '<button type="button" class="bt bt-g" data-act="copyurl">Copiază linkul</button><a class="bt bt-g" href="' + url + '" target="_blank" rel="noopener">Deschide</a>' : '') + '</div>' +
+        '<div class="si-st-a"><button type="button" class="bt bt-s si-pvb" data-act="preview">' + ic('eye') + 'Previzualizează</button><button type="button" class="bt bt-p" data-act="publish"' + (busy ? ' disabled' : '') + '>' + (s.publishedAt && !dirty ? 'Publică din nou' : 'Publică') + '</button></div>' +
+        (weBuild ? '<p class="si-note">Site-ul îl construim noi. Poți schimba oricând textele, prețurile și pozele de aici.</p>' : '') + '</section>' +
+      '<div class="si-cols"><div class="si-main">' +
+        '<section class="h2-c" id="sck">' + checksHtml(s, m) + '</section>' +
+        '<section class="h2-c si-ed"><div class="si-tabs" role="tablist" aria-label="Ce schimbi">' + SITE_TABS.map(function (x) {
+          return '<button type="button" role="tab" data-tab2="' + x[0] + '" aria-selected="' + (tab === x[0]) + '">' + (x[1] || offerName) + '</button>'; }).join('') + '</div>' +
+          '<div id="edp" role="tabpanel">' + sitePanel(s, m, tab) + '</div></section>' +
+      '</div><section class="pv si-pv" aria-label="Previzualizare"><div class="pv-bar"><b>Previzualizare</b><div class="pv-dev" role="group" aria-label="Dispozitiv"><button type="button" data-dev="desk" aria-pressed="' + (device === 'desk') + '">Calculator</button><button type="button" data-dev="mob" aria-pressed="' + (device === 'mob') + '">Telefon</button></div></div>' +
+        '<div class="pv-fr' + (device === 'mob' ? ' mob' : '') + '"><iframe src="/app/render.html" title="Previzualizare site" data-pv="draft" loading="lazy"></iframe></div></section></div>' +
+      '<div class="save si-save" id="sv"' + (dirty ? '' : ' hidden') + '>' + saveBarHtml(dirty) + '</div>';
   }
   function updateDraftUI() {
-    var s = site(), dirty = JSON.stringify(draft.content) !== JSON.stringify(s.content), sv = $('#sv');
-    if (sv && sv.dataset.d !== String(dirty)) { sv.dataset.d = dirty; sv.innerHTML = '<span>' + (dirty ? 'Ai modificări nesalvate' : 'Totul e salvat') + '</span>' + (dirty ? '<button class="bt bt-g" type="button" data-act="discard">Renunță</button><button class="bt bt-s" type="button" data-act="savedraft">Salvează</button>' : '') + '<button class="bt bt-p" type="button" data-act="publish">Publică</button>'; }
-    var f = $('[data-pv="draft"]'); if (f && f.contentWindow && f.contentWindow.OHIRender) f.contentWindow.OHIRender.render(modelOf(draft), {});
+    var s = site(), dirty = isDirty(), sv = $('#sv'), ck = $('#sck');
+    if (sv && sv.dataset.d !== String(dirty)) { sv.dataset.d = dirty; sv.hidden = !dirty; sv.innerHTML = saveBarHtml(dirty); }
+    if (ck) ck.innerHTML = checksHtml(s, siteModel(s));
+    $$('[data-pv="draft"]').forEach(function (f) { if (f.contentWindow && f.contentWindow.OHIRender) f.contentWindow.OHIRender.render(siteModel(s), {}); });
   }
-
+  /* phone: the preview opens as a full-screen sheet */
+  function previewSheet() {
+    var s = site(), b = document.createElement('div'); b.className = 'pvs'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); b.setAttribute('aria-label', 'Previzualizare');
+    b.innerHTML = '<div class="pvs-bar"><b>Previzualizare</b><span>' + esc(s.domain) + '</span><button type="button" class="bt bt-s" data-pvclose>Închide</button></div><iframe src="/app/render.html" title="Previzualizare site" data-pv="draft"></iframe>';
+    document.body.appendChild(b); document.body.style.overflow = 'hidden';
+    var f = b.querySelector('iframe'), go = function () { try { if (f.contentWindow.OHIRender) f.contentWindow.OHIRender.render(siteModel(), {}); } catch (e) {} };
+    f.addEventListener('load', go);
+    var close = function () { b.remove(); document.body.style.overflow = ''; removeEventListener('keydown', key); }, key = function (e) { if (e.key === 'Escape') close(); };
+    b.querySelector('[data-pvclose]').addEventListener('click', close); addEventListener('keydown', key); b.querySelector('[data-pvclose]').focus();
+  }
+  /* edits from the Site page go straight into the draft model */
+  function siteEdit(t) {
+    var m = ensureDraft(), p;
+    if (t.dataset.bf) { p = t.dataset.bf.split('|'); var b = blkById(m, p[0]); if (b) b.d[p[1]] = t.value; return true; }
+    if (t.dataset.br) { p = t.dataset.br.split('|'); var b2 = blkById(m, p[0]), row = b2 && b2.d[p[1]] && b2.d[p[1]][+p[2]]; if (row) row[/^\d+$/.test(p[3]) ? +p[3] : p[3]] = t.value; return true; }
+    return false;
+  }
+  function siteClick(t) {
+    var m, p, b;
+    if (t.dataset.badd) { m = ensureDraft(); p = t.dataset.badd.split('|'); b = blkById(m, p[0]); if (!b) return true; b.d[p[1]] = b.d[p[1]] || []; b.d[p[1]].push(p[2] === 'prod' ? { t: '', p: '', x: '', img: '' } : ['', '']); render();
+      var ins = $$('[data-br^="' + p[0] + '|' + p[1] + '|' + (b.d[p[1]].length - 1) + '|"]'); if (ins[0]) ins[0].focus(); return true; }
+    if (t.dataset.brm) { m = ensureDraft(); p = t.dataset.brm.split('|'); b = blkById(m, p[0]); if (b) b.d[p[1]].splice(+p[2], 1); render(); return true; }
+    if (t.dataset.brmimg) { m = ensureDraft(); p = t.dataset.brmimg.split('|'); b = blkById(m, p[0]); if (b) b.d[p[1]] = ''; render(); return true; }
+    if (t.dataset.brmg) { m = ensureDraft(); p = t.dataset.brmg.split('|'); b = blkById(m, p[0]); if (b) b.d[p[1]].splice(+p[2], 1); render(); return true; }
+    if (t.dataset.bhide) { m = ensureDraft(); b = blkById(m, t.dataset.bhide); if (b) b.hidden = !b.hidden; render(); return true; }
+    if (t.dataset.bmove) { m = ensureDraft(); p = t.dataset.bmove.split('|'); var i = m.blocks.findIndex(function (x) { return x.id === p[0]; }), j = i + (+p[1]);
+      while (m.blocks[j] && (m.blocks[j].type === 'nav' || m.blocks[j].type === 'footer') && j > 0 && j < m.blocks.length - 1) j += +p[1];
+      if (i < 0 || !m.blocks[j] || m.blocks[j].type === 'nav' || m.blocks[j].type === 'footer') return true;
+      var x = m.blocks.splice(i, 1)[0]; m.blocks.splice(j, 0, x); render(); var mv = $('[data-bmove="' + p[0] + '|' + p[1] + '"]'); if (mv && !mv.disabled) mv.focus(); return true; }
+    if (t.dataset.baddtype) { m = ensureDraft(); var ty = t.dataset.baddtype, OM = window.OHIModel;
+      var nb = ty === 'products' ? OM.block('products', { items: [] }) : ty === 'prices' ? OM.block('prices', { items: [] }, { bg: 'surface' }) : ty === 'gallery' ? OM.block('gallery', {}, {}, 'masonry') : OM.block(ty, {});
+      var at = m.blocks.findIndex(function (x) { return x.type === 'hours' || x.type === 'cta' || x.type === 'footer'; }); if (ty === 'hero') at = m.blocks[0] && m.blocks[0].type === 'nav' ? 1 : 0;
+      m.blocks.splice(at < 0 ? m.blocks.length : at, 0, nb); window.OHIModel.normalize(m); render(); toast('Am adăugat secțiunea. Completeaz-o mai jos.'); return true; }
+    if (t.dataset.pal || t.dataset.fonts) { m = ensureDraft(); var OM2 = window.OHIModel, keep = m.brand;
+      var nbr = OM2.brand(keep.name, t.dataset.pal || keep.palette, t.dataset.fonts || keep.fontPair);
+      if (t.dataset.pal) { keep.palette = nbr.palette; keep.colors = nbr.colors; } else { keep.fontPair = nbr.fontPair; keep.headFont = nbr.headFont; keep.bodyFont = nbr.bodyFont; }
+      render(); return true; }
+    return false;
+  }
+  /* photos are shrunk in the browser before they go into the site */
+  function shrinkImg(file, max, cb) {
+    if (!/^image\//.test(file.type)) { toast('Alege o poză (JPG sau PNG).'); return; }
+    var r = new FileReader();
+    r.onload = function () { var im = new Image(); im.onload = function () { var k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); cb(c.toDataURL('image/jpeg', .82)); };
+      im.onerror = function () { toast('Poza nu a putut fi citită. Încearcă alta.'); }; im.src = r.result; };
+    r.readAsDataURL(file);
+  }
+  function siteFile(t) {
+    var m, p, b;
+    if (t.dataset.bimg && t.files[0]) { p = t.dataset.bimg.split('|'); shrinkImg(t.files[0], 1400, function (u) { m = ensureDraft(); b = blkById(m, p[0]); if (!b) return;
+      var path = p[1].split('.'); if (path.length === 3) { if (b.d[path[0]][+path[1]]) b.d[path[0]][+path[1]][path[2]] = u; } else b.d[p[1]] = u; render(); }); return true; }
+    if (t.dataset.bimgs && t.files.length) { p = t.dataset.bimgs.split('|'); m = ensureDraft(); b = blkById(m, p[0]); if (!b) return true;
+      var room = 12 - (b.d[p[1]] || []).length, fs = [].slice.call(t.files, 0, Math.max(0, room)), out = [];
+      if (t.files.length > room) toast('Galeria ține cel mult 12 poze.');
+      fs.forEach(function (f, i) { shrinkImg(f, 1200, function (u) { out[i] = u; if (out.filter(Boolean).length === fs.length) { b.d[p[1]] = (b.d[p[1]] || []).concat(out); render(); } }); }); return true; }
+    return false;
+  }
   /* plugins: each one is a feature OHI builds and maintains; some also add a section to the site */
   var PLUG = [
     ['Clienți', [
@@ -969,7 +1127,7 @@
     document.title = titles[r] + ' · ' + site().name + ' | OHI';
     shell(r, { acasa: pageHome, cereri: pageLeads, site: pageSite, reguli: pageRules, materiale: pageMaterials, functii: pageAddons, gazduire: pageHosting, facturi: pageBilling, ajutor: pageHelp, echipa: pageTeam, setari: pageSettings }[r]());
     $$('iframe[data-pv]').forEach(function (f) {
-      var go = function () { try { if (f.contentWindow.OHIRender) f.contentWindow.OHIRender.render(modelOf(f.dataset.pv === 'draft' ? draft : site()), {}); } catch (e) { /* not ready */ } };
+      var go = function () { try { if (f.contentWindow.OHIRender) f.contentWindow.OHIRender.render(f.dataset.pv === 'draft' ? siteModel() : modelOf(site()), {}); } catch (e) { /* not ready */ } };
       f.addEventListener('load', go); go();
     });
     var m = $('#main'); if (m) m.setAttribute('tabindex', '-1');
@@ -982,11 +1140,11 @@
     $$('[data-count]').forEach(function (el) { var to = +el.dataset.count, t0 = performance.now(); if (!to) return;
       var step = function (t) { var p = Math.min(1, (t - t0) / 900), e = 1 - Math.pow(1 - p, 3); el.textContent = Math.round(to * e); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); });
   }
-  window.__ohiRenderReady = function (w) { $$('iframe[data-pv]').forEach(function (f) { if (f.contentWindow === w) w.OHIRender.render(modelOf(f.dataset.pv === 'draft' ? draft : site()), {}); }); };
+  window.__ohiRenderReady = function (w) { $$('iframe[data-pv]').forEach(function (f) { if (f.contentWindow === w) w.OHIRender.render(f.dataset.pv === 'draft' ? siteModel() : modelOf(site()), {}); }); };
 
   /* save the quick edits into the site's draft (and optionally publish it) */
   function saveDraft(publish) {
-    var s = site(), m = modelOf(draft || s);
+    var s = site(), m = siteModel(s);
     busy = true;
     return SB.update('sites', 'id=eq.' + s.id, { draft: m }).then(function () {
       s.model = m; s.content = contentOf(m); draft = null;
@@ -1005,7 +1163,7 @@
     if (md) { var ms = site(), ml = mats(ms), mm = Array.isArray(ml) ? ml.filter(function (x) { return x.id === md.dataset.mdel; })[0] : null; if (!mm || !confirmDel(mm.name)) return; md.disabled = true;
       SB.remove('materials', 'id=eq.' + mm.id).then(function () { return mm.path ? SB.removeFile('materials', mm.path).catch(function () {}) : null; }).then(function () { toast('Șters'); matReload(ms); }, fail); return; }
     var au = e.target.closest('[data-auth]'); if (au) { authMode = au.dataset.auth; login(); var i = $('#lf input'); if (i) i.focus(); return; }
-    var t = e.target.closest('[data-trm],[data-act],[data-site],[data-lead],[data-filter],[data-ofilter],[data-ltab],[data-order],[data-go],[data-tab2],[data-dev],[data-add],[data-rm],[data-plug],[data-plcat],[data-dns],[data-rmdom],[data-kind]');
+    var t = e.target.closest('[data-trm],[data-act],[data-site],[data-lead],[data-filter],[data-ofilter],[data-ltab],[data-order],[data-go],[data-tab2],[data-dev],[data-badd],[data-brm],[data-brmimg],[data-brmg],[data-bhide],[data-bmove],[data-baddtype],[data-pal],[data-fonts],[data-plug],[data-plcat],[data-dns],[data-rmdom],[data-kind]');
     if (!t) { if (menuOpen && !e.target.closest('.sw')) { menuOpen = false; render(); } return; }
     var a = t.dataset.act, s = site();
     if (a === 'retry') { cache = {}; S.loaded = false; boot(); return; }
@@ -1024,6 +1182,9 @@
     if (a === 'publish') { if (!busy) saveDraft(true); return; }
     if (a === 'savedraft') { if (!busy) saveDraft(false); return; }
     if (a === 'discard') { draft = null; render(); toast('Modificările au fost anulate.'); return; }
+    if (a === 'preview') { previewSheet(); return; }
+    if (a === 'scmore') { scOpen = !scOpen; updateDraftUI(); return; }
+    if (a === 'copyurl') { var cu = location.protocol + '//' + site().domain; (navigator.clipboard ? navigator.clipboard.writeText(cu) : Promise.reject()).then(function () { toast('Linkul a fost copiat.'); }, function () { toast(cu); }); return; }
     if (!s) return;
     if (t.dataset.trm) { var you = t.dataset.trm === S.me.id; confirmBox(you ? 'Ieși din ' + s.name + '?' : 'Scoți accesul acestei persoane?', you ? 'Nu mai vezi firma în cont. Te poate invita din nou un administrator.' : 'Nu mai poate intra în contul firmei. O poți invita din nou oricând.', you ? 'Ieși' : 'Scoate', function () {
       SB.remove('memberships', 'org_id=eq.' + s.org + '&user_id=eq.' + t.dataset.trm).then(function () { cache = {}; if (you) { S.loaded = false; boot(); } else render(); toast(you ? 'Ai ieșit din firmă.' : 'Accesul a fost retras.'); }, fail); }); return; }
@@ -1041,21 +1202,20 @@
     if (t.dataset.ltab) { ltab = t.dataset.ltab; render(); return; }
     if (t.dataset.order) { openOrder(t.dataset.order); return; }
     if (t.dataset.go) { tab = t.dataset.tab || tab; location.hash = '#/' + t.dataset.go; return; }
-    if (t.dataset.tab2) { tab = t.dataset.tab2; render(); return; }
+    if (t.dataset.tab2) { tab = t.dataset.tab2; render(); var tb = $('[data-tab2="' + tab + '"]'), ed = $('.si-ed'); if (tb) tb.focus({ preventScroll: true }); if (ed && ed.getBoundingClientRect().top < 0 || ed && ed.getBoundingClientRect().top > innerHeight * .6) ed.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     if (t.dataset.dev) { device = t.dataset.dev; render(); return; }
-    if (t.dataset.add) { draft.content[t.dataset.add].push(['', '']); render(); var ins = $$('[data-row="' + t.dataset.add + '"]'); if (ins.length) ins[ins.length - 2].focus(); return; }
-    if (t.dataset.rm) { draft.content[t.dataset.rm].splice(+t.dataset.i, 1); render(); return; }
+    if (siteClick(t)) return;
   });
   document.addEventListener('input', function (e) {
     var t = e.target;
     if (t.dataset.plq !== undefined) { plugQ = t.value; var pos = t.selectionStart; render(); var n = $('[data-plq]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } return; }
-    if (!draft) return;
-    if (t.dataset.f) { draft.content[t.dataset.f] = t.value; updateDraftUI(); }
-    if (t.dataset.row) { draft.content[t.dataset.row][+t.dataset.i][+t.dataset.j] = t.value; updateDraftUI(); }
+    if (siteEdit(t)) updateDraftUI();
   });
   document.addEventListener('change', function (e) {
     var t = e.target, s = site();
     if (t.dataset.mup) { matUpload(t); return; }
+    if (siteFile(t)) return;
+    if (t.dataset.bchk) { var bp = t.dataset.bchk.split('|'), bb = blkById(ensureDraft(), bp[0]); if (bb) bb.d[bp[1]] = t.checked; updateDraftUI(); return; }
     if (t.dataset.lf) { LF[t.dataset.lf] = t.value; if (t.dataset.lf === 'type') LF.st = 'toate'; render(); var f = $('[data-lf="' + t.dataset.lf + '"]'); if (f) f.focus(); return; }
     if (t.dataset.trole) { var uid = t.dataset.trole; SB.update('memberships', 'org_id=eq.' + s.org + '&user_id=eq.' + uid, { role: t.value }).then(function () { delete cache['team:' + s.org]; toast('Rolul a fost schimbat.'); }, fail); }
   });
