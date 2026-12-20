@@ -206,7 +206,7 @@
   function switcher() {
     var s = site(), cl = isClient();
     var others = cl ? [] : S.sites.filter(function (x) { return x.id !== s.id; });
-    return '<div class="sw"><button class="sw-b" type="button" aria-haspopup="true" aria-expanded="' + menuOpen + '" data-act="menu"><span class="av">' + initials(s.name) + '</span><span><b>' + esc(s.name) + '</b><small>' + esc(s.domain) + '</small></span><i>▾</i></button>' +
+    return '<div class="sw"><button class="sw-b" type="button" aria-label="' + esc('Firma: ' + s.name) + '" aria-haspopup="true" aria-expanded="' + menuOpen + '" data-act="menu"><span class="av">' + initials(s.name) + '</span><span><b>' + esc(s.name) + '</b><small>' + esc(s.domain) + '</small></span><i>▾</i></button>' +
       (menuOpen ? '<div class="sw-m" role="menu">' +
         '<div class="sw-cur"><span class="av">' + initials(s.name) + '</span><span><small>Contul principal</small><b>' + esc(s.name) + '</b><em><span class="hm-dot ' + s.status + '"></span>' + SITE_ST[s.status] + ' · ' + esc(s.domain) + '</em></span></div>' +
         (others.length ? '<p class="sw-l">Celelalte firme</p>' + others.map(function (x) {

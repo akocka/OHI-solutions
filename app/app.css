@@ -767,3 +767,10 @@ body.auth .lg-side>div{margin-top:auto;margin-bottom:28px;position:relative;z-in
   .mh .sw-m .sw-me{font-size:11px;margin:4px 8px 2px}
   .mh .sw-l{font-size:11px;margin:6px 8px 2px}
 }
+/* phone: business button = just the logo square */
+@media(max-width:760px){
+  .mh .sw{flex:0 0 auto;width:auto;position:relative}
+  .mh .sw-b{width:auto;padding:3px;gap:0;min-height:0;border-radius:12px;background:rgba(242,238,231,.07)}
+  .mh .sw-b>span:not(.av),.mh .sw-b i{display:none}
+  .mh .sw-b .av{width:36px;height:36px;font-size:13px;border-radius:9px}
+}
