@@ -70,6 +70,21 @@
     remove: function (table, q) { return rest(table + '?' + q, { method: 'DELETE', prefer: 'return=minimal' }); },
     insert: function (table, body) { return rest(table, { method: 'POST', body: body, prefer: 'return=representation' }); },
     rpc: function (fn, args) { return rest('rpc/' + fn, { method: 'POST', body: args || {} }); },
+    /* private files (Supabase Storage): upload, short-lived view links, delete */
+    upload: function (bucket, path, file) {
+      return fresh().then(config).then(function (c) {
+        return fetch(c.url + '/storage/v1/object/' + bucket + '/' + path.split('/').map(encodeURIComponent).join('/'), { method: 'POST',
+          headers: { apikey: c.anon, Authorization: 'Bearer ' + (sess && sess.access_token), 'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'false' }, body: file })
+          .then(function (r) { if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { throw err(j.error || j.statusCode || 'upload_' + r.status, r.status, j.message || ''); }); return true; });
+      });
+    },
+    signed: function (bucket, paths) {
+      if (!paths.length) return Promise.resolve({});
+      return fresh().then(function () { return call('/storage/v1/object/sign/' + bucket, { method: 'POST', body: { expiresIn: 3600, paths: paths } }); })
+        .then(function (list) { var o = {}; return config().then(function (c) { (list || []).forEach(function (x) { if (x.signedURL) o[x.path] = c.url + '/storage/v1' + x.signedURL; }); return o; }); });
+    },
+    removeFile: function (bucket, path) { return fresh().then(function () { return call('/storage/v1/object/' + bucket, { method: 'DELETE', body: { prefixes: [path] } }); }); },
+
     /* our own server functions (publish, domains, AI) get the login token too */
     api: function (path, body) {
       return fresh().then(function () {

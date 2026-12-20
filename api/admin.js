@@ -2,7 +2,8 @@
 // then checks in the database that this person is OHI staff (private.staff). Clients get 403.
 //   me                                   -> { staff: true }
 //   clients                              -> all client businesses with plan, payment, deadline, notes
-//   update  { org, plan, billing, started, due, note }
+//   update  { org, plan, billing, started, due, note, stage }
+//   materials { org }                    -> what the client sent (files get 30-minute view links)
 //   tickets                              -> open support tickets with their messages
 //   reply   { ticket, body, close }      -> answer as OHI
 //   push_save { endpoint, p256dh, auth } -> this phone gets new-client alerts
@@ -14,6 +15,7 @@ const Notify = require('./notify');
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const PLANS = ['trial', 'basic', 'pro', 'ultra'];
 const BILLING = ['none', 'pending', 'active', 'past_due', 'cancelled'];
+const STAGES = ['nou', 'discutie', 'constructie', 'verificare', 'live'];
 const day = (v) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v + 'T12:00:00Z' : null);
 
 module.exports = L.guard(async (req, res) => {
@@ -45,10 +47,25 @@ module.exports = L.guard(async (req, res) => {
       const note = b.note == null ? null : L.clean(b.note, 4000);
       await L.db('rpc/admin_update_client', { method: 'POST', body: {
         p_user: u.id, p_org: b.org, p_plan: plan, p_billing: billing, p_started: day(b.started), p_due: day(b.due), p_note: note } });
+      if (STAGES.includes(b.stage)) await L.db('rpc/admin_set_stage', { method: 'POST', body: { p_user: u.id, p_org: b.org, p_stage: b.stage } });
       return L.send(res, 200, { ok: true });
     }
 
-    case 'tickets': {
+    case 'materials': {
+      if (!UUID.test(b.org || '')) return L.send(res, 400, { error: 'org' });
+      const list = (await L.db('rpc/admin_materials', { method: 'POST', body: { p_user: u.id, p_org: b.org } })) || [];
+      const paths = list.filter((m) => m.path && m.path.indexOf(b.org + '/') === 0).map((m) => m.path);
+      if (paths.length) {
+        const r = await fetch(L.env('SUPABASE_URL') + '/storage/v1/object/sign/materials', { method: 'POST',
+          headers: Object.assign({ 'Content-Type': 'application/json' }, L.keyHeaders(L.env('SUPABASE_SERVICE_ROLE_KEY'))), body: JSON.stringify({ expiresIn: 1800, paths }) });
+        const signed = r.ok ? await r.json() : [];
+        const map = {}; (signed || []).forEach((x) => { if (x.signedURL) map[x.path] = L.env('SUPABASE_URL') + '/storage/v1' + x.signedURL; });
+        list.forEach((m) => { if (m.path) m.url = map[m.path] || null; });
+      }
+      return L.send(res, 200, { materials: list });
+    }
+
+        case 'tickets': {
       const t = await L.db('tickets?select=id,org_id,subject,status,created_at,orgs(name),ticket_messages(id,body,staff,created_at)'
         + '&status=neq.closed&order=created_at.desc&limit=100&ticket_messages.order=created_at.asc');
       return L.send(res, 200, { tickets: t || [] });

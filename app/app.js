@@ -74,7 +74,7 @@
   function lei(n) { return n.toLocaleString('ro-RO') + ' lei'; }
   var SITE_ST = { live: 'Online', preview: 'Previzualizare publicată', progress: 'Nepublicat' };
   var ROUTES = [
-    ['acasa', 'Acasă', 'home'], ['cereri', 'Cereri', 'inbox'], ['site', 'Site-ul meu', 'edit'], ['reguli', 'Reguli pentru clienți', 'form'], ['functii', 'Pluginuri', 'plug'],
+    ['acasa', 'Acasă', 'home'], ['cereri', 'Cereri', 'inbox'], ['site', 'Site-ul meu', 'edit'], ['reguli', 'Reguli pentru clienți', 'form', 1], ['materiale', 'Materiale', 'photo', 1], ['functii', 'Pluginuri', 'plug'],
     ['gazduire', 'Domeniu și găzduire', 'globe', 1], ['echipa', 'Echipă', 'users', 1], ['facturi', 'Plan și facturi', 'card', 1], ['ajutor', 'Ajutor', 'help']
   ];
   var route = function () { var r = (location.hash || '').replace(/^#\/?/, ''); return ROUTES.some(function (x) { return x[0] === r; }) || r === 'parola-noua' || r === 'setari' ? r : 'acasa'; };
@@ -144,7 +144,13 @@
   var LST = { new: 'nou', contacted: 'sunat', quoted: 'oferta', won: 'client', lost: 'inchis' }, LST_DB = {}; Object.keys(LST).forEach(function (k) { LST_DB[LST[k]] = k; });
   var OST = { new: 'noua', in_progress: 'lucru', ready: 'gata', delivered: 'livrata', cancelled: 'anulata' }, OST_DB = {}; Object.keys(OST).forEach(function (k) { OST_DB[OST[k]] = k; });
   var KIND_NAME = { salon: 'Salon și înfrumusețare', pensiune: 'Pensiune sau cazare', restaurant: 'Restaurant sau cafenea', auto: 'Service auto', atelier: 'Atelier, construcții, meșteri', magazin: 'Magazin', firma: 'Firmă' };
-  var PLAN_NAME = { trial: 'Probă', start: 'Start', pro: 'Pro', agency: 'Agenție' };
+  var PLAN_NAME = { trial: 'Probă', basic: 'Basic', pro: 'Pro', ultra: 'Ultra', start: 'Basic', agency: 'Ultra' };
+  var PLAN_INFO = {
+    basic: { price: 155, days: '7–11 zile', inc: ['Site cu mai multe pagini', 'Găzduire rapidă și securizată', 'Administrare și mentenanță lunară', 'Formular de contact, telefon și hartă'] },
+    pro: { price: 345, days: '7–8 zile', inc: ['Tot ce e în Basic', 'Magazin online standard', 'Actualizări în fiecare săptămână', 'SEO și blog administrate de noi'] },
+    ultra: { price: 1160, days: '5–6 zile', inc: ['Tot ce e în Pro', 'Design și dezvoltare personalizate', 'Magazin online construit pe nevoile tale', 'Prioritate la livrare și la cereri'] } };
+  var STAGES = [['nou', 'Am primit cererea'], ['discutie', 'Discutăm ce vrei'], ['constructie', 'Construim site-ul'], ['verificare', 'Verifici tu'], ['live', 'Site-ul e live']];
+  var BILL_TXT = { none: 'Neplătit încă', pending: 'Plata e în așteptare', active: 'Plătit', past_due: 'Plată întârziată', cancelled: 'Plan oprit' };
   function contentOf(m) {
     var first = function (t) { return (m.blocks || []).filter(function (b) { return b.type === t; })[0]; };
     var h = first('hero'), pr = first('prices'), ho = first('hours');
@@ -154,7 +160,7 @@
     var model = r.draft && r.draft.blocks ? r.draft : null, dom = (r.domains || []).filter(function (d) { return d.status === 'active'; })[0];
     var addons = {}; (r.plugins || []).forEach(function (p) { addons[p.key] = p.enabled; });
     var org = orgs[r.org_id] || {};
-    return { id: r.id, slug: r.slug, org: r.org_id, role: org.role, plan: PLAN_NAME[org.plan] || 'Probă', planKey: org.plan, name: r.name, kind: r.kind, kinds: r.kinds, type: KIND_NAME[r.kind] || 'Firmă',
+    return { id: r.id, slug: r.slug, org: r.org_id, role: org.role, plan: PLAN_NAME[org.plan] || 'Probă', planKey: org.plan === 'start' ? 'basic' : org.plan === 'agency' ? 'ultra' : org.plan, billing: org.billing, due: org.due, stage: org.stage, mode: org.mode, name: r.name, kind: r.kind, kinds: r.kinds, type: KIND_NAME[r.kind] || 'Firmă',
       status: r.status === 'live' ? 'live' : r.status === 'preview' ? 'preview' : 'progress', publishedAt: r.published_at,
       domain: dom ? dom.hostname : location.host + '/s/' + r.slug, domainRows: r.domains || [], plugins: r.plugins || [], addons: addons,
       model: model, content: model ? contentOf(model) : { heroTitle: '', heroText: '', prices: [], hours: [], phone: '', address: '' },
@@ -164,13 +170,13 @@
   function loadAll() {
     return Promise.all([
       SB.loadUser(),
-      SB.select('memberships', 'select=org_id,role,orgs(name,plan)&user_id=eq.' + SB.user().id),
+      SB.select('memberships', 'select=org_id,role,orgs(name,plan,billing,plan_started_at,delivery_due,stage,stage_at,build_mode)&user_id=eq.' + SB.user().id),
       SB.select('sites', 'select=id,org_id,slug,name,status,kind,kinds,draft,published_at,domains(hostname,status),plugins(key,enabled,settings)&order=created_at'),
       SB.select('leads', 'select=id,site_id,name,phone,email,message,source,status,note,created_at&order=created_at.desc&limit=500'),
       SB.select('orders', 'select=id,site_id,number,name,phone,email,items,total_cents,payment,delivery,address,status,created_at&order=created_at.desc&limit=500')
     ]).then(function (r) {
       var u = r[0] || {}, orgs = {};
-      (r[1] || []).forEach(function (m) { orgs[m.org_id] = { role: m.role, name: m.orgs && m.orgs.name, plan: m.orgs && m.orgs.plan }; });
+      (r[1] || []).forEach(function (m) { var o = m.orgs || {}; orgs[m.org_id] = { role: m.role, name: o.name, plan: o.plan, billing: o.billing || 'none', due: o.delivery_due, started: o.plan_started_at, stage: o.stage || 'nou', stageAt: o.stage_at, mode: o.build_mode }; });
       S.me = { id: u.id, email: u.email, name: (u.user_metadata && u.user_metadata.full_name) || (u.email || '').split('@')[0] };
       S.orgs = orgs;
       S.sites = (r[2] || []).map(function (x) { return mapSite(x, orgs, r[3] || [], r[4] || []); });
@@ -312,7 +318,7 @@
       (s.status === 'preview' ? 'Site-ul e publicat ca previzualizare. Devine public pe domeniul tău după ce alegi un plan.' : 'Site-ul nu e publicat încă. Completează textele și prețurile, apoi publică.') + '</span>' +
       (s.status === 'progress' && can('editor') ? '<a class="bt bt-p" href="#/site">Pregătește site-ul</a>' : '<a class="bt bt-s" href="#/facturi">Vezi planurile</a>') + '</section>';
     return '<header class="hm-h"><div><p class="hm-d">' + esc(today) + '</p><h1>' + hello + ', ' + esc(me().name.split(' ')[0]) + '</h1></div>' +
-        (news ? '<a class="hm-new" href="#/cereri"><span class="dot"></span>' + news + ' ' + (news === 1 ? 'lucru nou' : 'lucruri noi') + '</a>' : '<span class="hm-quiet">Nimic nou. Totul e la zi.</span>') + '</header>' + st +
+        (news ? '<a class="hm-new" href="#/cereri"><span class="dot"></span>' + news + ' ' + (news === 1 ? 'lucru nou' : 'lucruri noi') + '</a>' : '<span class="hm-quiet">Nimic nou. Totul e la zi.</span>') + '</header>' + projectCard(s) + st +
       '<section class="hm-nums" aria-label="Pe scurt">' +
         (K.indexOf('oferte') > -1 ? '<div class="hm-n"><span class="hm-l">Cereri noi</span><b data-count="' + nl.length + '">' + nl.length + '</b><span class="hm-s">' + s.leads.length + ' în total, ' + s.leads.filter(function (l) { return l.status === 'client'; }).length + ' devenite clienți</span></div>' : '') +
         (K.indexOf('comenzi') > -1 ? '<div class="hm-n"><span class="hm-l">Comenzi noi</span><b data-count="' + no.length + '">' + no.length + '</b><span class="hm-s">' + O.length + ' în total, ' + lei(O.filter(function (o) { return o.status !== 'anulata'; }).reduce(function (a, o) { return a + total(o); }, 0)) + '</span></div>' : '') +
@@ -570,9 +576,16 @@
   function pageBilling() {
     var s = site(), inv = can('admin') ? lazy('inv:' + s.org, function () { return SB.select('invoices', 'select=number,amount_cents,currency,status,issued_at&org_id=eq.' + s.org + '&order=issued_at.desc'); }) : [];
     var stN = { draft: 'Ciornă', open: 'De plată', paid: 'Plătită', void: 'Anulată' };
-    return '<div class="tb"><div><h1>Plan și facturi</h1><p>Ce plan are firma și facturile emise de Creative OHI.</p></div></div>' +
-      '<div class="g g2" style="margin:0 0 16px"><section class="cd"><h2>Planul ' + esc(s.plan) + '</h2><p class="sub">' + (s.planKey === 'trial' ? 'Perioadă de probă: site-ul se publică pe adresa de previzualizare.' : 'Site-ul se publică pe domeniul tău.') + '</p><a class="bt bt-s" href="#/ajutor">Schimbă planul</a></section>' +
-      '<section class="cd"><h2>Plată</h2><p class="sub">Planurile se plătesc pe factură, prin transfer bancar. Plata cu cardul vine în curând.</p></section></div>' +
+    var P = PLAN_INFO[s.planKey], pc = function (k) { var x = PLAN_INFO[k]; return '<div class="pl-o' + (k === 'pro' ? ' rec' : '') + '"><b>' + PLAN_NAME[k] + '</b><span class="pl-p">' + x.price.toLocaleString('ro-RO') + ' lei<small>/lună</small></span><ul>' +
+      x.inc.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul><span class="sub">Gata în ' + x.days + '</span>' + (can('admin') ? '<button class="bt ' + (k === 'pro' ? 'bt-p' : 'bt-s') + '" type="button" data-act="pickplan" data-plan="' + k + '">Vreau ' + PLAN_NAME[k] + '</button>' : '') + '</div>'; };
+    var dueTxt = s.due ? new Date(s.due).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' }) : '';
+    return '<div class="tb"><div><h1>Plan și facturi</h1><p>Ce plan are firma, ce include și facturile emise de Creative OHI.</p></div></div>' +
+      (P ? '<div class="g g2" style="margin:0 0 16px"><section class="cd"><h2>Planul ' + esc(s.plan) + '</h2><p class="pl-p">' + P.price.toLocaleString('ro-RO') + ' lei<small>/lună</small></p><ul class="pl-inc">' + P.inc.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>' +
+          '<p class="sub">Fără taxă de pornire. Site-ul e al tău: dacă pleci, primești codul și datele.</p></section>' +
+        '<section class="cd"><h2>Stare</h2><div class="pl-kv"><span>Plată</span><b class="' + (s.billing === 'active' ? 'ok' : s.billing === 'past_due' ? 'bad' : '') + '">' + (BILL_TXT[s.billing] || '—') + '</b>' +
+          '<span>Livrare</span><b>' + (dueTxt ? 'până pe ' + esc(dueTxt) : 'în ' + P.days + ' de la pornire') + '</b><span>Proiect</span><b>' + esc((STAGES.filter(function (x) { return x[0] === s.stage; })[0] || STAGES[0])[1]) + '</b></div>' +
+          '<p class="sub">Plata se face pe factură, prin transfer bancar. Plata cu cardul vine în curând.</p><a class="bt bt-s" href="#/ajutor">Schimbă planul</a></section></div>'
+        : '<section class="cd" style="margin:0 0 16px"><h2>Alege un plan</h2><p class="sub">Încă nu ai un plan activ. Alege unul și te sunăm ca să-l pornim. Fără taxă de pornire.</p><div class="pl-row">' + ['basic', 'pro', 'ultra'].map(pc).join('') + '</div></section>') +
       '<section class="cd"><h2>Facturi</h2>' + (!can('admin') ? '<p class="empty">Facturile le văd doar administratorii firmei.</p>' : !inv || inv === 'err' ? waitBox(inv) : inv.length ? '<table class="tbl"><thead><tr><th>Număr</th><th class="hide-m">Data</th><th>Sumă</th><th>Stare</th></tr></thead><tbody>' +
         inv.map(function (f) { return '<tr><td>' + esc(f.number) + '</td><td class="hide-m">' + esc(new Date(f.issued_at).toLocaleDateString('ro-RO')) + '</td><td>' + (f.amount_cents / 100).toLocaleString('ro-RO') + ' ' + esc(f.currency) + '</td><td' + (f.status === 'paid' ? ' class="ok"' : '') + '>' + (stN[f.status] || esc(f.status)) + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="empty">Nicio factură încă.</p>') + '</section>';
   }
@@ -586,6 +599,90 @@
         return '<div class="lr" style="cursor:default"><span class="lr-top"><b>' + esc(t.subject) + '</b></span><small>' + (stN[t.status] || esc(t.status)) + '</small><p style="color:var(--mute)">' + when(t.created_at) + '</p></div>';
       }).join('') || '<p class="empty">Nicio cerere încă.</p>') + '</div></section></div>';
   }
+  /* ---------- project progress (stage set by OHI) and materials the client sends ---------- */
+  var MAT_ITEMS = [
+    ['logo', 'Logo', 'O poză sau un PDF cu logo-ul. Dacă nu ai, îl facem noi.'],
+    ['poze', 'Poze', 'Poze cu locul, echipa, produsele sau lucrările tale.'],
+    ['texte', 'Despre firmă', 'Câteva rânduri: ce faci, de când, ce te face diferit.'],
+    ['date', 'Datele firmei', 'Denumire, CUI, adresă, program și contact.'],
+    ['reguli', 'Reguli pentru clienți', 'Retur, livrare, plată, programări.'],
+    ['domeniu', 'Domeniul', 'Adresa site-ului, de ex. firmata.ro.']];
+  var MAT_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'application/pdf'];
+  function mats(s) { return lazy('mat:' + s.org, function () { return SB.select('materials', 'select=id,kind,name,path,body,size,created_at&org_id=eq.' + s.org + '&order=created_at.desc'); }); }
+  function matDone(s, list) {
+    var has = function (k) { return (list || []).some(function (m) { return m.kind === k; }); };
+    return { logo: has('logo'), poze: has('poze'), texte: has('texte'), date: has('date'),
+      reguli: !!(s.model && s.model.policies), domeniu: (s.domainRows || []).some(function (d) { return d.status === 'active' || d.status === 'pending'; }) };
+  }
+  function projectCard(s) {
+    if (s.stage === 'live' && s.status === 'live') return '';
+    var idx = Math.max(0, STAGES.map(function (x) { return x[0]; }).indexOf(s.stage || 'nou'));
+    var msg = { nou: 'Te sunăm în curând ca să stabilim ce vrei pe site.', discutie: 'Stabilim împreună paginile, textele și stilul.',
+      constructie: 'Lucrăm la site. Cu cât trimiți mai repede materialele, cu atât e gata mai repede.', verificare: 'Site-ul e gata de verificat. Uită-te pe el și spune-ne ce schimbăm.',
+      live: 'Site-ul e live. Felicitări!' }[s.stage || 'nou'];
+    var due = '';
+    if (s.due && s.stage !== 'live') { var d = Math.ceil((new Date(s.due) - Date.now()) / 86400000);
+      due = d > 1 ? 'Gata în ' + d + ' zile' : d === 1 ? 'Gata mâine' : d === 0 ? 'Gata azi' : 'Puțin întârziat, revenim azi'; }
+    var list = mats(s), done = matDone(s, Array.isArray(list) ? list : []), n = Object.keys(done).filter(function (k) { return done[k]; }).length;
+    return '<section class="pj" aria-label="Proiectul tău"><div class="pj-h"><div><span class="pj-l">Proiectul tău' + (s.planKey && s.planKey !== 'trial' ? ' · plan ' + esc(s.plan) : '') + '</span><h2>' + esc(STAGES[idx][1]) + '</h2><p>' + msg + '</p></div>' +
+      (due ? '<span class="pj-due">' + due + '</span>' : '') + '</div>' +
+      '<ol class="pj-st">' + STAGES.map(function (x, i) { return '<li class="' + (i < idx ? 'ok' : i === idx ? 'now' : '') + '"' + (i === idx ? ' aria-current="step"' : '') + '><i></i><span>' + esc(x[1]) + '</span></li>'; }).join('') + '</ol>' +
+      (s.stage !== 'live' ? '<a class="pj-m" href="#/materiale"><span><b>Materiale pentru site</b>' + n + ' din ' + MAT_ITEMS.length + ' gata</span><span class="pj-bar"><i style="width:' + Math.round(n / MAT_ITEMS.length * 100) + '%"></i></span>' + ic('chevr') + '</a>' : '') + '</section>';
+  }
+  function pageMaterials() {
+    var s = site(), list = mats(s), ed = can('editor');
+    if (!Array.isArray(list)) return '<div class="tb"><div><h1>Materiale pentru site</h1></div></div>' + waitBox(list);
+    var done = matDone(s, list), n = Object.keys(done).filter(function (k) { return done[k]; }).length;
+    var files = list.filter(function (m) { return m.path; }), imgs = files.filter(function (m) { return !/\.pdf$/i.test(m.path); });
+    var urls = imgs.length ? lazy('sig:' + s.org + ':' + imgs.map(function (m) { return m.id; }).join(','), function () { return SB.signed('materials', imgs.map(function (m) { return m.path; })); }) : {};
+    urls = urls && typeof urls === 'object' ? urls : {};
+    var one = function (k) { return list.filter(function (m) { return m.kind === k; })[0]; };
+    var thumbs = function (k) { var fs = files.filter(function (m) { return m.kind === k; }); if (!fs.length) return '';
+      return '<div class="mt-th">' + fs.map(function (m) { var u = urls[m.path];
+        return '<figure>' + (u ? '<img src="' + esc(u) + '" alt="' + esc(m.name) + '" loading="lazy">' : '<span class="mt-pdf">' + (/\.pdf$/i.test(m.path) ? 'PDF' : '…') + '</span>') +
+          '<figcaption>' + esc(m.name) + '</figcaption>' + (ed ? '<button type="button" class="mt-x" data-mdel="' + m.id + '" aria-label="Șterge ' + esc(m.name) + '">×</button>' : '') + '</figure>'; }).join('') + '</div>'; };
+    var up = function (k, multi) { return ed ? '<label class="bt bt-s mt-up">' + ic('plus') + (multi ? 'Adaugă poze' : 'Încarcă') + '<input type="file" data-mup="' + k + '" accept="image/jpeg,image/png,image/webp,image/heic,application/pdf"' + (multi ? ' multiple' : '') + ' hidden></label>' : ''; };
+    var dt = {}; try { dt = JSON.parse((one('date') || {}).body || '{}'); } catch (e) { dt = {}; }
+    var fld = function (k, label, ph, t) { return '<label class="fl"><span>' + label + '</span><input class="in" name="' + k + '" maxlength="160" value="' + esc(dt[k] || '') + '" placeholder="' + ph + '"' + (t ? ' ' + t : '') + (ed ? '' : ' disabled') + '></label>'; };
+    var item = function (k, title, hint, inner) { return '<section class="cd mt-i' + (done[k] ? ' done' : '') + '"><div class="mt-h"><span class="mt-c" aria-hidden="true">' + (done[k] ? '✓' : '') + '</span><div><h2>' + title + '</h2><p class="sub">' + hint + '</p></div>' +
+      '<span class="mt-s">' + (done[k] ? 'Primit' : 'Lipsește') + '</span></div>' + inner + '</section>'; };
+    return '<div class="tb"><div><h1>Materiale pentru site</h1><p>Trimite-ne ce ne trebuie ca să-ți facem site-ul. Fiecare punct se bifează singur când îl primim.</p></div></div>' +
+      '<div class="mt-pr"><b>' + n + ' din ' + MAT_ITEMS.length + ' gata</b><span class="pj-bar"><i style="width:' + Math.round(n / MAT_ITEMS.length * 100) + '%"></i></span></div>' +
+      '<div class="mt-g">' +
+      item('logo', 'Logo', MAT_ITEMS[0][2], thumbs('logo') + up('logo', false)) +
+      item('poze', 'Poze', MAT_ITEMS[1][2] + ' Până la 10 MB fiecare.', thumbs('poze') + up('poze', true)) +
+      item('texte', 'Despre firmă', MAT_ITEMS[2][2], '<form data-mtext><textarea class="in" name="t" maxlength="8000" placeholder="ex. Suntem un salon de familie din Târgu Mureș, din 2015…"' + (ed ? '' : ' disabled') + '>' + esc((one('texte') || {}).body || '') + '</textarea>' + (ed ? '<button class="bt bt-p" type="submit">Salvează</button>' : '') + '</form>') +
+      item('date', 'Datele firmei', MAT_ITEMS[3][2], '<form data-mdate class="mt-f">' + fld('firma', 'Denumirea firmei', 'ex. Salon Ana SRL') + fld('cui', 'CUI', 'ex. RO12345678') + fld('adresa', 'Adresa', 'Stradă, număr, oraș') +
+        fld('program', 'Program', 'ex. L–V 9–18, S 9–13') + fld('tel', 'Telefon', '07xx xxx xxx', 'type="tel" inputmode="tel"') + fld('email', 'E-mail', 'contact@firma.ro', 'type="email"') + (ed ? '<button class="bt bt-p" type="submit">Salvează</button>' : '') + '</form>') +
+      item('reguli', 'Reguli pentru clienți', MAT_ITEMS[4][2], '<a class="bt bt-s" href="#/reguli">' + (done.reguli ? 'Vezi regulile' : 'Completează pas cu pas') + '</a>') +
+      item('domeniu', 'Domeniul', MAT_ITEMS[5][2], '<a class="bt bt-s" href="#/gazduire">' + (done.domeniu ? 'Vezi domeniul' : 'Alege domeniul') + '</a>') +
+      '</div>';
+  }
+  function confirmDel(name) { return window.confirm('Ștergi „' + name + '”?'); }
+  function matReload(s) { Object.keys(cache).forEach(function (k) { if (k.indexOf('mat:' + s.org) === 0 || k.indexOf('sig:' + s.org) === 0) delete cache[k]; }); render(); }
+  function matUpload(input) {
+    var s = site(), kind = input.dataset.mup, fs = Array.prototype.slice.call(input.files || []);
+    var bad = fs.filter(function (f) { return f.size > 10485760 || MAT_TYPES.indexOf(f.type) < 0; });
+    if (bad.length) { toast('Doar poze (JPG, PNG, WEBP, HEIC) sau PDF, de până la 10 MB.'); input.value = ''; return; }
+    if (!fs.length) return;
+    toast(fs.length > 1 ? 'Se încarcă ' + fs.length + ' fișiere…' : 'Se încarcă…');
+    var safe = function (n) { return n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.-]+/g, '-').slice(-80) || 'fisier'; };
+    var one = function (f) {
+      var id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)), path = s.org + '/' + kind + '/' + id + '-' + safe(f.name);
+      return SB.upload('materials', path, f).then(function () {
+        return SB.insert('materials', { org_id: s.org, kind: kind, name: f.name.slice(0, 200), path: path, size: f.size }).catch(function (e) { SB.removeFile('materials', path).catch(function () {}); throw e; });
+      });
+    };
+    fs.reduce(function (p, f) { return p.then(function () { return one(f); }); }, Promise.resolve())
+      .then(function () { toast('Gata, am primit.'); matReload(s); }, function (e) { fail(e); matReload(s); });
+    input.value = '';
+  }
+  function matSaveBody(kind, body) {
+    var s = site(), list = mats(s), ex = Array.isArray(list) ? list.filter(function (m) { return m.kind === kind; })[0] : null;
+    var p = ex ? SB.update('materials', 'id=eq.' + ex.id, { body: body }) : SB.insert('materials', { org_id: s.org, kind: kind, name: kind === 'date' ? 'Datele firmei' : 'Despre firmă', body: body });
+    return p.then(function () { toast('Salvat'); matReload(s); }, fail);
+  }
+
   /* ---------- rules for customers (returns, delivery, payment, cancellations) ----------
      A small step-by-step window. The answers are kept on the site (model.policies) and turned into a
      "Livrare, retur și plată" questions-and-answers section (a faq block marked policy:true). */
@@ -816,7 +913,7 @@
     if (!site()) { $('#app').innerHTML = '<div class="boot"></div>'; return; }
     var r = route(), titles = { setari: 'Setări' }; ROUTES.forEach(function (x) { titles[x[0]] = x[1]; });
     document.title = titles[r] + ' · ' + site().name + ' | OHI';
-    shell(r, { acasa: pageHome, cereri: pageLeads, site: pageSite, reguli: pageRules, functii: pageAddons, gazduire: pageHosting, facturi: pageBilling, ajutor: pageHelp, echipa: pageTeam, setari: pageSettings }[r]());
+    shell(r, { acasa: pageHome, cereri: pageLeads, site: pageSite, reguli: pageRules, materiale: pageMaterials, functii: pageAddons, gazduire: pageHosting, facturi: pageBilling, ajutor: pageHelp, echipa: pageTeam, setari: pageSettings }[r]());
     $$('iframe[data-pv]').forEach(function (f) {
       var go = function () { try { if (f.contentWindow.OHIRender) f.contentWindow.OHIRender.render(modelOf(f.dataset.pv === 'draft' ? draft : site()), {}); } catch (e) { /* not ready */ } };
       f.addEventListener('load', go); go();
@@ -850,6 +947,9 @@
     document.body.appendChild(b); document.body.appendChild(w); w.querySelector('[data-y]').focus(); }
 
   document.addEventListener('click', function (e) {
+    var md = e.target.closest('[data-mdel]');
+    if (md) { var ms = site(), ml = mats(ms), mm = Array.isArray(ml) ? ml.filter(function (x) { return x.id === md.dataset.mdel; })[0] : null; if (!mm || !confirmDel(mm.name)) return; md.disabled = true;
+      SB.remove('materials', 'id=eq.' + mm.id).then(function () { return mm.path ? SB.removeFile('materials', mm.path).catch(function () {}) : null; }).then(function () { toast('Șters'); matReload(ms); }, fail); return; }
     var au = e.target.closest('[data-auth]'); if (au) { authMode = au.dataset.auth; login(); var i = $('#lf input'); if (i) i.focus(); return; }
     var t = e.target.closest('[data-trm],[data-act],[data-site],[data-lead],[data-filter],[data-ofilter],[data-ltab],[data-order],[data-go],[data-tab2],[data-dev],[data-add],[data-rm],[data-plug],[data-plcat],[data-dns],[data-rmdom],[data-kind]');
     if (!t) { if (menuOpen && !e.target.closest('.sw')) { menuOpen = false; render(); } return; }
@@ -863,6 +963,8 @@
     if (a === 'logout') { SB.signOut(); S.loaded = false; S.sites = []; cache = {}; draft = null; menuOpen = false; $$('.nsd,.nsd-bg,.dw,.dw-bg').forEach(function (x) { x.remove(); }); history.replaceState(null, '', '/app/'); authMode = 'in'; login('Ai ieșit din cont.'); return; }
     if (a === 'newclient') { menuOpen = false; render(); newSiteDialog(); return; }
     if (a === 'rules') { rulesWizard(); return; }
+    if (a === 'pickplan') { var pk = t.dataset.plan, s2 = site(); t.disabled = true;
+      SB.insert('tickets', { org_id: s2.org, site_id: s2.id, subject: 'Vreau planul ' + (PLAN_NAME[pk] || pk) }).then(function () { t.disabled = false; delete cache['tk:' + s2.org]; toast('Am primit. Te sunăm ca să activăm planul ' + (PLAN_NAME[pk] || pk) + '.'); }, function (er) { t.disabled = false; fail(er); }); return; }
     if (a === 'adddom') { domainDialog(); return; }
     if (a === 'publish') { if (!busy) saveDraft(true); return; }
     if (a === 'savedraft') { if (!busy) saveDraft(false); return; }
@@ -898,6 +1000,7 @@
   });
   document.addEventListener('change', function (e) {
     var t = e.target, s = site();
+    if (t.dataset.mup) { matUpload(t); return; }
     if (t.dataset.trole) { var uid = t.dataset.trole; SB.update('memberships', 'org_id=eq.' + s.org + '&user_id=eq.' + uid, { role: t.value }).then(function () { delete cache['team:' + s.org]; toast('Rolul a fost schimbat.'); }, fail); }
   });
   document.addEventListener('submit', function (e) {
@@ -906,6 +1009,9 @@
     if (f.id === 'npf') { e.preventDefault(); var np = f.pw.value; if (np.length < 8) { f.querySelector('.lg-msg').textContent = 'Parola are cel puțin 8 caractere.'; return; } btn.disabled = true;
       SB.setPassword(np).then(function () { history.replaceState(null, '', '/app/#/acasa'); toast('Parola a fost schimbată.'); boot(); }, function (er) { btn.disabled = false; f.querySelector('.lg-msg').textContent = authErr(er); }); return; }
     if (!s) return;
+    if (f.hasAttribute('data-mtext')) { e.preventDefault(); var tx = f.t.value.trim(); if (!tx) { toast('Scrie câteva rânduri despre firmă.'); return; } btn.disabled = true; matSaveBody('texte', tx).then(function () { btn.disabled = false; }); return; }
+    if (f.hasAttribute('data-mdate')) { e.preventDefault(); var o = {}; ['firma', 'cui', 'adresa', 'program', 'tel', 'email'].forEach(function (k) { o[k] = f[k].value.trim().slice(0, 160); });
+      if (!o.firma && !o.cui && !o.adresa) { toast('Completează măcar denumirea sau adresa.'); return; } btn.disabled = true; matSaveBody('date', JSON.stringify(o)).then(function () { btn.disabled = false; }); return; }
     if (f.id === 'tf') { e.preventDefault(); var em = f.e.value.trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { toast('Scrie o adresă de e-mail validă.'); return; } btn.disabled = true;
       SB.api('invite', { siteId: s.id, email: em, role: f.r.value }).then(function (j) { btn.disabled = false; f.reset(); delete cache['team:' + s.org]; render(); toast(j.existing ? em + ' are acum acces.' : 'Am trimis invitația la ' + em + '.'); },
         function (er) { btn.disabled = false; toast(er && er.code === 'member' ? 'Persoana are deja acces.' : er && er.code === 'not_configured' ? 'Invitațiile nu sunt încă pornite pe server.' : er && er.code === 'forbidden' ? 'Doar administratorii pot invita.' : 'Nu am putut trimite invitația.'); }); return; }

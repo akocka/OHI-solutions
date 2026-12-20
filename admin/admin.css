@@ -64,3 +64,5 @@ dialog::backdrop{background:rgba(20,18,15,.45)}
 .alert p{margin:0;font-size:14px;max-width:52ch}.alert b{display:block;font-size:15px}
 .alert .btn{background:var(--o);color:#fff}.alert .ghost{border-color:rgba(239,232,220,.3);color:var(--bone)}
 .alert.on{background:var(--card);color:var(--ink);border:1px solid var(--line)}.alert.on .ghost{border-color:var(--line);color:var(--ink)}
+.fl>.mats{display:grid;gap:8px}.mat{display:grid;gap:2px;padding:10px 12px;border-radius:10px;background:#fff;border:1px solid var(--line);font-size:14px;overflow-wrap:anywhere;white-space:pre-wrap}
+.mat a{color:var(--o);font-weight:600}

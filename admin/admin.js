@@ -7,6 +7,8 @@
   var PLAN = { trial: 'Probă', basic: 'Basic', pro: 'Pro', ultra: 'Ultra' };
   var PRICE = { basic: 155, pro: 345, ultra: 1160 };
   var DAYS = { basic: 11, pro: 8, ultra: 6 };                     // promised delivery (upper end)
+  var STAGE = { nou: 'Nou', discutie: 'Discuție', constructie: 'În construcție', verificare: 'De verificat', live: 'Live' };
+  var MATK = { logo: 'Logo', poze: 'Poze', texte: 'Despre firmă', date: 'Datele firmei', altele: 'Altele' };
   var BILL = { none: 'Neplătit', pending: 'Plată în așteptare', active: 'Plătit', past_due: 'Restanță', cancelled: 'Anulat' };
   var state = { tab: 'clients', filter: 'all', clients: [], tickets: [] };
 
@@ -150,6 +152,8 @@
         el('span', { class: 'sub', text: (c.owner_email || 'fără e-mail') + ' · înscris ' + fmt(c.created_at) }),
         el('div', { class: 'tags' }, [
           el('span', { class: 'tg plan', text: PLAN[c.plan] || c.plan }),
+          el('span', { class: 'tg', text: STAGE[c.stage || 'nou'] }),
+          c.materials ? el('span', { class: 'tg', text: c.materials + ' materiale' }) : null,
           el('span', { class: 'tg ' + c.billing, text: BILL[c.billing] || c.billing }),
           c.build_mode === 'ohi' ? el('span', { class: 'tg ohi', text: 'Îl facem noi' }) : null,
           c.open_tickets ? el('span', { class: 'tg', text: c.open_tickets + (c.open_tickets === 1 ? ' tichet' : ' tichete') }) : null,
@@ -165,6 +169,20 @@
     clear(dlg);
     var plan = el('select', { class: 'in' }, Object.keys(PLAN).map(function (k) { return el('option', { value: k, text: PLAN[k] + (PRICE[k] ? ' · ' + PRICE[k] + ' lei/lună' : ''), selected: c.plan === k ? 'selected' : null }); }));
     var bill = el('select', { class: 'in' }, Object.keys(BILL).map(function (k) { return el('option', { value: k, text: BILL[k], selected: c.billing === k ? 'selected' : null }); }));
+    var stage = el('select', { class: 'in' }, Object.keys(STAGE).map(function (k) { return el('option', { value: k, text: STAGE[k], selected: (c.stage || 'nou') === k ? 'selected' : null }); }));
+    var matBox = el('div', { class: 'mats' }, [el('p', { class: 'muted', text: c.materials ? 'Se încarcă materialele…' : 'Clientul nu a trimis încă materiale.' })]);
+    if (c.materials) api('materials', { org: c.id }).then(function (r) {
+      clear(matBox);
+      (r.materials || []).forEach(function (m) {
+        var head = el('b', { text: (MATK[m.kind] || m.kind) + (m.name && m.kind !== 'texte' && m.kind !== 'date' ? ': ' + m.name : '') });
+        var body = null;
+        if (m.kind === 'date' && m.body) { var d = {}; try { d = JSON.parse(m.body); } catch (e) { d = {}; }
+          body = el('span', { text: ['firma', 'cui', 'adresa', 'program', 'tel', 'email'].map(function (k) { return d[k]; }).filter(Boolean).join(' · ') }); }
+        else if (m.body) body = el('span', { text: m.body });
+        var link = m.url && /^https:\/\//.test(m.url) ? el('a', { href: m.url, target: '_blank', rel: 'noopener', text: 'Deschide fișierul' }) : null;
+        matBox.appendChild(el('div', { class: 'mat' }, [head, body, link]));
+      });
+    }, function () { clear(matBox); matBox.appendChild(el('p', { class: 'err', text: 'Nu am putut încărca materialele.' })); });
     var started = el('input', { class: 'in', type: 'date', value: dayStr(c.plan_started_at) });
     var due = el('input', { class: 'in', type: 'date', value: dayStr(c.delivery_due) });
     var note = el('textarea', { class: 'in', maxlength: '4000', placeholder: 'Ce ați vorbit, ce mai trebuie, când suni din nou…' });
@@ -177,7 +195,7 @@
     var site = (c.sites || [])[0];
     var form = el('form', { on: { submit: function (e) {
       e.preventDefault(); save.disabled = true; err.textContent = '';
-      api('update', { org: c.id, plan: plan.value, billing: bill.value, started: started.value || null, due: due.value || null, note: note.value })
+      api('update', { org: c.id, stage: stage.value, plan: plan.value, billing: bill.value, started: started.value || null, due: due.value || null, note: note.value })
         .then(function () { dlg.close(); toast('Salvat'); load(); }, function () { err.textContent = 'Nu s-a salvat. Încearcă din nou.'; save.disabled = false; });
     } } }, [
       el('div', { class: 'dh' }, [el('h2', { text: c.name }), el('button', { class: 'ghost', type: 'button', text: 'Închide', on: { click: function () { dlg.close(); } } })]),
@@ -187,9 +205,11 @@
           el('span', { text: 'Înscris: ' + fmt(c.created_at) + (c.build_mode === 'ohi' ? ' · vrea să-l facem noi' : ' · face singur un demo') }),
           site ? el('span', { text: 'Site: ' + site.name + ' (' + site.slug + ') · ' + site.status }) : el('span', { text: 'Încă nu are site.' })
         ]),
+        el('label', { class: 'fl' }, [el('span', { text: 'Etapa proiectului (o vede și clientul)' }), stage]),
         el('div', { class: 'row2' }, [el('label', { class: 'fl' }, [el('span', { text: 'Plan' }), plan]), el('label', { class: 'fl' }, [el('span', { text: 'Plată' }), bill])]),
         el('div', { class: 'row2' }, [el('label', { class: 'fl' }, [el('span', { text: 'Început plan' }), started]), el('label', { class: 'fl' }, [el('span', { text: 'Termen livrare' }), due])]),
         el('label', { class: 'fl' }, [el('span', { text: 'Notițele tale (clientul nu le vede)' }), note]),
+        el('div', { class: 'fl' }, [el('span', { text: 'Materiale trimise de client' }), matBox]),
         err, el('div', { class: 'actions' }, [save])
       ])
     ]);
