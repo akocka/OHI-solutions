@@ -749,3 +749,21 @@ body.auth .lg-side>div{margin-top:auto;margin-bottom:28px;position:relative;z-in
 .lf-s .in{min-height:44px;font-weight:500;color:var(--ink)}
 .lr-k{margin-left:auto;font-size:11px;font-weight:600;color:var(--mute);padding:2px 8px;border-radius:999px;background:rgba(20,19,17,.06)}
 @media(max-width:600px){.lf-row{grid-template-columns:1fr 1fr}.lf-row .lf-s:last-child:nth-child(3){grid-column:1/-1}}
+/* phone: compact business button and menu */
+@media(max-width:760px){
+  .mh .sw{flex:0 1 170px}
+  .mh .sw-b{min-height:34px;padding:3px 8px 3px 3px;gap:7px;border-radius:10px}
+  .mh .sw-b .av{width:26px;height:26px;font-size:11px;border-radius:7px}
+  .mh .sw-b b{font-size:13px;max-width:96px}
+  .mh .sw-m{width:min(260px,calc(100vw - 28px));padding:6px;border-radius:14px;min-width:0}
+  .mh .sw-cur{gap:10px;padding:8px;border-radius:10px;margin:0 0 4px}
+  .mh .sw-cur .av{width:32px;height:32px;border-radius:9px;font-size:12px}
+  .mh .sw-cur b{font-size:14px}
+  .mh .sw-cur small{font-size:11px}
+  .mh .sw-cur em{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;max-width:180px}
+  .mh .sw-cur > div,.mh .sw-cur > span{min-width:0}
+  .mh .sw-m .sw-a{padding:9px 8px;gap:10px;font-size:13.5px;min-height:40px}
+  .mh .sw-m .sw-a svg{width:16px;height:16px}
+  .mh .sw-m .sw-me{font-size:11px;margin:4px 8px 2px}
+  .mh .sw-l{font-size:11px;margin:6px 8px 2px}
+}
