@@ -351,31 +351,47 @@
   function leadRow(l) {
     return '<button type="button" class="lr" data-lead="' + l.id + '"><span class="lr-top"><span class="st ' + l.status + '">' + STATUS[l.status] + '</span><b>' + esc(l.name) + '</b></span><small>' + when(l.when) + '</small><p>' + esc(l.what) + '</p></button>';
   }
-  function pageLeads() {
-    var s = site(), K = kinds(s); if (K.indexOf(ltab) < 0) ltab = K[0];
-    var nq = s.leads.filter(function (l) { return l.status === 'nou'; }).length, no = K.indexOf('comenzi') > -1 ? orders(s).filter(function (o) { return o.status === 'noua'; }).length : 0;
-    var tabs = K.length > 1 ? '<div class="rq-t" role="tablist" aria-label="Tip">' +
-      '<button type="button" role="tab" data-ltab="oferte" aria-selected="' + (ltab === 'oferte') + '">' + ic('inbox') + '<span class="rq-lg">Cereri de ofertă</span><span class="rq-sm">Oferte</span>' + (nq ? '<span class="cnt">' + nq + '</span>' : '') + '</button>' +
-      '<button type="button" role="tab" data-ltab="comenzi" aria-selected="' + (ltab === 'comenzi') + '">' + ic('bag') + 'Comenzi' + (no ? '<span class="cnt">' + no + '</span>' : '') + '</button></div>' : '';
-    var head = '<div class="tb"><div><h1>' + (K.length > 1 ? 'Cereri' : ltab === 'oferte' ? 'Cereri de ofertă' : 'Comenzi') + '</h1><p>' +
-      (ltab === 'oferte' ? 'Ce îți cer clienții prin formularele de pe site: oferte, programări, întrebări.' : 'Ce cumpără clienții de pe site, de la plată până la livrare.') + '</p></div></div>' + tabs;
-    if (ltab === 'oferte') {
-      var list = s.leads.filter(function (l) { return filter === 'toate' || l.status === filter; });
-      var counts = function (k) { return s.leads.filter(function (l) { return k === 'toate' || l.status === k; }).length; };
-      return head + '<div class="flt" role="group" aria-label="Filtru">' + ['toate', 'nou', 'sunat', 'oferta', 'client', 'inchis'].map(function (k) {
-          return '<button type="button" data-filter="' + k + '" aria-pressed="' + (filter === k) + '">' + (k === 'toate' ? 'Toate' : STATUS[k]) + ' · ' + counts(k) + '</button>';
-        }).join('') + '</div>' +
-        '<section class="cd"><div class="ll">' + (list.map(leadRow).join('') || '<p class="empty">Nicio cerere aici.</p>') + '</div></section>';
+  /* Cereri: one list for quote requests and orders, filtered by type, status and period */
+  var LF = { type: 'toate', st: 'toate', per: 'oricand', from: '', to: '' };
+  var PERIODS = [['oricand', 'Oricând'], ['azi', 'Azi'], ['7', 'Ultimele 7 zile'], ['30', 'Ultimele 30 de zile'], ['luna', 'Luna aceasta'], ['interval', 'Alege intervalul']];
+  function inPeriod(when) {
+    var t = new Date(when).getTime(), now = new Date(), d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    switch (LF.per) {
+      case 'azi': return t >= d0;
+      case '7': return t >= d0 - 6 * 864e5;
+      case '30': return t >= d0 - 29 * 864e5;
+      case 'luna': return t >= new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+      case 'interval': var a = LF.from ? new Date(LF.from + 'T00:00:00').getTime() : -Infinity, b = LF.to ? new Date(LF.to + 'T23:59:59').getTime() : Infinity; return t >= a && t <= b;
+      default: return true;
     }
-    var O = orders(s), ol = O.filter(function (o) { return ofilter === 'toate' || o.status === ofilter; });
-    var oc = function (k) { return O.filter(function (o) { return k === 'toate' || o.status === k; }).length; };
-    return head + '<div class="flt" role="group" aria-label="Filtru">' + ['toate', 'noua', 'lucru', 'gata', 'livrata', 'anulata'].map(function (k) {
-        return '<button type="button" data-ofilter="' + k + '" aria-pressed="' + (ofilter === k) + '">' + (k === 'toate' ? 'Toate' : OSTATUS[k]) + ' · ' + oc(k) + '</button>';
-      }).join('') + '</div>' +
-      '<section class="cd"><div class="ll">' + (ol.map(function (o) {
-        return '<button type="button" class="lr" data-order="' + o.id + '"><span class="lr-top"><span class="st o-' + o.status + '">' + OSTATUS[o.status] + '</span><b>' + esc(o.name) + '</b></span><small>' + when(o.when) + '</small>' +
-          '<p>' + esc(o.items.map(function (i) { return (i[1] > 1 ? i[1] + ' × ' : '') + i[0]; }).join(', ')) + ' · <b>' + lei(total(o)) + '</b></p></button>';
-      }).join('') || '<p class="empty">' + (O.length ? 'Nicio comandă aici.' : 'Încă nu ai comenzi. Când cineva cumpără de pe site, comanda apare aici.') + '</p>') + '</div></section>';
+  }
+  function pageLeads() {
+    var s = site(), K = kinds(s), O = orders(s), hasQ = K.indexOf('oferte') > -1, hasO = K.indexOf('comenzi') > -1;
+    if (LF.type === 'oferte' && !hasQ || LF.type === 'comenzi' && !hasO) LF.type = 'toate';
+    var types = [['toate', 'Toate']].concat(hasQ ? [['oferte', 'Cereri de ofertă']] : []).concat(hasO ? [['comenzi', 'Comenzi']] : []);
+    var stOpts = LF.type === 'oferte' ? [['toate', 'Toate stările']].concat(Object.keys(STATUS).map(function (k) { return [k, STATUS[k]]; }))
+      : LF.type === 'comenzi' ? [['toate', 'Toate stările']].concat(Object.keys(OSTATUS).map(function (k) { return [k, OSTATUS[k]]; }))
+      : [['toate', 'Toate stările'], ['noi', 'Doar cele noi']];
+    if (!stOpts.some(function (o) { return o[0] === LF.st; })) LF.st = 'toate';
+    var rows = [];
+    if (hasQ && LF.type !== 'comenzi') s.leads.forEach(function (l) { rows.push({ k: 'q', when: l.when, st: l.status, isNew: l.status === 'nou', html: leadRow(l) }); });
+    if (hasO && LF.type !== 'oferte') O.forEach(function (o) { rows.push({ k: 'o', when: o.when, st: o.status, isNew: o.status === 'noua', html: orderRow(o) }); });
+    rows = rows.filter(function (r) { return inPeriod(r.when) && (LF.st === 'toate' || (LF.st === 'noi' ? r.isNew : r.st === LF.st)); })
+      .sort(function (a, b) { return new Date(b.when) - new Date(a.when); });
+    var nNew = (hasQ ? s.leads.filter(function (l) { return l.status === 'nou'; }).length : 0) + (hasO ? O.filter(function (o) { return o.status === 'noua'; }).length : 0);
+    var sel = function (key, label, opts, val) { return '<label class="lf-s"><span>' + label + '</span><select class="in" data-lf="' + key + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === val ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>'; };
+    var any = LF.type !== 'toate' || LF.st !== 'toate' || LF.per !== 'oricand';
+    var sub = hasQ && hasO ? 'Cererile de ofertă și comenzile de pe site, într-un singur loc.' : hasO ? 'Ce cumpără clienții de pe site, de la plată până la livrare.' : 'Ce îți cer clienții prin formularele de pe site: oferte, programări, întrebări.';
+    return '<header class="h2-h"><div><p class="h2-d">' + esc(sub) + '</p><h1>Cereri</h1></div>' +
+        '<span class="h2-chip' + (nNew ? ' new' : '') + '"><i></i>' + (nNew ? nNew + ' ' + (nNew === 1 ? 'nouă de citit' : 'noi de citit') : 'Nimic nou de citit') + '</span></header>' +
+      '<section class="h2-c lf"><div class="lf-row">' + sel('type', 'Tip', types, LF.type) + sel('st', 'Stare', stOpts, LF.st) + sel('per', 'Perioadă', PERIODS, LF.per) + '</div>' +
+        (LF.per === 'interval' ? '<div class="lf-row lf-d"><label class="lf-s"><span>De la</span><input class="in" type="date" data-lf="from" value="' + esc(LF.from) + '"></label><label class="lf-s"><span>Până la</span><input class="in" type="date" data-lf="to" value="' + esc(LF.to) + '"></label></div>' : '') + '</section>' +
+      '<section class="h2-c"><div class="h2-ct"><h2>' + rows.length + ' ' + (rows.length === 1 ? 'rezultat' : 'rezultate') + '</h2>' + (any ? '<button type="button" class="lk" data-act="lfreset">Arată tot</button>' : '') + '</div>' +
+        '<div class="ll">' + (rows.map(function (r) { return r.html; }).join('') || '<p class="empty">' + (s.leads.length || O.length ? 'Nimic pentru filtrele alese.' : 'Încă nu ai cereri. Când cineva completează un formular sau cumpără de pe site, apare aici.') + '</p>') + '</div></section>';
+  }
+  function orderRow(o) {
+    return '<button type="button" class="lr" data-order="' + o.id + '"><span class="lr-top"><span class="st o-' + o.status + '">' + OSTATUS[o.status] + '</span><b>' + esc(o.name) + '</b><span class="lr-k">Comandă</span></span><small>' + when(o.when) + '</small>' +
+      '<p>' + esc(o.items.map(function (i) { return (i[1] > 1 ? i[1] + ' × ' : '') + i[0]; }).join(', ')) + ' · <b>' + lei(total(o)) + '</b></p></button>';
   }
   function openOrder(id) {
     var o = orders(site()).filter(function (x) { return x.id === id; })[0]; if (!o) return;
@@ -827,6 +843,24 @@
   }
 
   /* ---------- new site from a template ---------- */
+  /* the starting site follows what the business sells */
+  function shapeForSells(m, sells, name) {
+    var M = window.OHIModel, B = m.blocks, at = function (t) { for (var i = 0; i < B.length; i++) if (B[i].type === t) return i; return -1; };
+    var prod = M.block('products', { title: 'Produsele noastre', text: 'Alegi ce îți place și comanzi direct de pe site. Te sunăm să confirmăm.', btn: 'Comandă', navLabel: 'Produse' }, { pad: 'l' });
+    var hero = B[at('hero')], nav = B[at('nav')], faq = B[at('faq')];
+    if (sells === 'produse') {
+      var bk = at('booking'); if (bk > -1) B.splice(bk, 1);
+      var pi = at('prices'); if (pi > -1) B.splice(pi, 1, prod); else B.splice(Math.max(1, at('features') + 1), 0, prod);
+      if (hero) { hero.d.btn = 'Vezi produsele'; hero.d.btn2 = 'Cum comanzi'; hero.d.text = 'Produse de la ' + name + ', comandate direct de pe site și livrate la tine.'; }
+      if (nav) nav.d.btn = 'Comandă acum';
+      if (faq) faq.d.items = [{ q: 'Cum comand?', a: 'Alegi produsul, apeși Comandă și lași numele și telefonul. Te sunăm să confirmăm.' },
+        { q: 'Cum livrați?', a: 'Detaliile despre livrare, retur și plată le găsești la Reguli. Le poți completa din contul tău.' }];
+    } else if (sells === 'ambele') {
+      var pj = at('prices'); B.splice(pj > -1 ? pj + 1 : Math.max(1, at('features') + 1), 0, prod);
+      if (faq) faq.d.items.push({ q: 'Pot comanda și produse?', a: 'Da. Le găsești la Produse și le comanzi direct de pe site.' });
+    }
+    if (sells !== 'servicii' && m.pages && !m.pages.some(function (p) { return p.slug === 'produse'; })) m.pages.push(M.page('magazin', m));
+  }
   function newSiteDialog(first) {
     var M = window.OHIModel, ov = document.createElement('div'); ov.className = 'dw-bg nsd-bg';
     var w = document.createElement('div'); w.className = 'nsd'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'Site nou');
@@ -850,19 +884,24 @@
       '<span class="lbl2">Cine face site-ul?</span><div class="who" role="radiogroup" aria-label="Cine face site-ul">' +
         '<button type="button" class="who-o" role="radio" data-who="eu" aria-checked="true"><b>Am o idee</b><small>Construiești un demo din telefon sau calculator, iar noi îl aducem la viață.</small></button>' +
         '<button type="button" class="who-o" role="radio" data-who="voi" aria-checked="false"><b>Îl faceți voi</b><small>Ne spui ce vrei, noi îl construim și ți-l arătăm înainte să fie publicat.</small></button></div>' +
+      '<span class="lbl2">Ce vinzi?</span><div class="who sells" role="radiogroup" aria-label="Ce vinzi">' +
+        '<button type="button" class="who-o" role="radio" data-sells="produse" aria-checked="false"><b>Produse</b><small>Lucruri pe care clienții le cumpără: haine, mobilă, prăjituri, bijuterii.</small></button>' +
+        '<button type="button" class="who-o" role="radio" data-sells="servicii" aria-checked="true"><b>Servicii</b><small>Ceva ce faci pentru clienți: tuns, reparații, cazare, consultanță.</small></button>' +
+        '<button type="button" class="who-o" role="radio" data-sells="ambele" aria-checked="false"><b>Ambele</b><small>Și servicii, și produse de vânzare.</small></button></div>' +
       '<span class="lbl2">Ce fel de afacere ai?</span><div class="tpls" id="tpls">' + cards() + '</div>' +
       '<label class="fl" style="margin-top:14px"><span class="dl">Spune-ne pe scurt ce faci <em>(opțional)</em></span><textarea class="in" name="d" maxlength="500" placeholder="ce faci, ce vrei să găsească clienții pe site"></textarea></label>' +
       '<button class="bt bt-p bt-w" type="submit">Creează firma și site-ul</button><p class="note">Primești un site cu Acasă, Despre noi și Contact. Îl schimbi apoi cum vrei și îl publici când e gata.</p>' + (first ? '<p class="note"><button type="button" class="lk" data-act="logout">Ieși din cont</button></p>' : '') + '</form>';
     var close = function () { ov.remove(); w.remove(); document.removeEventListener('keydown', key); };
     var key = function (e) { if (e.key === 'Escape') close(); };
     if (!first) { ov.addEventListener('click', close); w.querySelector('.x').addEventListener('click', close); document.addEventListener('keydown', key); }
-    var who = 'eu', fm = w.querySelector('#nsf');
+    var who = 'eu', sells = 'servicii', fm = w.querySelector('#nsf');
+    var setSells = function (v) { sells = v; $$('[data-sells]', w).forEach(function (x) { x.setAttribute('aria-checked', x.dataset.sells === v); }); };
     var setWho = function (v) { who = v; $$('[data-who]', w).forEach(function (x) { x.setAttribute('aria-checked', x.dataset.who === v); });
       var voi = v === 'voi'; fm.querySelector('.dl').innerHTML = voi ? 'Ce vrei să aibă site-ul? <em>(ne ajută să pornim)</em>' : 'Spune-ne pe scurt ce faci <em>(opțional)</em>';
       fm.d.placeholder = voi ? 'ex. programări online, galerie cu lucrări, prețuri, hartă' : 'ce faci, ce vrei să găsească clienții pe site';
       fm.querySelector('[type=submit]').textContent = voi ? 'Trimite cererea' : 'Creează firma și site-ul';
       fm.querySelector('.note').textContent = voi ? 'Îți creăm contul firmei acum, iar noi te contactăm pentru detalii. Vezi totul în cont, la Ajutor.' : 'Primești un site cu Acasă, Despre noi și Contact. Îl schimbi apoi cum vrei și îl publici când e gata.'; };
-    w.addEventListener('click', function (e) { var o = e.target.closest('[data-who]'); if (o) return setWho(o.dataset.who); var b = e.target.closest('[data-tpl]'); if (!b) return; pick = b.dataset.tpl; $$('[data-tpl]', w).forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); });
+    w.addEventListener('click', function (e) { var sv = e.target.closest('[data-sells]'); if (sv) return setSells(sv.dataset.sells); var o = e.target.closest('[data-who]'); if (o) return setWho(o.dataset.who); var b = e.target.closest('[data-tpl]'); if (!b) return; pick = b.dataset.tpl; $$('[data-tpl]', w).forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); });
     fm.cs.addEventListener('change', function () { var alt = fm.cs.value === '__alt'; fm.c.hidden = !alt; if (alt) fm.c.focus(); });
     w.querySelector('#nsf').addEventListener('submit', function (e) {
       e.preventDefault(); var f = e.target, name = f.n.value.trim(), city = (f.cs.value === '__alt' ? f.c.value : f.cs.value || '').trim(), tel = f.t.value.trim();
@@ -872,6 +911,7 @@
       var m = M.generate(prompt, true); m.brand.name = name;
       m.blocks.forEach(function (b) { if (b.type === 'nav') b.d.logo = name; if (b.type === 'footer') { b.d.name = name; b.d.line = city; } });
       var hero = m.blocks.filter(function (b) { return b.type === 'hero'; })[0], hrs = m.blocks.filter(function (b) { return b.type === 'hours'; })[0], pr = m.blocks.filter(function (b) { return b.type === 'prices'; })[0];
+      shapeForSells(m, sells, name); var kindsFor = { produse: ['orders'], servicii: ['quotes'], ambele: ['quotes', 'orders'] }[sells];
       var base = (M.slugify(name) || 'firma').replace(/^-+|-+$/g, '').slice(0, 30); if (base.length < 3) base = (base + '-site').slice(0, 30);
       var btn = f.querySelector('[type=submit]'), label = btn.textContent; btn.disabled = true; btn.textContent = who === 'voi' ? 'Se trimite…' : 'Se creează…';
       var tries = 0, make = function () {
@@ -880,13 +920,13 @@
       };
       var ask = function (sid) {
         if (who !== 'voi') return sid;
-        var body = 'Vreau să-mi faceți voi site-ul.\nFirma: ' + name + '\nTip: ' + T.name + (city ? '\nOraș: ' + city : '') + (tel ? '\nTelefon: ' + tel : '') + (f.d.value.trim() ? '\nCe vreau pe site: ' + f.d.value.trim() : '');
+        var body = 'Vreau să-mi faceți voi site-ul.\nFirma: ' + name + '\nTip: ' + T.name + '\nVinde: ' + sells + (city ? '\nOraș: ' + city : '') + (tel ? '\nTelefon: ' + tel : '') + (f.d.value.trim() ? '\nCe vreau pe site: ' + f.d.value.trim() : '');
         return SB.select('sites', 'select=org_id&id=eq.' + sid).then(function (r) {
           SB.rpc('set_build_mode', { p_org: r[0].org_id, p_mode: 'ohi' }).catch(function () {});
           return SB.insert('tickets', { org_id: r[0].org_id, site_id: sid, subject: 'Vreau să-mi faceți site-ul' }).then(function (tk) { return SB.insert('ticket_messages', { ticket_id: tk[0].id, body: body }); });
         }).then(function () { return sid; }, function () { return sid; });
       };
-      make().then(function (sid) { return SB.update('sites', 'id=eq.' + sid, { draft: m }).then(function () { return sid; }); }).then(ask).then(function (sid) {
+      make().then(function (sid) { return SB.update('sites', 'id=eq.' + sid, { draft: m, kinds: kindsFor }).then(function () { return sid; }); }).then(ask).then(function (sid) {
         SB.api('notify', {}).catch(function () {});
         S.siteId = sid; save(); close(); location.hash = who === 'voi' ? '#/ajutor' : '#/acasa'; boot();
         toast(who === 'voi' ? 'Am primit cererea pentru „' + name + '”. Te contactăm noi pentru detalii.' : 'Firma „' + name + '” a fost creată. Completează site-ul și publică-l când e gata.');
@@ -977,6 +1017,7 @@
     if (a === 'logout') { SB.signOut(); S.loaded = false; S.sites = []; cache = {}; draft = null; menuOpen = false; $$('.nsd,.nsd-bg,.dw,.dw-bg').forEach(function (x) { x.remove(); }); history.replaceState(null, '', '/app/'); authMode = 'in'; login('Ai ieșit din cont.'); return; }
     if (a === 'newclient') { menuOpen = false; render(); newSiteDialog(); return; }
     if (a === 'rules') { rulesWizard(); return; }
+    if (a === 'lfreset') { LF = { type: 'toate', st: 'toate', per: 'oricand', from: '', to: '' }; render(); return; }
     if (a === 'pickplan') { var pk = t.dataset.plan, s2 = site(); t.disabled = true;
       SB.insert('tickets', { org_id: s2.org, site_id: s2.id, subject: 'Vreau planul ' + (PLAN_NAME[pk] || pk) }).then(function () { t.disabled = false; delete cache['tk:' + s2.org]; toast('Am primit. Te sunăm ca să activăm planul ' + (PLAN_NAME[pk] || pk) + '.'); }, function (er) { t.disabled = false; fail(er); }); return; }
     if (a === 'adddom') { domainDialog(); return; }
@@ -993,7 +1034,7 @@
     if (t.dataset.plcat) { plugCat = t.dataset.plcat; render(); return; }
     if (t.dataset.dns) { domainDialog(t.dataset.dns); return; }
     if (t.dataset.rmdom) { var hn = t.dataset.rmdom; confirmBox('Scoți ' + hn + '?', 'Site-ul nu va mai fi deschis pe acest domeniu. Domeniul rămâne al tău.', 'Scoate', function () { SB.api('domain', { siteId: s.id, hostname: hn, action: 'remove' }).then(function () { boot(); toast('Domeniul a fost scos.'); }, domFail); }); return; }
-    if (t.dataset.site) { S.siteId = t.dataset.site; menuOpen = false; draft = null; filter = 'toate'; ofilter = 'toate'; save(); render(); return; }
+    if (t.dataset.site) { S.siteId = t.dataset.site; menuOpen = false; draft = null; filter = 'toate'; ofilter = 'toate'; LF = { type: 'toate', st: 'toate', per: 'oricand', from: '', to: '' }; save(); render(); return; }
     if (t.dataset.lead) { openLead(t.dataset.lead); return; }
     if (t.dataset.filter) { filter = t.dataset.filter; render(); return; }
     if (t.dataset.ofilter) { ofilter = t.dataset.ofilter; render(); return; }
@@ -1015,6 +1056,7 @@
   document.addEventListener('change', function (e) {
     var t = e.target, s = site();
     if (t.dataset.mup) { matUpload(t); return; }
+    if (t.dataset.lf) { LF[t.dataset.lf] = t.value; if (t.dataset.lf === 'type') LF.st = 'toate'; render(); var f = $('[data-lf="' + t.dataset.lf + '"]'); if (f) f.focus(); return; }
     if (t.dataset.trole) { var uid = t.dataset.trole; SB.update('memberships', 'org_id=eq.' + s.org + '&user_id=eq.' + uid, { role: t.value }).then(function () { delete cache['team:' + s.org]; toast('Rolul a fost schimbat.'); }, fail); }
   });
   document.addEventListener('submit', function (e) {

@@ -740,3 +740,12 @@ body.auth .lg-side>div{margin-top:auto;margin-bottom:28px;position:relative;z-in
 }
 
 .pj-n{display:none;font-weight:500;color:var(--mute)}@media(max-width:600px){.pj-n{display:inline}}
+
+/* Cereri filters */
+.lf{padding:14px 16px}
+.lf-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.lf-d{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px}
+.lf-s{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--mute)}
+.lf-s .in{min-height:44px;font-weight:500;color:var(--ink)}
+.lr-k{margin-left:auto;font-size:11px;font-weight:600;color:var(--mute);padding:2px 8px;border-radius:999px;background:rgba(20,19,17,.06)}
+@media(max-width:600px){.lf-row{grid-template-columns:1fr 1fr}.lf-row .lf-s:last-child:nth-child(3){grid-column:1/-1}}
