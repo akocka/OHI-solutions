@@ -618,7 +618,7 @@
       '<form id="nsf" novalidate><label class="fl"><span>Numele firmei</span><input class="in" name="n" required maxlength="60" autocomplete="organization" placeholder="Numele firmei tale"></label>' +
       '<div class="two-c"><label class="fl"><span>Orașul</span><select class="in" name="cs">' + cityOpts + '</select><input class="in" name="c" maxlength="40" placeholder="Scrie orașul" hidden style="margin-top:8px"></label><label class="fl"><span>Telefon</span><input class="in" name="t" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="07xx xxx xxx"></label></div>' +
       '<span class="lbl2">Cine face site-ul?</span><div class="who" role="radiogroup" aria-label="Cine face site-ul">' +
-        '<button type="button" class="who-o" role="radio" data-who="eu" aria-checked="true"><b>Îl fac eu</b><small>Pornești de la un model gata făcut și îl schimbi singur, din telefon sau calculator.</small></button>' +
+        '<button type="button" class="who-o" role="radio" data-who="eu" aria-checked="true"><b>Am o idee</b><small>Construiești un demo din telefon sau calculator, iar noi îl aducem la viață.</small></button>' +
         '<button type="button" class="who-o" role="radio" data-who="voi" aria-checked="false"><b>Îl faceți voi</b><small>Ne spui ce vrei, noi îl construim și ți-l arătăm înainte să fie publicat.</small></button></div>' +
       '<span class="lbl2">Ce fel de afacere ai?</span><div class="tpls" id="tpls">' + cards() + '</div>' +
       '<label class="fl" style="margin-top:14px"><span class="dl">Spune-ne pe scurt ce faci <em>(opțional)</em></span><textarea class="in" name="d" maxlength="500" placeholder="ce faci, ce vrei să găsească clienții pe site"></textarea></label>' +
