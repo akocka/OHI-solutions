@@ -163,7 +163,7 @@
     var model = r.draft && r.draft.blocks ? r.draft : null, dom = (r.domains || []).filter(function (d) { return d.status === 'active'; })[0];
     var addons = {}; (r.plugins || []).forEach(function (p) { addons[p.key] = p.enabled; });
     var org = orgs[r.org_id] || {};
-    return { id: r.id, slug: r.slug, org: r.org_id, role: org.role, plan: PLAN_NAME[org.plan] || 'Probă', planKey: org.plan === 'start' ? 'basic' : org.plan === 'agency' ? 'ultra' : org.plan, billing: org.billing, due: org.due, stage: org.stage, mode: org.mode, name: r.name, kind: r.kind, kinds: r.kinds, type: KIND_NAME[r.kind] || 'Firmă',
+    return { id: r.id, slug: r.slug, org: r.org_id, custom: /^https:\/\//.test(r.custom_url || '') ? r.custom_url : '', role: org.role, plan: PLAN_NAME[org.plan] || 'Probă', planKey: org.plan === 'start' ? 'basic' : org.plan === 'agency' ? 'ultra' : org.plan, billing: org.billing, due: org.due, stage: org.stage, mode: org.mode, name: r.name, kind: r.kind, kinds: r.kinds, type: KIND_NAME[r.kind] || 'Firmă',
       status: r.status === 'live' ? 'live' : r.status === 'preview' ? 'preview' : 'progress', publishedAt: r.published_at,
       domain: dom ? dom.hostname : location.host + '/s/' + r.slug, domainRows: r.domains || [], plugins: r.plugins || [], addons: addons,
       model: model, content: model ? contentOf(model) : { heroTitle: '', heroText: '', prices: [], hours: [], phone: '', address: '' },
@@ -174,7 +174,7 @@
     return Promise.all([
       SB.loadUser(),
       SB.select('memberships', 'select=org_id,role,orgs(name,plan,billing,plan_started_at,delivery_due,stage,stage_at,build_mode)&user_id=eq.' + SB.user().id),
-      SB.select('sites', 'select=id,org_id,slug,name,status,kind,kinds,draft,published_at,domains(hostname,status),plugins(key,enabled,settings)&order=created_at'),
+      SB.select('sites', 'select=id,org_id,slug,name,status,kind,kinds,draft,published_at,custom_url,domains(hostname,status),plugins(key,enabled,settings)&order=created_at'),
       SB.select('leads', 'select=id,site_id,name,phone,email,message,source,status,note,created_at&order=created_at.desc&limit=500'),
       SB.select('orders', 'select=id,site_id,number,name,phone,email,items,total_cents,payment,delivery,address,status,created_at&order=created_at.desc&limit=500')
     ]).then(function (r) {
@@ -545,8 +545,46 @@
   function saveBarHtml(dirty) {
     return dirty ? '<span>Ai modificări nesalvate</span><button class="bt bt-g" type="button" data-act="discard">Renunță</button><button class="bt bt-s" type="button" data-act="savedraft">Salvează</button><button class="bt bt-p" type="button" data-act="publish">Publică</button>' : '';
   }
+  /* Ultra: the site is coded by OHI, so there is no editor here; the client sees it and asks for changes */
+  var CR = 'Modificare site: ';
+  var TK_ST = { open: ['Trimisă', 'progress'], waiting: ['Așteptăm răspunsul tău', 'edit'], closed: ['Gata', 'live'] };
+  function pageSiteUltra(s) {
+    var st = STAGES.filter(function (x) { return x[0] === s.stage; })[0] || STAGES[0], live = s.stage === 'live';
+    var host = s.custom ? s.custom.replace(/^https:\/\//, '').replace(/\/$/, '') : '';
+    var tk = lazy('tk:' + s.org, function () { return SB.select('tickets', 'select=id,subject,status,created_at&org_id=eq.' + s.org + '&order=created_at.desc&limit=50'); });
+    var mine = Array.isArray(tk) ? tk.filter(function (t) { return t.subject.indexOf(CR) === 0; }) : tk;
+    return '<header class="h2-h"><div><p class="h2-d">Site-ul tău · plan Ultra</p><h1>' + esc(s.name) + '</h1></div></header>' +
+      '<section class="h2-c si-st"><div class="si-st-l"><i class="hm-dot ' + (live ? 'live' : 'progress') + '"></i><div><b>' + (live ? 'Site-ul e live' : 'În lucru') + '</b><small>' + (live ? 'Îl construim și îl întreținem noi, pe măsură.' : 'Etapa acum: ' + esc(st[1]) + (s.due ? ' · gata estimat ' + esc(new Date(s.due).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' })) : '')) + '</small></div></div>' +
+        (host ? '<div class="si-url"><span>' + esc(host) + '</span><button type="button" class="bt bt-g" data-act="copycustom">Copiază linkul</button></div><div class="si-st-a"><a class="bt bt-p" href="' + esc(s.custom) + '" target="_blank" rel="noopener">' + ic('eye') + 'Deschide site-ul</a></div>'
+          : '<p class="si-note">Adresa site-ului apare aici când îl punem online.</p>') + '</section>' +
+      '<section class="h2-c"><div class="h2-ct"><h2>Cere o modificare</h2></div>' +
+        '<p class="si-lead">Scrie ce vrei schimbat: un text, un preț, o poză, o pagină nouă. Ne ocupăm noi și îți spunem când e gata.</p>' +
+        '<form id="cmf" class="cmf"><label class="fl"><span>Ce să schimbăm?</span><textarea class="in" name="t" rows="4" maxlength="3000" required placeholder="Ex.: Pe pagina Contact, schimbați programul de sâmbătă în 10:00 – 14:00."></textarea></label>' +
+        '<label class="si-drop cmf-f"><input type="file" name="f" accept="image/jpeg,image/png,image/webp,image/heic,application/pdf" multiple>' + ic('photo') + '<b>Atașează poze sau PDF</b><small>Opțional, până la 10 MB fiecare</small></label><p class="cmf-n" aria-live="polite"></p>' +
+        '<button class="bt bt-p" type="submit">Trimite cererea</button></form></section>' +
+      '<section class="h2-c"><div class="h2-ct"><h2>Cererile tale</h2></div>' +
+        (mine === undefined ? '<p class="mini-t">Se încarcă…</p>' : mine === null ? '<p class="mini-t">Nu am putut încărca cererile.</p>' : !mine.length ? '<p class="mini-t">Nicio cerere încă. Când trimiți una, o vezi aici cu stadiul ei.</p>' :
+          '<ul class="cr">' + mine.map(function (t) { var x = TK_ST[t.status] || TK_ST.open; return '<li><span><b>' + esc(t.subject.slice(CR.length)) + '</b><small>' + esc(when(t.created_at)) + '</small></span><em class="cr-s ' + x[1] + '"><i class="hm-dot ' + x[1] + '"></i>' + x[0] + '</em></li>'; }).join('') + '</ul>') + '</section>';
+  }
+  function sendChange(f, btn) {
+    var s = site(), v = f.t.value.trim(), fs = Array.prototype.slice.call(f.f.files || []);
+    if (v.length < 5) { toast('Scrie pe scurt ce vrei schimbat.'); f.t.focus(); return; }
+    var bad = fs.filter(function (x) { return x.size > 10485760 || MAT_TYPES.indexOf(x.type) < 0; });
+    if (bad.length) { toast('Doar poze (JPG, PNG, WEBP, HEIC) sau PDF, de până la 10 MB.'); return; }
+    if (fs.length > 10) { toast('Cel mult 10 fișiere odată.'); return; }
+    btn.disabled = true; btn.textContent = fs.length ? 'Se încarcă fișierele…' : 'Se trimite…';
+    var safe = function (n) { return n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.-]+/g, '-').slice(-80) || 'fisier'; };
+    var up = function (x) { var id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)), path = s.org + '/altele/' + id + '-' + safe(x.name);
+      return SB.upload('materials', path, x).then(function () { return SB.insert('materials', { org_id: s.org, kind: 'altele', name: ('Modificare: ' + x.name).slice(0, 200), path: path, size: x.size }); }); };
+    fs.reduce(function (p, x) { return p.then(function () { return up(x); }); }, Promise.resolve())
+      .then(function () { return SB.insert('tickets', { org_id: s.org, site_id: s.id, subject: (CR + v.replace(/\s+/g, ' ')).slice(0, 200) }); })
+      .then(function (tk) { return SB.insert('ticket_messages', { ticket_id: tk[0].id, body: v + (fs.length ? '\n\nFișiere atașate (în Materiale): ' + fs.map(function (x) { return x.name; }).join(', ') : '') }); })
+      .then(function () { delete cache['tk:' + s.org]; delete cache['mat:' + s.org]; render(); toast('Am primit cererea. Îți spunem când e gata.'); },
+        function (er) { btn.disabled = false; btn.textContent = 'Trimite cererea'; fail(er); });
+  }
   function pageSite() {
-    var s = site(), m = siteModel(s), dirty = isDirty(), K = kinds(s), url = '/s/' + encodeURIComponent(s.slug);
+    var s = site(); if (s.planKey === 'ultra') return pageSiteUltra(s);
+    var m = siteModel(s), dirty = isDirty(), K = kinds(s), url = '/s/' + encodeURIComponent(s.slug);
     tab = TAB_ALIAS[tab] || tab; if (!SITE_TABS.some(function (x) { return x[0] === tab; })) tab = 'inceput';
     var offerName = K.indexOf('comenzi') > -1 ? (K.indexOf('oferte') > -1 ? 'Prețuri și produse' : 'Produse') : 'Prețuri';
     var st = dirty ? ['edit', 'Ai modificări nepublicate', 'Salvează sau publică ca să nu le pierzi.'] : s.publishedAt ? ['live', 'Publicat', 'Ultima dată: ' + when(s.publishedAt)] : ['progress', 'Nepublicat încă', 'Completează ce lipsește, apoi apasă Publică.'];
@@ -1183,6 +1221,7 @@
     if (a === 'savedraft') { if (!busy) saveDraft(false); return; }
     if (a === 'discard') { draft = null; render(); toast('Modificările au fost anulate.'); return; }
     if (a === 'preview') { previewSheet(); return; }
+    if (a === 'copycustom') { var cc = site().custom; (navigator.clipboard ? navigator.clipboard.writeText(cc) : Promise.reject()).then(function () { toast('Linkul a fost copiat.'); }, function () { toast(cc); }); return; }
     if (a === 'scmore') { scOpen = !scOpen; updateDraftUI(); return; }
     if (a === 'copyurl') { var cu = location.protocol + '//' + site().domain; (navigator.clipboard ? navigator.clipboard.writeText(cu) : Promise.reject()).then(function () { toast('Linkul a fost copiat.'); }, function () { toast(cu); }); return; }
     if (!s) return;
@@ -1215,6 +1254,7 @@
     var t = e.target, s = site();
     if (t.dataset.mup) { matUpload(t); return; }
     if (siteFile(t)) return;
+    if (t.name === 'f' && t.form && t.form.id === 'cmf') { var fnm = Array.prototype.map.call(t.files || [], function (x) { return x.name; }); var pn = t.form.querySelector('.cmf-n'); if (pn) pn.textContent = fnm.length ? fnm.length + (fnm.length === 1 ? ' fișier: ' : ' fișiere: ') + fnm.join(', ') : ''; return; }
     if (t.dataset.bchk) { var bp = t.dataset.bchk.split('|'), bb = blkById(ensureDraft(), bp[0]); if (bb) bb.d[bp[1]] = t.checked; updateDraftUI(); return; }
     if (t.dataset.lf) { LF[t.dataset.lf] = t.value; if (t.dataset.lf === 'type') LF.st = 'toate'; render(); var f = $('[data-lf="' + t.dataset.lf + '"]'); if (f) f.focus(); return; }
     if (t.dataset.trole) { var uid = t.dataset.trole; SB.update('memberships', 'org_id=eq.' + s.org + '&user_id=eq.' + uid, { role: t.value }).then(function () { delete cache['team:' + s.org]; toast('Rolul a fost schimbat.'); }, fail); }
@@ -1231,6 +1271,7 @@
     if (f.id === 'tf') { e.preventDefault(); var em = f.e.value.trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { toast('Scrie o adresă de e-mail validă.'); return; } btn.disabled = true;
       SB.api('invite', { siteId: s.id, email: em, role: f.r.value }).then(function (j) { btn.disabled = false; f.reset(); delete cache['team:' + s.org]; render(); toast(j.existing ? em + ' are acum acces.' : 'Am trimis invitația la ' + em + '.'); },
         function (er) { btn.disabled = false; toast(er && er.code === 'member' ? 'Persoana are deja acces.' : er && er.code === 'not_configured' ? 'Invitațiile nu sunt încă pornite pe server.' : er && er.code === 'forbidden' ? 'Doar administratorii pot invita.' : 'Nu am putut trimite invitația.'); }); return; }
+    if (f.id === 'cmf') { e.preventDefault(); sendChange(f, btn); return; }
     if (f.id === 'hf') { e.preventDefault(); var v = f.t.value.trim(); if (v.length < 3) { toast('Scrie pe scurt ce ai nevoie.'); return; } btn.disabled = true;
       SB.insert('tickets', { org_id: s.org, site_id: s.id, subject: v.slice(0, 200).replace(/\s+/g, ' ') }).then(function (tk) { return SB.insert('ticket_messages', { ticket_id: tk[0].id, body: v }); })
         .then(function () { delete cache['tk:' + s.org]; render(); toast('Am primit cererea. Îți răspundem în curând.'); }, function (er) { btn.disabled = false; fail(er); }); return; }

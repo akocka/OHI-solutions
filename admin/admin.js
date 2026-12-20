@@ -193,9 +193,15 @@
     var err = el('p', { class: 'err', role: 'alert' });
     var save = el('button', { class: 'btn o', type: 'submit', text: 'Salvează' });
     var site = (c.sites || [])[0];
+    var curl = el('input', { class: 'in', type: 'url', inputmode: 'url', maxlength: '300', placeholder: 'https://firma-clientului.ro', value: (site && site.custom_url) || '' });
+    var curlRow = el('label', { class: 'fl' }, [el('span', { text: 'Link site custom (Ultra, îl vede clientul)' }), curl]);
+    var showCurl = function () { curlRow.hidden = plan.value !== 'agency' && plan.value !== 'ultra' && !curl.value; };
+    plan.addEventListener('change', showCurl); showCurl();
     var form = el('form', { on: { submit: function (e) {
-      e.preventDefault(); save.disabled = true; err.textContent = '';
-      api('update', { org: c.id, stage: stage.value, plan: plan.value, billing: bill.value, started: started.value || null, due: due.value || null, note: note.value })
+      e.preventDefault(); err.textContent = '';
+      var cu = curl.value.trim(); if (cu && !/^https:\/\/[A-Za-z0-9.-]+(:[0-9]+)?(\/[^\s<>"']*)?$/.test(cu)) { err.textContent = 'Linkul trebuie să înceapă cu https:// (ex.: https://firma.ro).'; curl.focus(); return; }
+      save.disabled = true;
+      api('update', { org: c.id, stage: stage.value, plan: plan.value, billing: bill.value, started: started.value || null, due: due.value || null, note: note.value, custom_url: site ? cu : undefined })
         .then(function () { dlg.close(); toast('Salvat'); load(); }, function () { err.textContent = 'Nu s-a salvat. Încearcă din nou.'; save.disabled = false; });
     } } }, [
       el('div', { class: 'dh' }, [el('h2', { text: c.name }), el('button', { class: 'ghost', type: 'button', text: 'Închide', on: { click: function () { dlg.close(); } } })]),
@@ -208,6 +214,7 @@
         el('label', { class: 'fl' }, [el('span', { text: 'Etapa proiectului (o vede și clientul)' }), stage]),
         el('div', { class: 'row2' }, [el('label', { class: 'fl' }, [el('span', { text: 'Plan' }), plan]), el('label', { class: 'fl' }, [el('span', { text: 'Plată' }), bill])]),
         el('div', { class: 'row2' }, [el('label', { class: 'fl' }, [el('span', { text: 'Început plan' }), started]), el('label', { class: 'fl' }, [el('span', { text: 'Termen livrare' }), due])]),
+        site ? curlRow : null,
         el('label', { class: 'fl' }, [el('span', { text: 'Notițele tale (clientul nu le vede)' }), note]),
         el('div', { class: 'fl' }, [el('span', { text: 'Materiale trimise de client' }), matBox]),
         err, el('div', { class: 'actions' }, [save])

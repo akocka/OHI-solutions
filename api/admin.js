@@ -2,7 +2,7 @@
 // then checks in the database that this person is OHI staff (private.staff). Clients get 403.
 //   me                                   -> { staff: true }
 //   clients                              -> all client businesses with plan, payment, deadline, notes
-//   update  { org, plan, billing, started, due, note, stage }
+//   update  { org, plan, billing, started, due, note, stage, custom_url }
 //   materials { org }                    -> what the client sent (files get 30-minute view links)
 //   tickets                              -> open support tickets with their messages
 //   reply   { ticket, body, close }      -> answer as OHI
@@ -48,6 +48,11 @@ module.exports = L.guard(async (req, res) => {
       await L.db('rpc/admin_update_client', { method: 'POST', body: {
         p_user: u.id, p_org: b.org, p_plan: plan, p_billing: billing, p_started: day(b.started), p_due: day(b.due), p_note: note } });
       if (STAGES.includes(b.stage)) await L.db('rpc/admin_set_stage', { method: 'POST', body: { p_user: u.id, p_org: b.org, p_stage: b.stage } });
+      if (typeof b.custom_url === 'string') {
+        const cu = b.custom_url.trim();
+        if (cu && (cu.length > 300 || !/^https:\/\/[A-Za-z0-9.-]+(:[0-9]+)?(\/[^\s<>"']*)?$/.test(cu))) return L.send(res, 400, { error: 'custom_url' });
+        await L.db('rpc/admin_set_custom_url', { method: 'POST', body: { p_user: u.id, p_org: b.org, p_url: cu } });
+      }
       return L.send(res, 200, { ok: true });
     }
 
