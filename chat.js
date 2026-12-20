@@ -7,15 +7,31 @@
   var telOk = function (v) { var d = v.replace(/[^\d+]/g, ''); return /^(\+?40|0)\d{9}$/.test(d) ? '' : 'Scrie un număr valid, de ex. 0740 123 456.'; };
 
   var NEEDS = ['Site de la zero', 'Magazin online', 'Aplicație web', 'Automatizări', 'Suport clienți', 'Soluții AI', 'Design web', 'Altceva'];
+  /* the second question and the last hint follow the first tap */
+  var FOLLOW = [
+    ['site', 'Ai deja un site acum?', ['Da, am un site', 'Nu, pornim de la zero'], 'Ce faci, ce pagini vrei, un site care îți place.'],
+    ['magazin', 'Câte produse vrei să vinzi?', ['Sub 20', 'Între 20 și 100', 'Peste 100', 'Nu știu încă'], 'Ce vinzi, cum livrezi și cum vrei să plătească clienții.'],
+    ['aplica', 'Pentru cine e aplicația?', ['Pentru clienții mei', 'Pentru echipa mea', 'Pentru amândoi'], 'Ce trebuie să facă aplicația, pas cu pas.'],
+    ['automat', 'Ce vrei să meargă singur?', ['Programări și reamintiri', 'Comenzi și facturi', 'Mesaje și e-mailuri', 'Altceva'], 'Ce faci acum de mână și cât timp îți ia pe săptămână.'],
+    ['suport', 'Pe unde îți scriu clienții acum?', ['Telefon', 'WhatsApp sau Facebook', 'E-mail', 'Peste tot'], 'Ce întrebări primești cel mai des.'],
+    ['ai', 'Ce vrei să facă AI-ul pentru tine?', ['Să răspundă clienților', 'Să scrie texte și postări', 'Să analizeze date', 'Nu știu, vreau idei'], 'Ce problemă vrei să rezolvi sau ce îți ia cel mai mult timp.'],
+    ['design', 'Ce vrei să desenăm?', ['Un site nou', 'Redesign pentru site-ul meu', 'Logo și identitate', 'Altceva'], 'Ce stil îți place. Un exemplu ajută mult.'],
+    ['altceva', 'Cât de repede ai nevoie?', ['Cât mai repede', 'În 1–2 luni', 'Doar mă interesez'], 'Spune-ne pe scurt ce ai în minte.']
+  ];
+  function follow(need) {
+    var n = (need || '').toLowerCase(), w = n.split(/[^a-zăâîșț]+/);
+    for (var k = 0; k < FOLLOW.length; k++) if (w.indexOf(FOLLOW[k][0]) >= 0 || n.indexOf(FOLLOW[k][0]) === 0) return FOLLOW[k];
+    return FOLLOW[0];   // plans and anything else: ask about the current site
+  }
   /* o: { pick, q0, pre, src, label } — the first question's options can change (e.g. the plans) */
   function make(host, o) {
   o = o || {};
   var Q = [
     { k: 'need', q: o.q0 || 'Ce vrei să construim?', hint: 'Alege ce se potrivește cel mai bine.', pick: o.pick || NEEDS },
-    { k: 'has', q: 'Ai deja un site acum?', pick: ['Da, am un site', 'Nu, pornim de la zero'] },
+    { k: 'has', q: function () { return follow(A.need)[1]; }, pick: function () { return follow(A.need)[2]; } },
     { k: 'name', q: 'Cum te cheamă?', ph: 'Numele tău', attrs: 'autocomplete="name" maxlength="80"', check: function (v) { return v.length < 2 ? 'Scrie-ne numele, ca să știm cum să ți ne adresăm.' : ''; } },
     { k: 'tel', q: function () { return 'La ce număr te sunăm' + (A.name ? ', ' + esc(A.name.split(' ')[0]) : '') + '?'; }, hint: 'Te sunăm noi, de obicei în aceeași zi.', ph: '07xx xxx xxx', attrs: 'type="tel" inputmode="tel" autocomplete="tel" maxlength="20"', check: telOk },
-    { k: 'msg', q: 'Vrei să ne spui mai multe?', hint: 'Opțional: ce faci, ce vrei pe site, un exemplu care îți place.', area: true, ph: 'Scrie aici…', last: true }
+    { k: 'msg', q: 'Vrei să ne spui mai multe?', hint: function () { return 'Opțional: ' + follow(A.need)[3].charAt(0).toLowerCase() + follow(A.need)[3].slice(1); }, area: true, ph: 'Scrie aici…', last: true }
   ];
 
   host.innerHTML =
@@ -44,10 +60,11 @@
     num.textContent = n <= Q.length ? n + ' / ' + Q.length : '';
   }
   function go(n, dir) {
-    i = n; var o = Q[n], title = typeof o.q === 'function' ? o.q() : o.q;
+    i = n; var o = Q[n], title = typeof o.q === 'function' ? o.q() : o.q, pick = typeof o.pick === 'function' ? o.pick() : o.pick, hint = typeof o.hint === 'function' ? o.hint() : o.hint;
+    if (pick && A[o.k] && pick.indexOf(A[o.k]) < 0) delete A[o.k];   // first answer changed: old follow-up no longer fits
     back.hidden = n === 0; progress(n + 1);
-    var html = '<p class="qf-q">' + title + '</p>' + (o.hint ? '<p class="qf-h">' + o.hint + '</p>' : '');
-    if (o.pick) html += '<div class="qf-opts">' + o.pick.map(function (p) { return '<button type="button" class="qf-o' + (A[o.k] === p ? ' on' : '') + '">' + esc(p) + '</button>'; }).join('') + '</div>';
+    var html = '<p class="qf-q">' + title + '</p>' + (hint ? '<p class="qf-h">' + esc(hint) + '</p>' : '');
+    if (pick) html += '<div class="qf-opts">' + pick.map(function (p) { return '<button type="button" class="qf-o' + (A[o.k] === p ? ' on' : '') + '">' + esc(p) + '</button>'; }).join('') + '</div>';
     else html += (o.area ? '<textarea class="qf-in" name="v" rows="3" maxlength="600" placeholder="' + o.ph + '"></textarea>'
                          : '<input class="qf-in" name="v" ' + o.attrs + ' placeholder="' + o.ph + '">') +
       '<p class="qf-err" role="alert"></p>' +
@@ -82,7 +99,7 @@
     var done = function () { busy = false; finish(); };
     if (hp.value) { setTimeout(done, 700); return; }
     var p = window.ohiSend ? window.ohiSend({ src: o.src || 'site-formular', name: A.name, tel: A.tel, need: (o.label || 'Formular') + ': ' + A.need, type: A.has,
-      msg: 'Vrea: ' + A.need + '\n' + A.has + '\n' + (A.msg ? 'Mesaj: ' + A.msg + '\n' : '') }) : Promise.reject();
+      msg: 'Vrea: ' + A.need + '\n' + follow(A.need)[1] + ' ' + A.has + '\n' + (A.msg ? 'Mesaj: ' + A.msg + '\n' : '') }) : Promise.reject();
     Promise.resolve(p).then(function () { setTimeout(done, still ? 0 : 500); }, function () {
       busy = false; back.hidden = false;
       var s = show('<p class="qf-q">Nu a mers trimiterea.</p><p class="qf-h">Verifică internetul și încearcă din nou, sau sună-ne la <a href="tel:+40740267706">0740 267 706</a>.</p><div class="qf-go"><button type="button" class="qf-next">Încearcă din nou</button></div>', 1);
