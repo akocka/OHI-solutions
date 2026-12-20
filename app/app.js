@@ -307,32 +307,46 @@
 
   /* ---------- pages ---------- */
   function pageHome() {
-    var s = site(), nl = s.leads.filter(function (l) { return l.status === 'nou'; }), K = kinds(s), O = orders(s), no = O.filter(function (o) { return o.status === 'noua'; });
-    var on = Object.keys(s.addons).filter(function (k) { return s.addons[k]; }), h = new Date().getHours();
-    var hello = h < 11 ? 'Bună dimineața' : h < 18 ? 'Bună ziua' : 'Bună seara';
+    var s = site(), K = kinds(s), O = orders(s), shop = K.indexOf('comenzi') > -1, offers = K.indexOf('oferte') > -1 || !shop;
+    var nl = s.leads.filter(function (l) { return l.status === 'nou'; }), no = O.filter(function (o) { return o.status === 'noua'; });
+    var h = new Date().getHours(), hello = h < 11 ? 'Bună dimineața' : h < 18 ? 'Bună ziua' : 'Bună seara';
     var today = new Date().toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' });
-    var latest = s.leads.slice(0, 4).map(leadRow).join('') || '<p class="empty">Încă nu ai cereri. Când cineva completează un formular pe site, apare aici.</p>';
-    var plugNames = {}; PLUG.forEach(function (c) { c[1].forEach(function (p) { plugNames[p[0]] = p[2].toLowerCase(); }); });
-    var news = nl.length + (K.indexOf('comenzi') > -1 ? no.length : 0);
-    var st = s.status === 'live' ? '' : '<section class="hm-pv"><span class="hm-url"><span class="hm-dot ' + s.status + '"></span>' + esc(s.domain) + '</span><span>' +
-      (s.status === 'preview' ? 'Site-ul e publicat ca previzualizare. Devine public pe domeniul tău după ce alegi un plan.' : 'Site-ul nu e publicat încă. Completează textele și prețurile, apoi publică.') + '</span>' +
-      (s.status === 'progress' && can('editor') ? '<a class="bt bt-p" href="#/site">Pregătește site-ul</a>' : '<a class="bt bt-s" href="#/facturi">Vezi planurile</a>') + '</section>';
-    return '<header class="hm-h"><div><p class="hm-d">' + esc(today) + '</p><h1>' + hello + ', ' + esc(me().name.split(' ')[0]) + '</h1></div>' +
-        (news ? '<a class="hm-new" href="#/cereri"><span class="dot"></span>' + news + ' ' + (news === 1 ? 'lucru nou' : 'lucruri noi') + '</a>' : '<span class="hm-quiet">Nimic nou. Totul e la zi.</span>') + '</header>' + projectCard(s) + st +
-      '<section class="hm-nums" aria-label="Pe scurt">' +
-        (K.indexOf('oferte') > -1 ? '<div class="hm-n"><span class="hm-l">Cereri noi</span><b data-count="' + nl.length + '">' + nl.length + '</b><span class="hm-s">' + s.leads.length + ' în total, ' + s.leads.filter(function (l) { return l.status === 'client'; }).length + ' devenite clienți</span></div>' : '') +
-        (K.indexOf('comenzi') > -1 ? '<div class="hm-n"><span class="hm-l">Comenzi noi</span><b data-count="' + no.length + '">' + no.length + '</b><span class="hm-s">' + O.length + ' în total, ' + lei(O.filter(function (o) { return o.status !== 'anulata'; }).reduce(function (a, o) { return a + total(o); }, 0)) + '</span></div>' : '') +
-        '<div class="hm-n"><span class="hm-l">Pluginuri pornite</span><b data-count="' + on.length + '">' + on.length + '</b><span class="hm-s">' + esc(on.map(function (k) { return plugNames[k] || k; }).join(', ') || 'niciunul încă') + '</span></div>' +
-      '</section>' +
-      '<div class="hm-cols"><section class="hm-box"><div class="hm-bh"><h2>Ultimele cereri</h2><a href="#/cereri">Vezi toate</a></div><div class="ll">' + latest + '</div></section>' +
-        '<section class="hm-box"><div class="hm-bh"><h2>Schimbi rapid</h2></div><div class="qa2">' +
-          '<button type="button" data-go="site" data-tab="program">' + ic('clock') + '<span><b>Programul</b>Ore de lucru, zile libere</span><i class="qa-c">' + ic('chevr') + '</i></button>' +
-          '<button type="button" data-go="site" data-tab="preturi">' + ic('tag') + '<span><b>Prețuri</b>Servicii și tarife</span><i class="qa-c">' + ic('chevr') + '</i></button>' +
-          '<button type="button" data-go="site" data-tab="texte">' + ic('edit') + '<span><b>Texte</b>Titlul și textul de pe prima pagină</span><i class="qa-c">' + ic('chevr') + '</i></button>' +
-          '<a href="#/gazduire">' + ic('globe') + '<span><b>Domeniu</b>Adresa site-ului</span><i class="qa-c">' + ic('chevr') + '</i></a>' +
-          '<a href="#/functii">' + ic('plug') + '<span><b>Pluginuri</b>Programări, plăți, magazin</span><i class="qa-c">' + ic('chevr') + '</i></a>' +
-          '<a href="#/echipa">' + ic('users') + '<span><b>Echipă</b>Cine are acces</span><i class="qa-c">' + ic('chevr') + '</i></a>' +
-        '</div></section></div>';
+    var news = (offers ? nl.length : 0) + (shop ? no.length : 0);
+    /* last 7 days, day by day */
+    var days = [], D = 86400000, start = new Date(); start.setHours(0, 0, 0, 0);
+    for (var i = 6; i >= 0; i--) days.push({ t: start.getTime() - i * D, n: 0 });
+    var put = function (when) { var t = new Date(when).getTime(); for (var j = 0; j < 7; j++) if (t >= days[j].t && t < days[j].t + D) { days[j].n++; return; } };
+    s.leads.forEach(function (l) { put(l.when); }); O.forEach(function (o) { put(o.when); });
+    var week = days.reduce(function (a, d) { return a + d.n; }, 0), max = Math.max(1, Math.max.apply(null, days.map(function (d) { return d.n; })));
+    var l7 = s.leads.filter(function (l) { return Date.now() - new Date(l.when) < 7 * D; }).length, o7 = O.filter(function (o) { return Date.now() - new Date(o.when) < 7 * D; }).length;
+    var tile = function (label, val, sub, cls) { return '<div class="h2-t' + (cls ? ' ' + cls : '') + '"><span>' + label + '</span><b>' + val + '</b><small>' + sub + '</small></div>'; };
+    var dn = ['D', 'L', 'Ma', 'Mi', 'J', 'V', 'S'];
+    var chart = '<div class="h2-ch" role="img" aria-label="' + week + ' cereri și comenzi în ultimele 7 zile">' + days.map(function (d, k) {
+      return '<div class="h2-bar' + (k === 6 ? ' now' : '') + '"><i style="height:' + Math.max(4, Math.round(d.n / max * 100)) + '%"></i><span>' + dn[new Date(d.t).getDay()] + '</span><em>' + d.n + '</em></div>'; }).join('') + '</div>';
+    /* one-tap changes: everything a client usually wants to change */
+    var Q = [
+      ['go', 'site', 'texte', 'edit', 'Texte', 'Titluri și descrieri'], ['go', 'site', 'preturi', 'tag', 'Prețuri', 'Servicii și tarife'],
+      ['go', 'site', 'program', 'clock', 'Program', 'Ore și zile libere'], ['go', 'site', 'contact', 'phone', 'Contact', 'Telefon și adresă'],
+      ['href', '/app/builder.html?site=' + encodeURIComponent(s.id), '', 'photo', 'Poze și secțiuni', 'Editorul vizual'], ['href', '#/reguli', '', 'form', 'Reguli', 'Retur, livrare, plată'],
+      ['href', '#/materiale', '', 'spark', 'Materiale', 'Logo, poze, date'], ['href', '#/functii', '', 'plug', 'Pluginuri', 'Programări, magazin'],
+      ['href', '#/gazduire', '', 'globe', 'Domeniu', 'Adresa site-ului'], ['href', '#/echipa', '', 'users', 'Echipă', 'Cine are acces'],
+      ['ext', '/s/' + encodeURIComponent(s.slug), '', 'eye', 'Vezi site-ul', 'Se deschide separat'], ['href', '#/ajutor', '', 'help', 'Cere ajutor', 'O schimbăm noi']];
+    var quick = Q.map(function (q) {
+      var inner = '<span class="h2-qi">' + ic(q[3]) + '</span><span class="h2-qt"><b>' + q[4] + '</b><small>' + q[5] + '</small></span>';
+      return q[0] === 'go' ? '<button type="button" class="h2-q" data-go="' + q[1] + '" data-tab="' + q[2] + '">' + inner + '</button>'
+        : '<a class="h2-q" href="' + q[1] + '"' + (q[0] === 'ext' ? ' target="_blank" rel="noopener"' : '') + '>' + inner + '</a>'; }).join('');
+    var latest = s.leads.slice(0, 5).map(leadRow).join('') || '<p class="empty">Încă nu ai cereri. Când cineva completează un formular pe site, apare aici.</p>';
+    var stTxt = s.status === 'live' ? 'Publicat' : s.status === 'preview' ? 'Previzualizare' : 'Nepublicat';
+    return '<header class="h2-h"><div><p class="h2-d">' + esc(today.charAt(0).toUpperCase() + today.slice(1)) + '</p><h1>' + hello + ', ' + esc(me().name.split(' ')[0]) + '</h1></div>' +
+        '<a class="h2-chip' + (news ? ' new' : '') + '" href="#/cereri"><i></i>' + (news ? news + ' ' + (news === 1 ? 'lucru nou' : 'lucruri noi') : 'Totul e la zi') + '</a></header>' +
+      projectCard(s) +
+      '<section class="h2-c h2-data" aria-label="Pe scurt"><div class="h2-ct"><h2>Ultimele 7 zile</h2><span class="h2-site"><i class="hm-dot ' + s.status + '"></i>' + esc(s.domain) + ' · ' + stTxt + '</span></div>' +
+        '<div class="h2-tiles">' + tile('Vizitatori', '—', 'apar după ce site-ul e public', 'mute') +
+          (offers ? tile('Cereri', l7, nl.length ? nl.length + ' noi de citit' : 'nimic nou de citit') : '') +
+          (shop ? tile('Comenzi', o7, no.length ? no.length + ' noi' : 'nimic nou') : '') +
+          tile('Total cereri', s.leads.length + O.length, s.leads.filter(function (l) { return l.status === 'client'; }).length + ' devenite clienți') + '</div>' + chart + '</section>' +
+      '<div class="h2-cols"><section class="h2-c"><div class="h2-ct"><h2>Ultimele cereri</h2><a href="#/cereri">Vezi toate</a></div><div class="ll">' + latest + '</div></section>' +
+        '<section class="h2-c"><div class="h2-ct"><h2>Schimbă singur</h2><span class="h2-hint">un clic și ești acolo</span></div><div class="h2-qg">' + quick + '</div></section></div>';
   }
   function leadRow(l) {
     return '<button type="button" class="lr" data-lead="' + l.id + '"><span class="lr-top"><span class="st ' + l.status + '">' + STATUS[l.status] + '</span><b>' + esc(l.name) + '</b></span><small>' + when(l.when) + '</small><p>' + esc(l.what) + '</p></button>';
@@ -626,7 +640,7 @@
     var list = mats(s), done = matDone(s, Array.isArray(list) ? list : []), n = Object.keys(done).filter(function (k) { return done[k]; }).length;
     return '<section class="pj" aria-label="Proiectul tău"><div class="pj-h"><div><span class="pj-l">Proiectul tău' + (s.planKey && s.planKey !== 'trial' ? ' · plan ' + esc(s.plan) : '') + '</span><h2>' + esc(STAGES[idx][1]) + '</h2><p>' + msg + '</p></div>' +
       (due ? '<span class="pj-due">' + due + '</span>' : '') + '</div>' +
-      '<ol class="pj-st">' + STAGES.map(function (x, i) { return '<li class="' + (i < idx ? 'ok' : i === idx ? 'now' : '') + '"' + (i === idx ? ' aria-current="step"' : '') + '><i></i><span>' + esc(x[1]) + '</span></li>'; }).join('') + '</ol>' +
+      '<ol class="pj-st">' + STAGES.map(function (x, i) { return '<li class="' + (i < idx ? 'ok' : i === idx ? 'now' : '') + '"' + (i === idx ? ' aria-current="step"' : '') + '><i></i><span>' + (i === idx ? '<b class="pj-n">Pasul ' + (i + 1) + ' din ' + STAGES.length + ' · </b>' : '') + esc(x[1]) + '</span></li>'; }).join('') + '</ol>' +
       (s.stage !== 'live' ? '<a class="pj-m" href="#/materiale"><span><b>Materiale pentru site</b>' + n + ' din ' + MAT_ITEMS.length + ' gata</span><span class="pj-bar"><i style="width:' + Math.round(n / MAT_ITEMS.length * 100) + '%"></i></span>' + ic('chevr') + '</a>' : '') + '</section>';
   }
   function pageMaterials() {
