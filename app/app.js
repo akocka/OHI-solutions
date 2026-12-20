@@ -657,6 +657,7 @@
         }).then(function () { return sid; }, function () { return sid; });
       };
       make().then(function (sid) { return SB.update('sites', 'id=eq.' + sid, { draft: m }).then(function () { return sid; }); }).then(ask).then(function (sid) {
+        SB.api('notify', {}).catch(function () {});
         S.siteId = sid; save(); close(); location.hash = who === 'voi' ? '#/ajutor' : '#/acasa'; boot();
         toast(who === 'voi' ? 'Am primit cererea pentru „' + name + '”. Te contactăm noi pentru detalii.' : 'Firma „' + name + '” a fost creată. Completează site-ul și publică-l când e gata.');
       }, function (er) { btn.disabled = false; btn.textContent = label; toast(er && er.code === '54000' ? 'Poți avea cel mult 5 firme pe un cont.' : 'Nu am putut crea firma. Încearcă din nou.'); });

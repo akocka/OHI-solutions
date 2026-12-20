@@ -59,3 +59,7 @@ dialog::backdrop{background:rgba(20,18,15,.45)}
 .tk .actions{justify-content:flex-start;flex-wrap:wrap}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bone);padding:12px 18px;border-radius:999px;font-size:14px;z-index:20}
 @media(max-width:560px){.row2{grid-template-columns:1fr}.cl{grid-template-columns:1fr}.due{text-align:left}.wrap{padding:14px}}
+.alert{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:14px 16px;margin:0 0 16px;border-radius:var(--r);background:var(--ink);color:var(--bone)}
+.alert p{margin:0;font-size:14px;max-width:52ch}.alert b{display:block;font-size:15px}
+.alert .btn{background:var(--o);color:#fff}.alert .ghost{border-color:rgba(239,232,220,.3);color:var(--bone)}
+.alert.on{background:var(--card);color:var(--ink);border:1px solid var(--line)}.alert.on .ghost{border-color:var(--line);color:var(--ink)}

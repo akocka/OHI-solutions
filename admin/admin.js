@@ -62,7 +62,7 @@
 
   /* ---------- data ---------- */
   function load() {
-    Promise.all([api('clients'), api('tickets')]).then(function (r) {
+    Promise.all([api('clients'), api('tickets'), checkPush()]).then(function (r) {
       state.clients = r[0].clients || []; state.tickets = r[1].tickets || []; render();
     }, function () { clear(main); main.appendChild(el('p', { class: 'pad err', text: 'Nu am putut încărca datele. Reîncarcă pagina.' })); });
   }
@@ -96,8 +96,42 @@
     main.appendChild(w);
   }
 
+  /* ---------- phone alerts ---------- */
+  var pushState = 'unknown';   // unsupported | ios-home | off | on | denied
+  function b64ToBytes(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); var raw = atob(s + '==='.slice((s.length + 3) % 4)), a = new Uint8Array(raw.length); for (var i = 0; i < raw.length; i++) a[i] = raw.charCodeAt(i); return a; }
+  function checkPush() {
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent), standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { pushState = ios && !standalone ? 'ios-home' : 'unsupported'; return Promise.resolve(); }
+    if (Notification.permission === 'denied') { pushState = 'denied'; return Promise.resolve(); }
+    return navigator.serviceWorker.getRegistration('/admin/').then(function (r) { return r ? r.pushManager.getSubscription() : null; })
+      .then(function (sub) { pushState = sub ? 'on' : 'off'; }, function () { pushState = 'off'; });
+  }
+  function enablePush(btn) {
+    btn.disabled = true;
+    Notification.requestPermission().then(function (p) {
+      if (p !== 'granted') { pushState = p === 'denied' ? 'denied' : 'off'; render(); return; }
+      return Promise.all([SB.config(), navigator.serviceWorker.register('/admin/sw.js', { scope: '/admin/' })]).then(function (r) {
+        if (!r[0].vapid) throw new Error('no_key');
+        return navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(r[0].vapid) }); });
+      }).then(function (sub) {
+        var j = sub.toJSON();
+        return api('push_save', { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth });
+      }).then(function () { pushState = 'on'; render(); toast('Alertele sunt pornite pe acest telefon'); });
+    }).catch(function () { btn.disabled = false; toast('Nu am putut porni alertele. Încearcă din nou.'); });
+  }
+  function alertBox() {
+    if (pushState === 'on') return el('div', { class: 'alert on' }, [el('p', {}, [el('b', { text: 'Alertele sunt pornite pe acest dispozitiv' }), 'Primești o notificare când se înscrie un client nou.']),
+      el('button', { class: 'ghost', type: 'button', text: 'Trimite o alertă de test', on: { click: function (e) { e.target.disabled = true; api('push_test').then(function (r) { toast(r.sent ? 'Alerta de test a plecat' : 'Nu a plecat nicio alertă'); e.target.disabled = false; }, function () { e.target.disabled = false; toast('Nu s-a trimis.'); }); } } })]);
+    if (pushState === 'off') return el('div', { class: 'alert' }, [el('p', {}, [el('b', { text: 'Află imediat de clienții noi' }), 'Pornește notificările pe acest telefon.']),
+      el('button', { class: 'btn', type: 'button', text: 'Activează alertele', on: { click: function (e) { enablePush(e.target); } } })]);
+    if (pushState === 'ios-home') return el('div', { class: 'alert' }, [el('p', {}, [el('b', { text: 'Alerte pe iPhone' }), 'Apasă butonul Share, apoi „Add to Home Screen”. Deschide OHI Admin de pe ecranul principal și pornește alertele de acolo.'])]);
+    if (pushState === 'denied') return el('div', { class: 'alert' }, [el('p', {}, [el('b', { text: 'Notificările sunt blocate' }), 'Pornește-le din setările telefonului pentru OHI Admin, apoi reîncarcă pagina.'])]);
+    return null;
+  }
+
   function clientsView() {
     var box = el('div');
+    var ab = alertBox(); if (ab) box.appendChild(ab);
     var chips = el('div', { class: 'chips' });
     FILTERS.forEach(function (f) {
       var n = state.clients.filter(function (c) { return match(c, f[0]); }).length;

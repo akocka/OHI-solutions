@@ -5,8 +5,11 @@
 //   update  { org, plan, billing, started, due, note }
 //   tickets                              -> open support tickets with their messages
 //   reply   { ticket, body, close }      -> answer as OHI
+//   push_save { endpoint, p256dh, auth } -> this phone gets new-client alerts
+//   push_test                            -> send a test alert to every registered phone
 'use strict';
 const L = require('./_lib');
+const Notify = require('./notify');
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const PLANS = ['trial', 'basic', 'pro', 'ultra'];
@@ -58,6 +61,18 @@ module.exports = L.guard(async (req, res) => {
       if (body) await L.db('ticket_messages', { method: 'POST', body: { ticket_id: b.ticket, author: u.id, body, staff: true }, prefer: 'return=minimal' });
       await L.db('tickets?id=eq.' + b.ticket, { method: 'PATCH', body: { status: b.close ? 'closed' : 'waiting' }, prefer: 'return=minimal' });
       return L.send(res, 200, { ok: true });
+    }
+
+    case 'push_save': {
+      const ep = String(b.endpoint || '');
+      if (!/^https:\/\/[^\s]{10,790}$/.test(ep) || !/^[A-Za-z0-9_-]{40,200}$/.test(b.p256dh || '') || !/^[A-Za-z0-9_-]{10,100}$/.test(b.auth || '')) return L.send(res, 400, { error: 'subscription' });
+      await L.db('rpc/admin_push_save', { method: 'POST', body: { p_user: u.id, p_endpoint: ep, p_p256dh: b.p256dh, p_auth: b.auth } });
+      return L.send(res, 200, { ok: true });
+    }
+
+    case 'push_test': {
+      const n = await Notify.alertStaff('Alertele OHI merg', 'Așa vei afla când se înscrie un client nou.');
+      return L.send(res, 200, { sent: n });
     }
 
     default:
