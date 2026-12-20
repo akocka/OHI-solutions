@@ -55,7 +55,8 @@ function start(wrap) {
   const cv = document.createElement('canvas'); cv.className = 'au-3d'; cv.setAttribute('aria-hidden', 'true'); wrap.appendChild(cv);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
-  r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.setClearColor(0, 0);
+  const phone = matchMedia('(max-width: 760px)').matches;
+  r.setPixelRatio(Math.min(devicePixelRatio, phone ? 1.5 : 2));   // phones: a bit softer, much lighter on the GPU while scrolling r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.setClearColor(0, 0);
   r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
   const S = new T.Scene();
   S.environment = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), .04).texture;
@@ -99,7 +100,7 @@ function start(wrap) {
   const holder = new T.Group(); holder.add(piece); S.add(holder);
   /* light: a strong soft key that casts real shadows (the ribbon shades itself), a warm rim, a little fill */
   key = new T.DirectionalLight('#fff1df', 2.8); key.position.set(-3, 6, 4); key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 6; key.shadow.bias = -.0006; key.shadow.normalBias = .02;
+  key.shadow.mapSize.set(phone ? 512 : 1024, phone ? 512 : 1024); key.shadow.radius = 6; key.shadow.bias = -.0006; key.shadow.normalBias = .02;
   Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 20 });
   rim = new T.DirectionalLight('#ffb27a', 1.1); rim.position.set(3.5, 2, -4);
   const fill = new T.DirectionalLight('#fff0dc', .45); fill.position.set(-4, 2.5, 5);
@@ -108,7 +109,9 @@ function start(wrap) {
   const floor = new T.Mesh(new T.PlaneGeometry(14, 14), new T.ShadowMaterial({ opacity: .16 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; S.add(floor);
   const cam = new T.PerspectiveCamera(28, 1, .1, 100); cam.position.set(0, 1.4, 9); cam.lookAt(0, 0, 0);
   let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0, last = performance.now(), spin = 0, spinV = 0; const t0 = performance.now();
-  const fit = () => { const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return; r.setSize(w, h, false); cam.aspect = w / h;
+  let fw = 0, fh = 0;
+  /* only rebuild the drawing surface when the box really changed size (phones fire resize when the address bar moves) */
+  const fit = () => { const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h || (w === fw && h === fh)) return; fw = w; fh = h; r.setSize(w, h, false); cam.aspect = w / h;
     /* keep the whole loop in view whatever the box shape (a little room for stretching) */
     const need = w < 600 ? 3.5 : 4.3, vf = 2 * 9 * Math.tan(cam.fov * Math.PI / 360); holder.scale.setScalar(Math.min(vf, vf * cam.aspect) / need); floor.position.y = -1.05 * holder.scale.x; cam.updateProjectionMatrix(); };
 
@@ -169,11 +172,17 @@ function start(wrap) {
   }
   /* skip all work while the box is hidden (e.g. the login screen is closed) */
   let shown = true;
-  const loop = now => { const vis = wrap.getClientRects().length > 0; if (vis) { if (!shown) fit(); frame(now); } shown = vis; raf = requestAnimationFrame(loop); };
-  fit(); frame(performance.now());
+  /* and while it is scrolled out of view */
+  let onScreen = true;
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; }, { rootMargin: '120px' }).observe(wrap);
+  const loop = now => { const vis = onScreen && wrap.getClientRects().length > 0; if (vis) { if (!shown) fit(); frame(now); } shown = vis; raf = requestAnimationFrame(loop); };
+  fit();
+  /* prepare all three looks up front, so switching look mid-scroll never stalls to build them */
+  toon.visible = ink.visible = band.visible = true; try { r.compile(S, cam); } catch (e) { /* older three.js: compiles on first draw */ }
+  wT = wM = -1; frame(performance.now());
   if (!still) raf = requestAnimationFrame(loop);
   else ['pointermove', 'pointerup'].forEach(n => cv.addEventListener(n, () => requestAnimationFrame(frame)));
-  addEventListener('resize', () => { fit(); frame(performance.now()); });
+  addEventListener('resize', () => { const w = fw, h = fh; fit(); if (fw !== w || fh !== h) frame(performance.now()); });
   addEventListener('pointermove', e => { tx = e.clientX / innerWidth - .5; ty = e.clientY / innerHeight - .5; }, { passive: true });
   document.addEventListener('visibilitychange', () => { cancelAnimationFrame(raf); if (!document.hidden && !still) raf = requestAnimationFrame(loop); });
   wrap.classList.add('on');
