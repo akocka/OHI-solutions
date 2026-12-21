@@ -302,3 +302,9 @@
 /* Safari ignores overflow:hidden on 3D children: clip the card's mini window to its rounded box */
 .hz-mock{clip-path:inset(0 round 14px)}
 @media(max-width:1000px){.hz-mock{clip-path:inset(0 round 16px)}}
+/* headline in the hero's own voice: heavy Archivo like CREATIVE OHI, the promise in the orange serif */
+.hz-txt h1{font:900 clamp(30px,2.9vw,50px)/.98 Archivo,var(--f);letter-spacing:-.04em;text-wrap:balance}
+.hz-h1a,.hz-h1b{display:block}
+.hz-h1b{margin-top:.06em;font:400 1.12em/1 "Instrument Serif",Georgia,serif;letter-spacing:-.02em;color:var(--acc)}
+.hz-lead{margin-top:clamp(16px,1.4vw,22px);max-width:40ch}
+@media(max-width:1000px){.hz-txt h1{font-size:clamp(32px,9vw,44px)}}
