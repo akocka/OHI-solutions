@@ -212,9 +212,90 @@
   .f1{left:0;top:66%}.f2{right:1%;top:6%;display:flex}.f3{left:2%;top:20%}.f4{right:0;top:76%}.f5{left:auto;right:8%;top:50%;bottom:auto}.f6{display:none}
 }
 @media(prefers-reduced-motion:reduce){.fl,.fl-btn,.fl-cur,.fl-tg,.fl-tg::after,.f6 em,.fl-spin{animation:none}}
-/* phone, start position: CREATIVE and OHI are huge, sit behind the 3D shape and run off the screen edges;
-   the merge (hero2.js mobile()) measures them and still brings them into one neat line */
+/* ---- the card shows small, real-looking websites (sized in em from the card's width) ---- */
+.hz-mock{aspect-ratio:1.45;container-type:inline-size}
+.hz-mock .hz-m{left:6%;top:8%;width:88%;height:100%;margin:0;padding:0;display:block;aspect-ratio:auto;font-size:2.85cqw;line-height:1.25;
+  border-radius:.7em;overflow:hidden;background:var(--wb);color:var(--wi);box-shadow:0 1.2em 2.4em -1.2em rgba(0,0,0,.4),0 0 0 1px rgba(0,0,0,.06);
+  opacity:0;transform:translateX(30%) rotateY(-28deg);transition:transform .8s var(--ease),opacity .45s}
+.hz-mock .hz-m.on{opacity:1;transform:none}
+.hz-mock .hz-m.out{opacity:0;transform:translateX(-30%) rotateY(28deg)}
+.hz-mock .hz-m i,.hz-mock .hz-m u{background:none;border-radius:0;height:auto;width:auto;text-decoration:none}
+.hz-mock .hz-m s{text-decoration:none}
+.hz-m[data-k=site]{--wb:#FBF7F3;--wi:#2B2321;--wa:#A4506A}
+.hz-m[data-k=shop]{--wb:#F6F4EE;--wi:#23302B;--wa:#2F5D50}
+.hz-m[data-k=book]{--wb:#F4F7FB;--wi:#1D2A3A;--wa:#2D6CDF}
+.hz-m[data-k=app]{--wb:#F3F3F6;--wi:#1F2330;--wa:#4F6BED}
+.hz-mock .w-bar{display:flex;align-items:center;gap:.3em;height:1.55em;padding:0 .65em;background:rgba(0,0,0,.05)}
+.hz-mock .w-bar i{display:block;width:.42em;height:.42em;border-radius:50%;background:rgba(0,0,0,.16)}
+.hz-mock .w-bar em{margin:0 auto;font-style:normal;font-size:.52em;padding:.18em 1.3em;border-radius:1em;background:rgba(255,255,255,.85);color:#6a6a6a}
+.hz-mock .w-in{display:block;padding:.75em .9em}
+.hz-mock .w-nav{display:flex;align-items:center;gap:.6em;margin-bottom:.85em}
+.hz-mock .w-logo{font-weight:800;font-size:.85em;letter-spacing:-.02em;white-space:nowrap}
+.hz-mock .w-links{display:flex;gap:.8em;margin-left:auto;font-size:.52em;color:#6b6460;white-space:nowrap}
+.hz-mock .w-btn{display:inline-block;font-size:.52em;font-weight:600;padding:.55em 1.05em;border-radius:2em;background:var(--wa);color:#fff;white-space:nowrap}
+.hz-mock .w-hero{display:grid;grid-template-columns:1.15fr 1fr;gap:.8em;align-items:center}
+.hz-mock .w-hl b{display:block;font-size:1.08em;line-height:1.08;font-weight:800;letter-spacing:-.025em}
+.hz-mock .w-hl small{display:block;font-size:.52em;color:#6b6460;margin:.55em 0 .8em;line-height:1.4}
+.hz-mock .w-ph{display:block;aspect-ratio:1.05;border-radius:.55em}
+.hz-mock .w-ph1{background:radial-gradient(ellipse 22% 30% at 62% 40%,#F2D7C8 0 95%,transparent 100%),radial-gradient(ellipse 40% 26% at 60% 82%,#3A2624 0 95%,transparent 100%),radial-gradient(ellipse 30% 48% at 30% 45%,rgba(255,240,226,.55) 0 95%,transparent 100%),linear-gradient(160deg,#D8A894,#9A5A55 62%,#5C3534)}
+.hz-mock .w-row{display:flex;gap:.4em;margin-top:.85em}
+.hz-mock .w-chip{flex:1;display:flex;justify-content:space-between;gap:.4em;font-size:.5em;padding:.65em .8em;border-radius:.7em;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.07);color:#5d5754;white-space:nowrap}
+.hz-mock .w-chip b{color:var(--wi)}
+.hz-mock .w-search{flex:1;font-size:.52em;color:#9a9a9a;padding:.5em 1em;border-radius:2em;background:#fff;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
+.hz-mock .w-cart{position:relative;font-size:.55em;font-weight:600;padding-right:1.6em}
+.hz-mock .w-cart u{position:absolute;right:0;top:-.5em;display:grid;place-items:center;width:1.3em;height:1.3em;border-radius:50%;background:var(--wa);color:#fff;font-size:.85em;animation:wPop 3.4s ease-in-out infinite}
+@keyframes wPop{0%,55%{scale:1}62%{scale:1.35}70%,100%{scale:1}}
+.hz-mock .w-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.55em}
+.hz-mock .w-p{display:flex;flex-direction:column;gap:.28em;min-width:0}
+.hz-mock .w-img{display:block;aspect-ratio:.88;border-radius:.5em}
+.hz-mock .w-i1{background:radial-gradient(ellipse 22% 11% at 50% 40%,#9E4E2F 0 95%,transparent 100%),radial-gradient(ellipse 24% 24% at 50% 56%,#C8704B 0 95%,transparent 100%),#EFE5D8}
+.hz-mock .w-i2{background:radial-gradient(ellipse 36% 12% at 50% 52%,#3E5A6E 0 95%,transparent 100%),radial-gradient(ellipse 38% 22% at 50% 60%,#6F8FA4 0 95%,transparent 100%),#E8ECEC}
+.hz-mock .w-i3{background:radial-gradient(ellipse 14% 34% at 50% 54%,#55705A 0 95%,transparent 100%),radial-gradient(ellipse 8% 6% at 50% 20%,#3F5644 0 95%,transparent 100%),#EAE8DE}
+.hz-mock .w-i4{background:radial-gradient(circle at 42% 55%,#F7F3EC 0 22%,#D9CFC0 23% 25%,transparent 26%),radial-gradient(circle at 60% 46%,#F7F3EC 0 22%,#D9CFC0 23% 25%,transparent 26%),#E6DCCD}
+.hz-mock .w-p s{font-size:.48em;color:#5d5d5d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hz-mock .w-p b{font-size:.56em}
+.hz-mock .w-book{display:grid;grid-template-columns:1.3fr 1fr;gap:.85em}
+.hz-mock .w-cal>b,.hz-mock .w-slots>b{display:block;font-size:.58em;font-weight:700;margin-bottom:.55em}
+.hz-mock .w-days{display:grid;grid-template-columns:repeat(7,1fr);gap:.22em}
+.hz-mock .w-days s{font-size:.48em;text-align:center;padding:.5em 0;border-radius:.5em;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.05)}
+.hz-mock .w-days s.x{color:#b9c0c8;background:none;box-shadow:none}
+.hz-mock .w-days s.on{background:var(--wa);color:#fff;font-weight:700;box-shadow:none}
+.hz-mock .w-slots{display:flex;flex-direction:column;gap:.3em}
+.hz-mock .w-slots s{font-size:.5em;padding:.55em .85em;border-radius:.55em;background:#fff;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
+.hz-mock .w-slots s.on{box-shadow:inset 0 0 0 2px var(--wa);color:var(--wa);font-weight:700}
+.hz-mock .w-slots .w-btn{margin-top:.25em;text-align:center}
+.hz-mock .w-app{display:grid;grid-template-columns:5.4em minmax(0,1fr);padding:0;height:100%}
+.hz-mock .w-side{display:flex;flex-direction:column;gap:.3em;padding:.75em .45em;background:#1F2330}
+.hz-mock .w-side .w-logo{color:#8D9BFA;margin:0 0 .4em .35em}
+.hz-mock .w-side s{font-size:.5em;color:#A9AEC0;padding:.45em .7em;border-radius:.5em}
+.hz-mock .w-side s.on{background:rgba(255,255,255,.1);color:#fff}
+.hz-mock .w-main{display:block;padding:.75em .85em}
+.hz-mock .w-hi{display:block;font-size:.82em;font-weight:800;margin-bottom:.55em}
+.hz-mock .w-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:.4em}
+.hz-mock .w-kpis span{display:block;background:#fff;border-radius:.55em;padding:.5em .6em;box-shadow:0 0 0 1px rgba(0,0,0,.06)}
+.hz-mock .w-kpis small{display:block;font-size:.44em;color:#858a99}.hz-mock .w-kpis b{display:block;font-size:.85em}
+.hz-mock .w-chart{display:flex;align-items:flex-end;gap:.3em;height:3.4em;margin:.55em 0;padding:.45em;border-radius:.55em;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.06)}
+.hz-mock .w-chart i{display:block;flex:1;border-radius:.2em .2em 0 0;background:linear-gradient(#8D9BFA,#4F6BED)}
+.hz-mock .w-list s{display:flex;align-items:center;gap:.55em;font-size:.48em;color:#4a4f5c;padding:.45em 0;border-top:1px solid rgba(0,0,0,.07)}
+.hz-mock .w-list u{display:block;width:.75em;height:.75em;border-radius:50%;background:#F0A33A}.hz-mock .w-list u.g{background:#2E9E5B}
+/* phone: the card gets the full width, so the little site is readable */
 @media(max-width:1000px){
-  .hz-w1{top:calc(16px + 4vw);left:calc(var(--g) - 1.5vw);font-size:20vw}
-  .hz-w2{top:calc(16px + clamp(340px,72vw,500px) - 6.4vw);right:-8vw;font-size:54vw}
+  .hz-card{display:block}
+  .hz-mock{aspect-ratio:1.5;border-radius:16px}
+  .hz-mock .hz-m{left:5%;top:7%;width:90%;margin:0}
+  .hz-cap{margin-top:12px;flex-direction:row;align-items:center;gap:10px;padding-right:44px}
+  .hz-cap .hz-cs{margin-left:auto}
 }
+@media(max-width:480px){.hz-cap{flex-direction:column;align-items:flex-start;gap:3px}.hz-cap .hz-cs{margin-left:0}}
+@media(prefers-reduced-motion:reduce){.hz-mock .w-cart u{animation:none}}
+/* fuller windows, readable caption */
+.hz-mock{aspect-ratio:1.75}
+.hz-mock .hz-m{font-size:3.1cqw}
+.hz-mock .w-foot{display:block;margin-top:.9em;padding-top:.6em;border-top:1px solid rgba(0,0,0,.07);font-size:.5em;color:#6f6a66}
+.hz-mock .w-list u.bl{background:#4F6BED}
+@media(min-width:1001px){
+  .hz-cap{position:relative;flex-direction:column;align-items:flex-start;gap:2px;padding-right:40px}
+  .hz-cs{margin-left:0;font-size:12.5px}
+  .hz-go{position:absolute;right:0;top:50%;margin-top:-14px}
+}
+@media(max-width:1000px){.hz-mock{aspect-ratio:1.6}}

@@ -72,7 +72,7 @@
   var mgeo = null, s3 = st.querySelector('.hz-3d');
   function mmeasure() {
     var W = st.clientWidth, f1 = parseFloat(getComputedStyle(w1).fontSize), f2 = parseFloat(getComputedStyle(w2).fontSize), g = parseFloat(getComputedStyle(w1).left) || 16;
-    var r = f1 / f2, gap = f1 * .28, need = w1.offsetWidth + gap + w2.offsetWidth * r, s = Math.min(1, (W - 2 * g) / need), T = need * s, x0 = (W - T) / 2, yc = s3.offsetTop + s3.offsetHeight * .5;
+    var r = f1 / f2, gap = f1 * .28, need = w1.offsetWidth + gap + w2.offsetWidth * r, s = W * 1.45 / need, T = need * s, x0 = (W - T) / 2, yc = s3.offsetTop + s3.offsetHeight * .5;   /* merged line: huge, behind the shape, off both edges */
     var tx = st.querySelector('.hz-txt'), P = 300, hzTop = hz.getBoundingClientRect().top + scrollY;
 
     /* the browser pins the stage itself (sticky), so it never lags behind the finger */
@@ -109,7 +109,7 @@
     S.setProperty('--a2x', px(mgeo.a2.x * e)); S.setProperty('--a2y', px(mgeo.a2.y * e)); S.setProperty('--a2s', (1 + (mgeo.a2.s - 1) * e).toFixed(4));
     S.setProperty('--ss', (1 - .2 * e).toFixed(4));
     S.setProperty('--up', px(-mgeo.up * e));
-    st.classList.toggle('back', e > .5);
+    st.classList.remove('back');   // phones: the shape stays in front of the big line
     if (e > .98 && !landed) { landed = true; bounce(); } else if (e < .6) landed = false;
   }
   var landed = false;
@@ -131,7 +131,7 @@
   }
 
   /* card: what we build */
-  var KINDS = [['site', 'Site de prezentare', 'Design / Cod / Găzduire'], ['shop', 'Magazin online', 'Produse / Plăți / Livrare'], ['app', 'Aplicație web', 'Conturi / Date / Automatizări']];
+  var KINDS = [['site', 'Site de prezentare', 'Servicii / Prețuri / Contact'], ['shop', 'Magazin online', 'Produse / Coș / Livrare'], ['book', 'Programări online', 'Calendar / Ore libere / Confirmare'], ['app', 'Aplicație web', 'Cereri / Comenzi / Clienți']];
   var card = st.querySelector('.hz-card'), mocks = card ? [].slice.call(card.querySelectorAll('.hz-m')) : [], ct = card && card.querySelector('.hz-ct'), cs = card && card.querySelector('.hz-cs'), ki = 0, hold = false;
   function turn() {
     if (!card || hold || document.hidden) return;
