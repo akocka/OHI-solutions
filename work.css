@@ -81,3 +81,9 @@
 }
 @media(hover:none) and (pointer:coarse) and (max-width:900px){.wk{height:calc(var(--vh0,1vh) * 300)}.wk-stage{height:auto}}
 @media(prefers-reduced-motion:reduce){.wk{height:auto!important}.wk-pin{height:auto!important;min-height:100svh}}
+/* entrance without the growing card: dark from the first pixel, the warm light fades in */
+.wk{background:var(--deep)}
+.wk-pin{transform:none;border-radius:0;background-image:none}
+.wk-pin::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:var(--glow,1);
+  background-image:radial-gradient(60% 70% at 85% 0%,color-mix(in srgb,var(--dotc) 22%,transparent),transparent 70%),radial-gradient(50% 60% at 0% 100%,color-mix(in srgb,#B9A27A 16%,transparent),transparent 70%)}
+.wk-pin::before{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 220px);mask-image:linear-gradient(to bottom,transparent 0,#000 220px)}

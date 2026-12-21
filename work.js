@@ -22,8 +22,9 @@
     /* arriving: the dark card grows from a rounded card to full screen; leaving: it shrinks back,
        the laptop zooms toward you and the content lifts away */
     var o = cl((vh - r.bottom) / (vh * .8)), ei = ease(e), S = wk.style;
-    if (o > 0) { S.setProperty('--card', (1 - .1 * ease(o)).toFixed(4)); S.setProperty('--rad', (40 * ease(o)).toFixed(1) + 'px'); S.setProperty('--org', '100%'); }
-    else { S.setProperty('--card', (.9 + .1 * ei).toFixed(4)); S.setProperty('--rad', (40 * (1 - ei)).toFixed(1) + 'px'); S.setProperty('--org', '0%'); }
+    /* the section is dark edge to edge from the start (no shrinking card that shows the page behind);
+       its warm light fades in as you arrive and out as you leave */
+    set('--glow', o > 0 ? 1 - ease(o) : ei);
     set('--fade', 1 - Math.min(1, o * 1.3)); S.setProperty('--lift', (-70 * ease(o)).toFixed(1) + 'px'); set('--zo', ease(o));
     S.setProperty('--bgx', (-38 * (p * .85 + e * .15)).toFixed(2) + '%');
     var s = p < .22 ? 0 : p < .52 ? 1 : 2;
