@@ -168,3 +168,23 @@
 .ft2-bot a{color:color-mix(in srgb,var(--deepink) 72%,transparent);min-height:44px;display:inline-flex;align-items:center}
 .ft2-bot span{display:inline-flex;align-items:center;min-height:44px}
 @media(max-width:760px){.ft2{padding-top:48px}.ft2-top{grid-template-columns:1fr;gap:28px}.ft2-logo span{font-size:22px}.ft2-col:last-child{flex-direction:row;flex-wrap:wrap;column-gap:24px}.ft2-col:last-child .ft2-h{width:100%}}
+/* the window that opens when the cursor taps a card (example data) */
+.st-n{transition:opacity .5s var(--ease),transform .5s var(--ease),scale .15s}
+.st-n.press{scale:.97}
+.st-pop{position:absolute;z-index:3;padding:14px 16px 12px;border-radius:16px;background:#FFFDF9;color:#2A251B;box-shadow:0 24px 48px -18px rgba(0,0,0,.35),0 0 0 1px rgba(42,37,27,.08);
+  opacity:0;transform:translateY(-8px) scale(.97);transform-origin:50% 0;transition:opacity .3s,transform .4s var(--ease);pointer-events:none;font-size:13px;line-height:1.35}
+.st-pop.on{opacity:1;transform:none}
+.st-pop .sp-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 8px}
+.st-pop .sp-h b{font-size:15px}.st-pop .sp-h small{color:#8A8276;font-size:12px;white-space:nowrap}
+.st-pop .sp-q{margin:0 0 8px;padding:8px 10px;border-radius:10px;background:#F3EEE6;color:#4A443B;font-style:italic}
+.st-pop dl{margin:0;display:grid;gap:5px}
+.st-pop dl div{display:flex;justify-content:space-between;gap:12px;padding-bottom:5px;border-bottom:1px solid rgba(42,37,27,.07)}
+.st-pop dt{color:#8A8276}.st-pop dd{margin:0;text-align:right;font-weight:600}
+.st-pop .sp-a{display:flex;gap:8px;margin:11px 0 0}
+.st-pop .sp-a span{flex:1;display:grid;place-items:center;height:36px;border-radius:999px;font-weight:650;font-size:13px;transition:background .25s,scale .15s}
+.st-pop .sp-go{background:var(--acc);color:#fff}.st-pop .sp-go.press{scale:.94}
+.st-pop .sp-alt{background:#EFE9DF;color:#2A251B;flex:.7!important}
+.st-pop.done .sp-go{background:#2F8F55}
+.st-pop .sp-n{margin:8px 0 0;font-size:12px;color:#8A8276;opacity:0;transition:opacity .3s}
+.st-pop.done .sp-n{opacity:1}
+.st.st-popon .st-w{z-index:6}

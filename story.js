@@ -105,8 +105,45 @@
 (function () {
   var st = document.querySelector('.st'), w = st && st.querySelector('.st-w'), tgt = st && st.querySelector('.st-b');
   if (!tgt || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  w.insertAdjacentHTML('beforeend', '<span class="st-cur" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.6L10 19z" fill="#2A251B" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></span><span class="st-rip" aria-hidden="true"></span><div class="st-res" aria-hidden="true"><p class="st-n"><i class="a"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></i><span><b>Programare nouă</b>Joi, 14:30 · Tuns și coafat</span></p><p class="st-n"><i class="b"><svg viewBox="0 0 24 24"><path d="M6 6h15l-1.5 9h-12zM6 6 5 3H2"/><circle cx="9" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/></svg></i><span><b>Comandă nouă</b>2 produse · plată cu cardul</span></p><p class="st-n"><i class="c"><svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h4"/></svg></i><span><b>Cerere de ofertă</b>Renovare baie · te sună azi</span></p></div>');
-  var cur = w.querySelector('.st-cur'), rip = w.querySelector('.st-rip'), res = w.querySelector('.st-res'), on = false, tm = [];
+  w.insertAdjacentHTML('beforeend', '<span class="st-cur" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.6L10 19z" fill="#2A251B" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></span><span class="st-rip" aria-hidden="true"></span><div class="st-res" aria-hidden="true"><p class="st-n"><i class="a"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></i><span><b>Programare nouă</b>Joi, 14:30 · Tuns și coafat</span></p><p class="st-n"><i class="b"><svg viewBox="0 0 24 24"><path d="M6 6h15l-1.5 9h-12zM6 6 5 3H2"/><circle cx="9" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/></svg></i><span><b>Comandă nouă</b>2 produse · plată cu cardul</span></p><p class="st-n"><i class="c"><svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h4"/></svg></i><span><b>Cerere de ofertă</b>Renovare baie · te sună azi</span></p></div><div class="st-pop" aria-hidden="true"></div>');
+  var cur = w.querySelector('.st-cur'), rip = w.querySelector('.st-rip'), res = w.querySelector('.st-res'), pop = w.querySelector('.st-pop'), on = false, tm = [];
+  /* what opens when the cursor taps each card: a small, real-looking window (example data) */
+  var POPS = [
+    { h: 'Programare nouă', t: 'acum 1 min', rows: [['Client', 'Andreea M.'], ['Serviciu', 'Tuns și coafat · 60 min'], ['Când', 'Joi, 14:30']],
+      go: 'Confirmă', done: 'Confirmată ✓', alt: 'Altă oră', note: 'Andreea primește confirmarea pe SMS.' },
+    { h: 'Comanda #1043', t: 'plătită cu cardul', rows: [['Cană glazurată × 1', '45 lei'], ['Bol mare × 1', '78 lei'], ['<b>Total</b>', '<b>123 lei</b>']],
+      go: 'Pregătește coletul', done: 'În lucru ✓', alt: 'Detalii', note: 'Livrare prin curier, 2–3 zile.' },
+    { h: 'Cerere de ofertă', t: 'Renovare baie · 6 m²', q: '„Aș vrea gresie nouă și cada înlocuită cu duș.”', rows: [['Telefon', '07•• ••• 214']],
+      go: 'Sună acum', done: 'Se apelează…', alt: 'Răspunde', note: 'Răspunsul rapid aduce clientul.' }
+  ];
+  function popHtml(o) {
+    return '<p class="sp-h"><b>' + o.h + '</b><small>' + o.t + '</small></p>' + (o.q ? '<p class="sp-q">' + o.q + '</p>' : '') +
+      '<dl>' + o.rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join('') + '</dl>' +
+      '<p class="sp-a"><span class="sp-go">' + o.go + '</span><span class="sp-alt">' + o.alt + '</span></p><p class="sp-n">' + o.note + '</p>';
+  }
+  function rel(el) { var r = el.getBoundingClientRect(), b = w.getBoundingClientRect(); return { x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height }; }
+  /* the cursor visits card i: moves, taps it, the window opens, it taps the main button, the window closes */
+  function visit(i, t0) {
+    var card = res.children[i], o = POPS[i];
+    tm.push(setTimeout(function () { var c = rel(card); cur.style.opacity = 1; at(cur, c.x + c.w * .62, c.y + c.h * .55); }, t0));
+    tm.push(setTimeout(function () {
+      var c = rel(card); cur.classList.add('press'); card.classList.add('press');
+      at(rip, c.x + c.w * .62, c.y + c.h * .55); rip.classList.remove('on'); void rip.offsetWidth; rip.classList.add('on');
+      pop.innerHTML = popHtml(o); pop.classList.remove('done');
+      var pw = Math.min(300, w.clientWidth - 8), px = Math.max(0, Math.min(w.clientWidth - pw, c.x + c.w / 2 - pw / 2));
+      pop.style.width = pw + 'px';
+      /* below the card if it fits inside the section, otherwise above it */
+      var ph = pop.offsetHeight, below = c.y + c.h + 10, room = st.getBoundingClientRect().bottom - w.getBoundingClientRect().top - 12;
+      at(pop, px, below + ph <= room ? below : Math.max(0, c.y - ph - 10)); st.classList.add('st-popon'); pop.classList.add('on');
+    }, t0 + 900));
+    tm.push(setTimeout(function () { cur.classList.remove('press'); card.classList.remove('press'); }, t0 + 1120));
+    tm.push(setTimeout(function () { var g = pop.querySelector('.sp-go'); if (!g) return; var c = rel(g); at(cur, c.x + c.w * .5, c.y + c.h * .6); }, t0 + 1700));
+    tm.push(setTimeout(function () { var g = pop.querySelector('.sp-go'); if (!g) return; cur.classList.add('press'); g.classList.add('press');
+      var c = rel(g); at(rip, c.x + c.w * .5, c.y + c.h * .6); rip.classList.remove('on'); void rip.offsetWidth; rip.classList.add('on'); }, t0 + 2550));
+    tm.push(setTimeout(function () { cur.classList.remove('press'); var g = pop.querySelector('.sp-go'); if (g) { g.classList.remove('press'); g.textContent = o.done; } pop.classList.add('done'); }, t0 + 2750));
+    tm.push(setTimeout(function () { pop.classList.remove('on'); }, t0 + 3900));
+    tm.push(setTimeout(function () { if (!pop.classList.contains('on')) st.classList.remove('st-popon'); }, t0 + 4300));
+  }
   function at(el, x, y) { el.style.left = x + 'px'; el.style.top = y + 'px'; }
   function run() {
     if (!on) return;
@@ -122,13 +159,15 @@
       res.classList.add('on');
     }, 1000));
     tm.push(setTimeout(function () { cur.classList.remove('press'); tgt.classList.remove('press'); }, 1220));
-    tm.push(setTimeout(function () { cur.style.opacity = 0; }, 2000));
-    tm.push(setTimeout(function () { res.classList.remove('on'); }, 4600));
-    tm.push(setTimeout(run, 5600));
+    /* then it goes down and opens each one */
+    visit(0, 2300); visit(1, 6600); visit(2, 10900);
+    tm.push(setTimeout(function () { cur.style.opacity = 0; }, 15000));
+    tm.push(setTimeout(function () { res.classList.remove('on'); }, 15600));
+    tm.push(setTimeout(run, 16800));
   }
   new IntersectionObserver(function (es) {
     var v = es[0].isIntersecting;
     if (v && !on) { on = true; tm.push(setTimeout(run, 900)); }
-    else if (!v) { on = false; tm.forEach(clearTimeout); tm = []; }
-  }, { threshold: .55 }).observe(st);
+    else if (!v) { on = false; tm.forEach(clearTimeout); tm = []; pop.classList.remove('on'); res.classList.remove('on'); cur.style.opacity = 0; }
+  }, { threshold: .3 }).observe(st);
 })();
