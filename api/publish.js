@@ -1,5 +1,5 @@
 // POST /api/publish { siteId } — copies the editor draft to the published version.
-// Editors and up. Sites on a trial plan publish to the preview link only.
+// OHI staff only (clients ask for publishing from their account). Trial plans publish to the preview link only.
 'use strict';
 const L = require('./_lib');
 
@@ -15,6 +15,9 @@ module.exports = L.guard(async (req, res) => {
   const b = await L.readJson(req, 4 * 1024);
   const r = await L.siteRole(u, b.siteId);
   if (!r || !r.atLeast('editor')) return L.send(res, 403, { error: 'forbidden' });
+  // OHI publishes client sites (from /admin); a client asks for it from their account instead
+  const staff = await L.db('rpc/admin_is_staff', { method: 'POST', body: { p_user: u.id } });
+  if (staff !== true) return L.send(res, 403, { error: 'ohi_publishes' });
 
   const [site] = await L.db('sites?select=id,org_id,draft&id=eq.' + r.site.id);
   const [org] = await L.db('orgs?select=plan&id=eq.' + site.org_id);

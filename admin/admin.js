@@ -165,6 +165,46 @@
     return box;
   }
 
+  /* ---- a client's site: status, preview of the draft, publish / take offline (OHI publishes, not the client) ---- */
+  var SST = { live: ['Publicat', 'ok'], preview: ['Doar link de previzualizare', 'warn'], paused: ['Retras de pe internet', 'bad'], draft: ['Nepublicat', 'muted'] };
+  function previewDraft(model, title) {
+    var ov = el('div', { class: 'pv-ov', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Previzualizare ' + title });
+    var fr = el('iframe', { src: '/app/render.html', title: 'Previzualizare ' + title });
+    var close = el('button', { class: 'btn', type: 'button', text: 'Închide' });
+    ov.appendChild(el('div', { class: 'pv-bar' }, [el('b', { text: 'Ciorna: ' + title }), el('span', { class: 'muted', text: 'Așa va arăta după publicare.' }), close]));
+    ov.appendChild(fr); (dlg.open ? dlg : document.body).appendChild(ov);   /* inside the open dialog, so it sits above it */
+    fr.addEventListener('load', function () { try { fr.contentWindow.OHIRender.render(model, {}); } catch (e) { /* preview unavailable */ } });
+    var done = function () { ov.remove(); removeEventListener('keydown', key); }, key = function (e) { if (e.key === 'Escape') done(); };
+    close.addEventListener('click', done); addEventListener('keydown', key); close.focus();
+  }
+  function siteBox(site) {
+    var box = el('div', { class: 'sitebox' }, [el('p', { class: 'muted', text: 'Se încarcă site-ul…' })]);
+    function draw(s) {
+      clear(box);
+      var st = SST[s.status] || SST.draft, url = '/s/' + s.slug;
+      var dirty = s.published_at && s.updated_at && new Date(s.updated_at) - new Date(s.published_at) > 5000;
+      var empty = !s.draft || !(s.draft.blocks || []).length;
+      box.appendChild(el('div', { class: 'sb-st' }, [el('span', { class: 'tg ' + st[1], text: st[0] }),
+        el('span', { class: 'muted', text: s.published_at ? 'ultima publicare ' + fmt(s.published_at) + (dirty ? ' · are modificări nepublicate' : '') : 'nepublicat încă' })]));
+      if (s.status === 'live' || s.status === 'preview') box.appendChild(el('a', { href: url, target: '_blank', rel: 'noopener', class: 'sb-url', text: location.host + url }));
+      var b1 = el('button', { class: 'btn', type: 'button', text: 'Vezi ciorna', disabled: empty ? 'disabled' : null, on: { click: function () { previewDraft(s.draft, s.name); } } });
+      var b2 = el('button', { class: 'btn o', type: 'button', text: s.status === 'live' ? 'Publică modificările' : 'Publică', disabled: empty ? 'disabled' : null });
+      var b3 = el('button', { class: 'btn', type: 'button', text: 'Doar previzualizare', title: 'Site accesibil doar prin link, ascuns de Google', disabled: empty ? 'disabled' : null });
+      var b4 = (s.status === 'live' || s.status === 'preview') ? el('button', { class: 'btn danger', type: 'button', text: 'Retrage' }) : null;
+      var msg = el('p', { class: 'muted', role: 'status' });
+      function go(action, args, ok, btn) { btn.disabled = true; api(action, Object.assign({ site: s.id }, args)).then(function () { toast(ok); load(); return api('site', { site: s.id }); }).then(function (r) { draw(r.site); }, function (e) { btn.disabled = false; msg.textContent = e && e.error === 'empty' ? 'Ciorna e goală: nu ai ce publica.' : 'Nu a mers. Încearcă din nou.'; }); }
+      b2.addEventListener('click', function () { if (confirm('Publici site-ul „' + s.name + '” pe internet, la ' + location.host + url + '?')) go('publish', { mode: 'live' }, 'Site publicat', b2); });
+      b3.addEventListener('click', function () { go('publish', { mode: 'preview' }, 'Previzualizare publicată', b3); });
+      if (b4) b4.addEventListener('click', function () { if (confirm('Retragi site-ul „' + s.name + '” de pe internet? Ciorna rămâne și îl poți publica din nou.')) go('unpublish', {}, 'Site retras', b4); });
+      box.appendChild(el('div', { class: 'sb-act' }, [b1, b2, b3, b4]));
+      if (empty) msg.textContent = 'Clientul nu are încă o ciornă de site.';
+      if ((s.domains || []).length) box.appendChild(el('p', { class: 'muted', text: 'Domenii: ' + s.domains.map(function (d) { return d.hostname + ' (' + d.status + ')'; }).join(', ') }));
+      box.appendChild(msg);
+    }
+    api('site', { site: site.id }).then(function (r) { draw(r.site); }, function () { clear(box); box.appendChild(el('p', { class: 'err', text: 'Nu am putut încărca site-ul.' })); });
+    return box;
+  }
+
   function edit(c) {
     clear(dlg);
     var plan = el('select', { class: 'in' }, Object.keys(PLAN).map(function (k) { return el('option', { value: k, text: PLAN[k] + (PRICE[k] ? ' · ' + PRICE[k] + ' lei/lună' : ''), selected: c.plan === k ? 'selected' : null }); }));
@@ -209,8 +249,9 @@
         el('div', { class: 'facts' }, [
           c.owner_email ? el('span', {}, ['E-mail: ', el('a', { href: 'mailto:' + c.owner_email, text: c.owner_email })]) : null,
           el('span', { text: 'Înscris: ' + fmt(c.created_at) + (c.build_mode === 'ohi' ? ' · vrea să-l facem noi' : ' · face singur un demo') }),
-          site ? el('span', { text: 'Site: ' + site.name + ' (' + site.slug + ') · ' + site.status }) : el('span', { text: 'Încă nu are site.' })
+          site ? el('span', { text: 'Site: ' + site.name + ' (/s/' + site.slug + ')' }) : el('span', { text: 'Încă nu are site.' })
         ]),
+        site ? el('div', { class: 'fl' }, [el('span', { text: 'Site-ul clientului' }), siteBox(site)]) : null,
         el('label', { class: 'fl' }, [el('span', { text: 'Etapa proiectului (o vede și clientul)' }), stage]),
         el('div', { class: 'row2' }, [el('label', { class: 'fl' }, [el('span', { text: 'Plan' }), plan]), el('label', { class: 'fl' }, [el('span', { text: 'Plată' }), bill])]),
         el('div', { class: 'row2' }, [el('label', { class: 'fl' }, [el('span', { text: 'Început plan' }), started]), el('label', { class: 'fl' }, [el('span', { text: 'Termen livrare' }), due])]),

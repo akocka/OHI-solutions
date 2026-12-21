@@ -463,7 +463,7 @@
     C.push(['Telefon', 'Numărul la care te sună clienții', 'contact', !!(ho && /\d{6,}/.test(String(ho.d.phone || '').replace(/\D/g, '')))]);
     C.push(['Adresă', 'Unde te găsesc clienții', 'contact', !!(ho && ho.d.address && ho.d.address !== DEFAULTS.address && ho.d.address.trim().length > 4)]);
     C.push(['Program', 'Zilele și orele în care lucrezi', 'contact', !!(ho && realRows(ho.d.hours, []).length)]);
-    C.push(['Publicat', 'Site-ul se vede pe internet', 'publish', !!s.publishedAt]);
+    C.push(['Publicat', 'Noi îl punem online după ce verificăm', 'publish', !!s.publishedAt]);
     return C;
   }
   function checksHtml(s, m) {
@@ -471,7 +471,7 @@
     return '<div class="h2-ct"><h2>' + (done === C.length ? 'Site-ul e complet' : 'Ce mai lipsește') + '</h2><span class="h2-hint">' + done + ' din ' + C.length + ' gata</span></div>' +
       '<span class="pj-bar sc-bar"><i style="width:' + Math.round(done / C.length * 100) + '%"></i></span>' +
       '<ul class="sc">' + C.filter(function (c) { return scOpen || !c[3]; }).filter(function (c, i) { return scOpen || i < 3; }).map(function (c) {
-        return '<li class="' + (c[3] ? 'ok' : '') + (next === c ? ' nx' : '') + '"><button type="button" ' + (c[2] === 'publish' ? 'data-act="publish"' : 'data-tab2="' + c[2] + '"') + '><i aria-hidden="true">' + (c[3] ? '✓' : '') + '</i><span><b>' + c[0] + '</b><small>' + c[1] + '</small></span><em>' + (c[3] ? 'Gata' : c[2] === 'publish' ? 'Publică' : 'Completează') + '</em></button></li>'; }).join('') + '</ul>' +
+        return '<li class="' + (c[3] ? 'ok' : '') + (next === c ? ' nx' : '') + '"><button type="button" ' + (c[2] === 'publish' ? 'data-act="publish"' : 'data-tab2="' + c[2] + '"') + '><i aria-hidden="true">' + (c[3] ? '✓' : '') + '</i><span><b>' + c[0] + '</b><small>' + c[1] + '</small></span><em>' + (c[3] ? 'Gata' : c[2] === 'publish' ? 'Cere publicarea' : 'Completează') + '</em></button></li>'; }).join('') + '</ul>' +
       (scOpen ? '<button type="button" class="sc-more" data-act="scmore">Arată doar ce lipsește</button>' : C.length > 3 || done ? '<button type="button" class="sc-more" data-act="scmore">Vezi toată lista (' + C.length + ')' + (done ? ', ' + done + ' gata' : '') + '</button>' : '');
   }
   var fl = function (label, inner, hint) { return '<label class="fl"><span>' + label + '</span>' + inner + (hint ? '<small class="fl-h">' + hint + '</small>' : '') + '</label>'; };
@@ -538,12 +538,12 @@
           var c = p.colors; return '<button type="button" role="radio" aria-checked="' + (cur === p.id) + '" data-pal="' + p.id + '"><span class="si-sw"><i style="background:' + c.bg + '"></i><i style="background:' + c.surface + '"></i><i style="background:' + c.accent + '"></i><i style="background:' + c.ink + '"></i></span>' + esc(p.name) + '</button>'; }).join('') + '</div>' +
         '<h3 class="si-h">Fonturi</h3><div class="si-pals" role="radiogroup" aria-label="Fonturi">' + F.map(function (f) {
           return '<button type="button" role="radio" aria-checked="' + (cf === f.id) + '" data-fonts="' + f.id + '"><span class="si-fa">Aa</span>' + esc(f.name) + '</button>'; }).join('') + '</div>' +
-        '<p class="mini-t">Vezi rezultatul în previzualizare. Nimic nu apare pe site până nu apeși Publică.</p>';
+        '<p class="mini-t">Vezi rezultatul în previzualizare. Nimic nu apare pe site până nu îl publicăm noi.</p>';
     }
     return '';
   }
   function saveBarHtml(dirty) {
-    return dirty ? '<span>Ai modificări nesalvate</span><button class="bt bt-g" type="button" data-act="discard">Renunță</button><button class="bt bt-s" type="button" data-act="savedraft">Salvează</button><button class="bt bt-p" type="button" data-act="publish">Publică</button>' : '';
+    return dirty ? '<span>Ai modificări nesalvate</span><button class="bt bt-g" type="button" data-act="discard">Renunță</button><button class="bt bt-s" type="button" data-act="savedraft">Salvează</button><button class="bt bt-p" type="button" data-act="publish">Cere publicarea</button>' : '';
   }
   /* Ultra: the site is coded by OHI, so there is no editor here; the client sees it and asks for changes */
   var CR = 'Modificare site: ';
@@ -587,14 +587,14 @@
     var m = siteModel(s), dirty = isDirty(), K = kinds(s), url = '/s/' + encodeURIComponent(s.slug);
     tab = TAB_ALIAS[tab] || tab; if (!SITE_TABS.some(function (x) { return x[0] === tab; })) tab = 'inceput';
     var offerName = K.indexOf('comenzi') > -1 ? (K.indexOf('oferte') > -1 ? 'Prețuri și produse' : 'Produse') : 'Prețuri';
-    var st = dirty ? ['edit', 'Ai modificări nepublicate', 'Salvează sau publică ca să nu le pierzi.'] : s.publishedAt ? ['live', 'Publicat', 'Ultima dată: ' + when(s.publishedAt)] : ['progress', 'Nepublicat încă', 'Completează ce lipsește, apoi apasă Publică.'];
+    var st = dirty ? ['edit', 'Ai modificări nesalvate', 'Salvează-le, apoi cere publicarea când sunt gata.'] : s.publishedAt ? ['live', 'Publicat', 'Ultima dată: ' + when(s.publishedAt)] : ['progress', 'Nepublicat încă', 'Completează ce lipsește, apoi cere publicarea. Noi verificăm și îl punem online.'];
     if (!can('editor')) return '<header class="h2-h"><div><h1>Site-ul tău</h1><p class="h2-d">Ai acces doar pentru vizualizare. Cere unui administrator să-ți schimbe rolul ca să poți edita.</p></div><a class="bt bt-s" href="' + url + '" target="_blank" rel="noopener">' + ic('eye') + 'Vezi site-ul</a></header>';
     var weBuild = s.mode === 'ohi';
     return '<header class="h2-h"><div><p class="h2-d">Site-ul tău</p><h1>' + esc(s.name) + '</h1></div>' +
         '<a class="h2-chip" href="/app/builder.html?site=' + encodeURIComponent(s.id) + '">' + ic('edit') + 'Editor avansat <span class="beta">Beta</span></a></header>' +
       '<section class="h2-c si-st"><div class="si-st-l"><i class="hm-dot ' + st[0] + '"></i><div><b>' + st[1] + '</b><small>' + st[2] + '</small></div></div>' +
         '<div class="si-url"><span>' + esc(s.domain) + '</span>' + (s.publishedAt ? '<button type="button" class="bt bt-g" data-act="copyurl">Copiază linkul</button><a class="bt bt-g" href="' + url + '" target="_blank" rel="noopener">Deschide</a>' : '') + '</div>' +
-        '<div class="si-st-a"><button type="button" class="bt bt-s si-pvb" data-act="preview">' + ic('eye') + 'Previzualizează</button><button type="button" class="bt bt-p" data-act="publish"' + (busy ? ' disabled' : '') + '>' + (s.publishedAt && !dirty ? 'Publică din nou' : 'Publică') + '</button></div>' +
+        '<div class="si-st-a"><button type="button" class="bt bt-s si-pvb" data-act="preview">' + ic('eye') + 'Previzualizează</button><button type="button" class="bt bt-p" data-act="publish"' + (busy ? ' disabled' : '') + '>' + (s.publishedAt ? 'Cere publicarea modificărilor' : 'Cere publicarea') + '</button></div>' +
         (weBuild ? '<p class="si-note">Site-ul îl construim noi. Poți schimba oricând textele, prețurile și pozele de aici.</p>' : '') + '</section>' +
       '<div class="si-cols"><div class="si-main">' +
         '<section class="h2-c" id="sck">' + checksHtml(s, m) + '</section>' +
@@ -1188,8 +1188,14 @@
     return SB.update('sites', 'id=eq.' + s.id, { draft: m }).then(function () {
       s.model = m; s.content = contentOf(m); draft = null;
       if (!publish) return { saved: true };
-      return SB.api('publish', { siteId: s.id }).then(function (j) { s.status = j.status === 'live' ? 'live' : 'preview'; s.publishedAt = j.publishedAt; return j; });
-    }).then(function (j) { busy = false; render(); toast(j.saved ? 'Salvat. Publică atunci când vrei să apară pe site.' : j.status === 'live' ? 'Publicat pe ' + s.domain + '.' : 'Publicat pe adresa de previzualizare: ' + location.host + '/s/' + s.slug); },
+      /* OHI publishes client sites: the client's button sends a publishing request to OHI's inbox */
+      var subj = 'Publicare site: ' + s.name;
+      return SB.select('tickets', 'select=id&org_id=eq.' + s.org + '&status=neq.closed&subject=eq.' + encodeURIComponent(subj) + '&limit=1').then(function (open) {
+        if (open && open.length) return { asked: true, again: true };
+        return SB.insert('tickets', { org_id: s.org, site_id: s.id, subject: subj }).then(function (tk) {
+          return SB.insert('ticket_messages', { ticket_id: tk[0].id, body: 'Clientul cere publicarea site-ului ' + s.name + ' (' + s.slug + '). Ciorna e salvată; verific-o și public-o din admin.' }); }).then(function () { delete cache['tk:' + s.org]; return { asked: true }; });
+      });
+    }).then(function (j) { busy = false; render(); toast(j.saved ? 'Salvat. Când e gata, cere publicarea.' : j.asked ? (j.again ? 'Am salvat. Cererea de publicare e deja la noi.' : 'Am salvat și am trimis cererea. Îți spunem când e online.') : j.status === 'live' ? 'Publicat pe ' + s.domain + '.' : 'Publicat pe adresa de previzualizare: ' + location.host + '/s/' + s.slug); },
       function (e) { busy = false; toast(e && e.code === 'not_configured' ? 'Publicarea nu e încă pornită pe server.' : e && e.code === 'forbidden' ? 'Doar editorii și administratorii pot publica.' : 'Nu s-a putut salva. Încearcă din nou.'); });
   }
   function confirmBox(title, text, yes, fn) { var b = document.createElement('div'); b.className = 'dw-bg nsd-bg'; var w = document.createElement('div'); w.className = 'nsd'; w.setAttribute('role', 'alertdialog'); w.setAttribute('aria-modal', 'true');

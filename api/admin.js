@@ -6,6 +6,8 @@
 //   materials { org }                    -> what the client sent (files get 30-minute view links)
 //   tickets                              -> open support tickets with their messages
 //   reply   { ticket, body, close }      -> answer as OHI
+//   site    { site }                     -> one client site with its draft (for preview)
+//   publish { site, mode: live|preview } -> OHI publishes the draft; unpublish { site } -> takes it offline
 //   push_save { endpoint, p256dh, auth } -> this phone gets new-client alerts
 //   push_test                            -> send a test alert to every registered phone
 'use strict';
@@ -56,6 +58,29 @@ module.exports = L.guard(async (req, res) => {
       return L.send(res, 200, { ok: true });
     }
 
+    /* ---- client sites: OHI publishes, the client asks ---- */
+    case 'site': {
+      if (!UUID.test(b.site || '')) return L.send(res, 400, { error: 'site' });
+      const r = await L.db('sites?select=id,org_id,slug,name,status,draft,published_at,updated_at,custom_url,domains(hostname,status)&id=eq.' + b.site);
+      if (!r[0]) return L.send(res, 404, { error: 'site' });
+      return L.send(res, 200, { site: r[0] });
+    }
+    case 'publish': {
+      if (!UUID.test(b.site || '')) return L.send(res, 400, { error: 'site' });
+      const mode = b.mode === 'preview' ? 'preview' : 'live';
+      const r = await L.db('sites?select=id,draft&id=eq.' + b.site);
+      if (!r[0]) return L.send(res, 404, { error: 'site' });
+      if (!r[0].draft || !Array.isArray(r[0].draft.blocks) || !r[0].draft.blocks.length) return L.send(res, 400, { error: 'empty' });
+      const now = new Date().toISOString();
+      await L.db('site_versions', { method: 'POST', body: { site_id: r[0].id, model: r[0].draft, note: mode === 'live' ? 'publicat de OHI' : 'previzualizare OHI', created_by: u.id }, prefer: 'return=minimal' });
+      await L.db('sites?id=eq.' + r[0].id, { method: 'PATCH', body: { published: r[0].draft, published_at: now, status: mode }, prefer: 'return=minimal' });
+      return L.send(res, 200, { ok: true, status: mode, publishedAt: now });
+    }
+    case 'unpublish': {
+      if (!UUID.test(b.site || '')) return L.send(res, 400, { error: 'site' });
+      await L.db('sites?id=eq.' + b.site, { method: 'PATCH', body: { status: 'paused' }, prefer: 'return=minimal' });
+      return L.send(res, 200, { ok: true, status: 'paused' });
+    }
     case 'materials': {
       if (!UUID.test(b.org || '')) return L.send(res, 400, { error: 'org' });
       const list = (await L.db('rpc/admin_materials', { method: 'POST', body: { p_user: u.id, p_org: b.org } })) || [];
