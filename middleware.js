@@ -101,7 +101,8 @@ export default async function middleware(request) {
     if (!pm || !process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return;
     let pd;
     try { pd = await lookupSlug(pm[1]); } catch (e) { console.error('[ohi-host]', e.message); return new Response('Site temporar indisponibil.', { status: 503, headers: headers('text/plain; charset=utf-8', false) }); }
-    if (!pd) return new Response('Site-ul nu e publicat încă.', { status: 404, headers: headers('text/plain; charset=utf-8', false) });
+    if (!pd) { const hn = headers('text/html; charset=utf-8', false); hn['X-Robots-Tag'] = 'noindex';
+      return new Response('<!DOCTYPE html><html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Site nepublicat</title><style>body{font:16px/1.5 system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#F4EFE8;color:#1A1714}main{max-width:36ch;padding:24px;text-align:center}h1{font-size:24px}</style></head><body><main><h1>Site-ul nu e încă online</h1><p>Adresa e corectă, dar site-ul nu a fost publicat sau a fost retras.</p></main></body></html>', { status: 404, headers: hn }); }
     const pre = '/s/' + pm[1], rest = decodeURIComponent(pm[2] || '/').replace(/\/+$/, '') || '/';
     const parts2 = rest.split('/').filter(Boolean), m2 = pd.model;
     let r2 = {};

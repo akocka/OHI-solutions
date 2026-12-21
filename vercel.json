@@ -122,15 +122,5 @@
       "destination": "/",
       "permanent": false
     }
-  ],
-  "rewrites": [
-    {
-      "source": "/s/:slug",
-      "destination": "/api/site?slug=:slug"
-    },
-    {
-      "source": "/s/:slug/:path*",
-      "destination": "/api/site?slug=:slug&path=:path*"
-    }
   ]
 }
