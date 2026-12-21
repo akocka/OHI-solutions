@@ -1,6 +1,13 @@
 /* Site header behaviour: glass pill on scroll, page progress, a hand-drawn loop that travels between the links,
    phone menu, and the logo that wakes up when the pointer comes close (brackets pull apart and lean
    toward it, the letters ripple under it; touching it snaps the brackets together). */
+/* phones: the screen height is measured once (and again only when the width changes, e.g. rotating), so the
+   tall pinned sections never resize when the browser's address bar hides or shows. That resize pushed the page. */
+(function () {
+  var de = document.documentElement, w = 0;
+  function lock() { if (innerWidth === w) return; w = innerWidth; de.style.setProperty('--vh0', (innerHeight / 100).toFixed(2) + 'px'); }
+  lock(); addEventListener('resize', lock);
+})();
 (function () {
   'use strict';
   var hx = document.getElementById('hd'); if (!hx) return;

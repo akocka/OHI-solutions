@@ -196,3 +196,10 @@
 .st-p{opacity:0;transform:translateY(18px);transition:opacity .6s .15s,transform .8s .15s cubic-bezier(.16,1,.3,1)}
 .st.in .st-p{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){.st h2 .w{transform:none}.st-p{opacity:1;transform:none}}
+/* touch screens: heights from the screen size measured once (header.js), so they never change while scrolling */
+@media(hover:none) and (pointer:coarse){
+  .wd-p{height:calc(var(--vh0,1svh) * 100)}
+  .wd-in{padding-top:clamp(90px,calc(var(--vh0,1vh) * 10),130px);padding-bottom:clamp(90px,calc(var(--vh0,1vh) * 12),120px)}
+  .wd-v{min-height:min(calc(var(--vh0,1vh) * 56),520px)}
+}
+@media(hover:none) and (pointer:coarse) and (max-width:860px){.wd-v{min-height:0;height:min(calc(var(--vh0,1svh) * 40),330px)}.wd-in{padding-top:92px;padding-bottom:86px}}

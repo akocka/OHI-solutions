@@ -73,3 +73,11 @@
   .wk{--in:1;--in2:1;--in3:1;--lap:1;--ph:1;--casa:0}
   .wk-steps li{opacity:1}.wk-steps span{max-height:none;opacity:1;margin-top:6px}.wk-bar{display:none}
 }
+/* touch screens: fixed heights (see header.js), so the section never resizes while scrolling */
+@media(hover:none) and (pointer:coarse){
+  .wk{height:calc(var(--vh0,1vh) * 360)}
+  .wk-pin{height:calc(var(--vh0,1svh) * 100)}
+  .wk-stage{height:min(calc(var(--vh0,1vh) * 62),700px);--lw:min(94%,calc(min(calc(var(--vh0,1vh) * 62),700px) * 1.42))}
+}
+@media(hover:none) and (pointer:coarse) and (max-width:900px){.wk{height:calc(var(--vh0,1vh) * 300)}.wk-stage{height:auto}}
+@media(prefers-reduced-motion:reduce){.wk{height:auto!important}.wk-pin{height:auto!important;min-height:100svh}}
