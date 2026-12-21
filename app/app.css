@@ -877,3 +877,4 @@ body.auth .lg-side>div{margin-top:auto;margin-bottom:28px;position:relative;z-in
 .si-st-a a.bt svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9}
 @media(max-width:760px){.cmf .bt{justify-self:stretch;justify-content:center}}
 .cr{grid-template-columns:minmax(0,1fr)}.cmf{grid-template-columns:minmax(0,1fr)}
+.beta{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:rgba(255,107,26,.14);color:#B4470C;font-size:11px;font-weight:600;letter-spacing:.02em;vertical-align:2px}

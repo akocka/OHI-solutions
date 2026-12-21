@@ -591,7 +591,7 @@
     if (!can('editor')) return '<header class="h2-h"><div><h1>Site-ul tău</h1><p class="h2-d">Ai acces doar pentru vizualizare. Cere unui administrator să-ți schimbe rolul ca să poți edita.</p></div><a class="bt bt-s" href="' + url + '" target="_blank" rel="noopener">' + ic('eye') + 'Vezi site-ul</a></header>';
     var weBuild = s.mode === 'ohi';
     return '<header class="h2-h"><div><p class="h2-d">Site-ul tău</p><h1>' + esc(s.name) + '</h1></div>' +
-        '<a class="h2-chip" href="/app/builder.html?site=' + encodeURIComponent(s.id) + '">' + ic('edit') + 'Editor avansat</a></header>' +
+        '<a class="h2-chip" href="/app/builder.html?site=' + encodeURIComponent(s.id) + '">' + ic('edit') + 'Editor avansat <span class="beta">Beta</span></a></header>' +
       '<section class="h2-c si-st"><div class="si-st-l"><i class="hm-dot ' + st[0] + '"></i><div><b>' + st[1] + '</b><small>' + st[2] + '</small></div></div>' +
         '<div class="si-url"><span>' + esc(s.domain) + '</span>' + (s.publishedAt ? '<button type="button" class="bt bt-g" data-act="copyurl">Copiază linkul</button><a class="bt bt-g" href="' + url + '" target="_blank" rel="noopener">Deschide</a>' : '') + '</div>' +
         '<div class="si-st-a"><button type="button" class="bt bt-s si-pvb" data-act="preview">' + ic('eye') + 'Previzualizează</button><button type="button" class="bt bt-p" data-act="publish"' + (busy ? ' disabled' : '') + '>' + (s.publishedAt && !dirty ? 'Publică din nou' : 'Publică') + '</button></div>' +
@@ -1078,8 +1078,8 @@
       '<form id="nsf" novalidate><label class="fl"><span>Numele firmei</span><input class="in" name="n" required maxlength="60" autocomplete="organization" placeholder="Numele firmei tale"></label>' +
       '<div class="two-c"><label class="fl"><span>Orașul</span><select class="in" name="cs">' + cityOpts + '</select><input class="in" name="c" maxlength="40" placeholder="Scrie orașul" hidden style="margin-top:8px"></label><label class="fl"><span>Telefon</span><input class="in" name="t" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="07xx xxx xxx"></label></div>' +
       '<span class="lbl2">Cine face site-ul?</span><div class="who" role="radiogroup" aria-label="Cine face site-ul">' +
-        '<button type="button" class="who-o" role="radio" data-who="eu" aria-checked="true"><b>Am o idee</b><small>Construiești un demo din telefon sau calculator, iar noi îl aducem la viață.</small></button>' +
-        '<button type="button" class="who-o" role="radio" data-who="voi" aria-checked="false"><b>Îl faceți voi</b><small>Ne spui ce vrei, noi îl construim și ți-l arătăm înainte să fie publicat.</small></button></div>' +
+        '<button type="button" class="who-o" role="radio" data-who="voi" aria-checked="true"><b>Îl faceți voi</b><small>Ne spui ce vrei, noi îl construim și ți-l arătăm înainte să fie publicat.</small></button>' +
+        '<button type="button" class="who-o" role="radio" data-who="eu" aria-checked="false"><b>Am o idee <span class="beta">Beta</span></b><small>Construiești un demo din telefon sau calculator, iar noi îl aducem la viață. Editorul e încă în teste.</small></button></div>' +
       '<span class="lbl2">Ce vinzi?</span><div class="who sells" role="radiogroup" aria-label="Ce vinzi">' +
         '<button type="button" class="who-o" role="radio" data-sells="produse" aria-checked="false"><b>Produse</b><small>Lucruri pe care clienții le cumpără: haine, mobilă, prăjituri, bijuterii.</small></button>' +
         '<button type="button" class="who-o" role="radio" data-sells="servicii" aria-checked="true"><b>Servicii</b><small>Ceva ce faci pentru clienți: tuns, reparații, cazare, consultanță.</small></button>' +
@@ -1090,13 +1090,14 @@
     var close = function () { ov.remove(); w.remove(); document.removeEventListener('keydown', key); };
     var key = function (e) { if (e.key === 'Escape') close(); };
     if (!first) { ov.addEventListener('click', close); w.querySelector('.x').addEventListener('click', close); document.addEventListener('keydown', key); }
-    var who = 'eu', sells = 'servicii', fm = w.querySelector('#nsf');
+    var who = 'voi', sells = 'servicii', fm = w.querySelector('#nsf');
     var setSells = function (v) { sells = v; $$('[data-sells]', w).forEach(function (x) { x.setAttribute('aria-checked', x.dataset.sells === v); }); };
     var setWho = function (v) { who = v; $$('[data-who]', w).forEach(function (x) { x.setAttribute('aria-checked', x.dataset.who === v); });
       var voi = v === 'voi'; fm.querySelector('.dl').innerHTML = voi ? 'Ce vrei să aibă site-ul? <em>(ne ajută să pornim)</em>' : 'Spune-ne pe scurt ce faci <em>(opțional)</em>';
       fm.d.placeholder = voi ? 'ex. programări online, galerie cu lucrări, prețuri, hartă' : 'ce faci, ce vrei să găsească clienții pe site';
       fm.querySelector('[type=submit]').textContent = voi ? 'Trimite cererea' : 'Creează firma și site-ul';
       fm.querySelector('.note').textContent = voi ? 'Îți creăm contul firmei acum, iar noi te contactăm pentru detalii. Vezi totul în cont, la Ajutor.' : 'Primești un site cu Acasă, Despre noi și Contact. Îl schimbi apoi cum vrei și îl publici când e gata.'; };
+    setWho('voi');   /* we build by default; self-service is the beta option */
     w.addEventListener('click', function (e) { var sv = e.target.closest('[data-sells]'); if (sv) return setSells(sv.dataset.sells); var o = e.target.closest('[data-who]'); if (o) return setWho(o.dataset.who); var b = e.target.closest('[data-tpl]'); if (!b) return; pick = b.dataset.tpl; $$('[data-tpl]', w).forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); });
     fm.cs.addEventListener('change', function () { var alt = fm.cs.value === '__alt'; fm.c.hidden = !alt; if (alt) fm.c.focus(); });
     w.querySelector('#nsf').addEventListener('submit', function (e) {
