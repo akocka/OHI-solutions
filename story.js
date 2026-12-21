@@ -38,6 +38,9 @@
     } catch (e) {}
   }
 
+  /* the paragraph comes in once the statement is on screen */
+  if (st && 'IntersectionObserver' in window) new IntersectionObserver(function (es, o) { if (es[0].isIntersecting) { st.classList.add('in'); o.disconnect(); } }, { rootMargin: '0px 0px -25% 0px' }).observe(st);
+  else if (st) st.classList.add('in');
   if (still) { words.forEach(function (w) { w.classList.add('on'); }); brushes.forEach(function (b) { draw(b, 1); }); }
 
   var ticking = false, cur = -1;

@@ -299,3 +299,6 @@
   .hz-go{position:absolute;right:0;top:50%;margin-top:-14px}
 }
 @media(max-width:1000px){.hz-mock{aspect-ratio:1.6}}
+/* Safari ignores overflow:hidden on 3D children: clip the card's mini window to its rounded box */
+.hz-mock{clip-path:inset(0 round 14px)}
+@media(max-width:1000px){.hz-mock{clip-path:inset(0 round 16px)}}
