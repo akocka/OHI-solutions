@@ -212,3 +212,9 @@
   .f1{left:0;top:66%}.f2{right:1%;top:6%;display:flex}.f3{left:2%;top:20%}.f4{right:0;top:76%}.f5{left:auto;right:8%;top:50%;bottom:auto}.f6{display:none}
 }
 @media(prefers-reduced-motion:reduce){.fl,.fl-btn,.fl-cur,.fl-tg,.fl-tg::after,.f6 em,.fl-spin{animation:none}}
+/* phone, start position: CREATIVE and OHI are huge, sit behind the 3D shape and run off the screen edges;
+   the merge (hero2.js mobile()) measures them and still brings them into one neat line */
+@media(max-width:1000px){
+  .hz-w1{top:calc(16px + 4vw);left:calc(var(--g) - 1.5vw);font-size:20vw}
+  .hz-w2{top:calc(16px + clamp(340px,72vw,500px) - 6.4vw);right:-8vw;font-size:54vw}
+}
