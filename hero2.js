@@ -21,8 +21,9 @@
   }
   function kick() { if (!raf) raf = requestAnimationFrame(frame); }
   function at(e) { var b = st.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; }
+  /* touch screens: the lens never reacts to the finger (it keeps drifting), so touching the words only scrolls */
   st.addEventListener('pointermove', function (e) {
-    if (e.pointerType === 'touch') { drift = false; }
+    if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
     var p = at(e); x = p.x; y = p.y;
     if (!inside) { lx = x; ly = y; }
     inside = true;
@@ -30,9 +31,9 @@
     tr = over ? R * .35 : R;
     kick();
   });
-  st.addEventListener('pointerleave', function () { inside = false; if (fine) { tr = 0; kick(); } else { drift = true; kick(); } });
-  st.addEventListener('pointerdown', function (e) { if (!e.target.closest('a,button')) { tr = R * 1.35; kick(); } });
-  addEventListener('pointerup', function () { if (inside) { tr = R; kick(); } });
+  st.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return; inside = false; if (fine) { tr = 0; kick(); } else { drift = true; kick(); } });
+  st.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse' && !e.target.closest('a,button')) { tr = R * 1.35; kick(); } });
+  addEventListener('pointerup', function (e) { if (e.pointerType === 'mouse' && inside) { tr = R; kick(); } });
   if (drift) kick();
   /* the lens grows a little when the page first appears, as a hint */
   if (fine && !still) setTimeout(function () { if (!inside) { var b = st.getBoundingClientRect(); x = lx = b.width * .42; y = ly = b.height * .3; tr = R * .9; kick(); setTimeout(function () { if (!inside) { tr = 0; kick(); } }, 1600); } }, 1300);

@@ -131,7 +131,8 @@ function start(wrap) {
     }
     P.needsUpdate = true; band.geometry.computeVertexNormals(); band.geometry.computeBoundingSphere();
   };
-  cv.style.touchAction = 'none'; cv.style.pointerEvents = 'auto'; cv.style.cursor = 'grab';
+  /* touch screens: an up/down swipe scrolls the page (the browser cancels the grab); sideways drags still stretch and spin */
+  cv.style.touchAction = matchMedia('(pointer: coarse)').matches ? 'pan-y' : 'none'; cv.style.pointerEvents = 'auto'; cv.style.cursor = 'grab';
   cv.addEventListener('pointerdown', e => {
     toNdc(e); ray.setFromCamera(ndc, cam); const hit = ray.intersectObject(band)[0];
     pid = e.pointerId; cv.setPointerCapture(pid); px = e.clientX; py = e.clientY; cv.style.cursor = 'grabbing';
