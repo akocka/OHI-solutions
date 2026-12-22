@@ -878,3 +878,13 @@ body.auth .lg-side>div{margin-top:auto;margin-bottom:28px;position:relative;z-in
 @media(max-width:760px){.cmf .bt{justify-self:stretch;justify-content:center}}
 .cr{grid-template-columns:minmax(0,1fr)}.cmf{grid-template-columns:minmax(0,1fr)}
 .beta{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:rgba(255,107,26,.14);color:#B4470C;font-size:11px;font-weight:600;letter-spacing:.02em;vertical-align:2px}
+
+/* plan: payment history; help: direct contact */
+.pay-l{display:grid}
+.pay-r{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.pay-r:first-child{border-top:0;padding-top:4px}
+.pay-r span b{display:block;font-size:15px}.pay-r small{color:var(--mute);font-size:13px}
+.pay-r>b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.hp-c{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.hp-c p{flex-basis:100%;margin:0 0 2px;color:var(--mute);font-size:13.5px}
+.hp-c .bt{overflow-wrap:anywhere}

@@ -805,13 +805,22 @@
     var P = PLAN_INFO[s.planKey], pc = function (k) { var x = PLAN_INFO[k]; return '<div class="pl-o' + (k === 'pro' ? ' rec' : '') + '"><b>' + PLAN_NAME[k] + '</b><span class="pl-p">' + x.price.toLocaleString('ro-RO') + ' lei<small>/lună</small></span><ul>' +
       x.inc.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul><span class="sub">Gata în ' + x.days + '</span>' + (can('admin') ? '<button class="bt ' + (k === 'pro' ? 'bt-p' : 'bt-s') + '" type="button" data-act="pickplan" data-plan="' + k + '">Vreau ' + PLAN_NAME[k] + '</button>' : '') + '</div>'; };
     var dueTxt = s.due ? new Date(s.due).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' }) : '';
+    var pays = can('admin') ? lazy('pay:' + s.org, function () { return SB.rpc('my_payments', { p_org: s.org }); }) : [];
+    var PM = { transfer: 'Transfer bancar', cash: 'Numerar', card: 'Card', other: 'Altfel' };
+    var mon = function (d) { return new Date(d + 'T12:00:00').toLocaleDateString('ro-RO', { month: 'long', year: 'numeric' }); };
+    var thisM = new Date(); thisM = thisM.getFullYear() + '-' + String(thisM.getMonth() + 1).padStart(2, '0') + '-01';
+    var paidNow = Array.isArray(pays) && pays.some(function (x) { return x.period === thisM; });
+    /* payments: shown only once the list loads; if it can't load (e.g. not set up yet) the section stays hidden */
+    var payBox = Array.isArray(pays) && pays.length ? '<section class="cd" style="margin:0 0 16px"><h2>Plățile tale</h2><p class="sub">Ce am primit de la tine, lună de lună.</p><div class="pay-l">' +
+      pays.map(function (x) { return '<div class="pay-r"><span><b>' + esc(mon(x.period)) + '</b><small>' + esc(PM[x.method] || '') + ' · ' + esc(new Date(x.paid_on + 'T12:00:00').toLocaleDateString('ro-RO', { day: 'numeric', month: 'short', year: 'numeric' })) + '</small></span><b>' + Number(x.amount).toLocaleString('ro-RO') + ' lei</b></div>'; }).join('') + '</div></section>' : '';
     return '<div class="tb"><div><h1>Plan și facturi</h1><p>Ce plan are firma, ce include și facturile emise de Creative OHI.</p></div></div>' +
       (P ? '<div class="g g2" style="margin:0 0 16px"><section class="cd"><h2>Planul ' + esc(s.plan) + '</h2><p class="pl-p">' + P.price.toLocaleString('ro-RO') + ' lei<small>/lună</small></p><ul class="pl-inc">' + P.inc.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>' +
           '<p class="sub">Fără taxă de pornire. Site-ul e al tău: dacă pleci, primești codul și datele.</p></section>' +
         '<section class="cd"><h2>Stare</h2><div class="pl-kv"><span>Plată</span><b class="' + (s.billing === 'active' ? 'ok' : s.billing === 'past_due' ? 'bad' : '') + '">' + (BILL_TXT[s.billing] || '—') + '</b>' +
-          '<span>Livrare</span><b>' + (dueTxt ? 'până pe ' + esc(dueTxt) : 'în ' + P.days + ' de la pornire') + '</b><span>Proiect</span><b>' + esc((STAGES.filter(function (x) { return x[0] === s.stage; })[0] || STAGES[0])[1]) + '</b></div>' +
+          (Array.isArray(pays) && s.billing === 'active' ? '<span>Luna asta</span><b class="' + (paidNow ? 'ok' : '') + '">' + (paidNow ? 'Plătită' : 'De plată') + '</b>' : '') + '<span>Livrare</span><b>' + (dueTxt ? 'până pe ' + esc(dueTxt) : 'în ' + P.days + ' de la pornire') + '</b><span>Proiect</span><b>' + esc((STAGES.filter(function (x) { return x[0] === s.stage; })[0] || STAGES[0])[1]) + '</b></div>' +
           '<p class="sub">Plata se face pe factură, prin transfer bancar. Plata cu cardul vine în curând.</p><a class="bt bt-s" href="#/ajutor">Schimbă planul</a></section></div>'
         : '<section class="cd" style="margin:0 0 16px"><h2>Alege un plan</h2><p class="sub">Încă nu ai un plan activ. Alege unul și te sunăm ca să-l pornim. Fără taxă de pornire.</p><div class="pl-row">' + ['basic', 'pro', 'ultra'].map(pc).join('') + '</div></section>') +
+      payBox +
       '<section class="cd"><h2>Facturi</h2>' + (!can('admin') ? '<p class="empty">Facturile le văd doar administratorii firmei.</p>' : !inv || inv === 'err' ? waitBox(inv) : inv.length ? '<table class="tbl"><thead><tr><th>Număr</th><th class="hide-m">Data</th><th>Sumă</th><th>Stare</th></tr></thead><tbody>' +
         inv.map(function (f) { return '<tr><td>' + esc(f.number) + '</td><td class="hide-m">' + esc(new Date(f.issued_at).toLocaleDateString('ro-RO')) + '</td><td>' + (f.amount_cents / 100).toLocaleString('ro-RO') + ' ' + esc(f.currency) + '</td><td' + (f.status === 'paid' ? ' class="ok"' : '') + '>' + (stN[f.status] || esc(f.status)) + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="empty">Nicio factură încă.</p>') + '</section>';
   }
@@ -820,7 +829,8 @@
     var stN = { open: 'Primit', waiting: 'Așteptăm răspunsul tău', closed: 'Rezolvat' };
     return '<div class="tb"><div><h1>Ajutor</h1><p>Spune-ne ce vrei schimbat și ne ocupăm noi. Îți răspunde un om, de obicei în aceeași zi.</p></div></div>' +
       '<div class="g g2"><section class="cd"><h2>Cere o modificare</h2><p class="sub">ex. o pagină nouă, poze noi, un text de schimbat, alt plan</p>' +
-      '<form id="hf" novalidate><label class="fl"><span>Ce ai nevoie?</span><textarea class="in" name="t" maxlength="2000" required></textarea></label><button class="bt bt-p" type="submit">Trimite</button></form></section>' +
+      '<form id="hf" novalidate><label class="fl"><span>Ce ai nevoie?</span><textarea class="in" name="t" maxlength="2000" required></textarea></label><button class="bt bt-p" type="submit">Trimite</button></form>' +
+      '<div class="hp-c"><p>Sau direct, dacă e grabă:</p><a class="bt bt-s" href="tel:+40740267706">' + ic('phone') + '0740 267 706</a><a class="bt bt-g" href="mailto:creativeohi2026@gmail.com">creativeohi2026@gmail.com</a></div></section>' +
       '<section class="cd"><h2>Cererile tale</h2><p class="sub">Starea modificărilor cerute</p><div class="ll">' + (!tk || tk === 'err' ? waitBox(tk) : tk.map(function (t) {
         return '<div class="lr" style="cursor:default"><span class="lr-top"><b>' + esc(t.subject) + '</b></span><small>' + (stN[t.status] || esc(t.status)) + '</small><p style="color:var(--mute)">' + when(t.created_at) + '</p></div>';
       }).join('') || '<p class="empty">Nicio cerere încă.</p>') + '</div></section></div>';
@@ -1147,7 +1157,7 @@
     var admin = can('admin');
     return '<div class="tb"><div><h1>Echipă</h1><p>Cine are acces la ' + esc(s.name) + '. Fiecare intră cu e-mailul și parola lui, fără parole împărțite.</p></div></div>' +
       '<div class="g g2"><section class="cd"><h2>Oameni</h2>' + (!team || team === 'err' ? waitBox(team) : '<table class="tbl team"><thead><tr><th>Persoana</th><th>Rol</th><th></th></tr></thead><tbody>' + team.map(function (m) {
-        return '<tr><td><b>' + esc(m.name || 'Fără nume') + '</b>' + (m.you ? ' <span class="st">Tu</span>' : '') + '</td>' +
+        return '<tr><td><b>' + esc(m.name || (m.you ? S.me.name : '') || 'Fără nume') + '</b>' + (m.you ? ' <span class="st">Tu</span>' : '') + '</td>' +
           '<td>' + (m.role === 'owner' || !admin || m.you ? rname(m.role) : '<select class="in sm" data-trole="' + m.id + '" aria-label="Rol">' + ROLES.slice(1).map(function (r) { return '<option value="' + r[0] + '"' + (m.role === r[0] ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select>') + '</td>' +
           '<td style="text-align:right">' + (m.role !== 'owner' && (admin || m.you) ? '<button class="bt bt-g" type="button" data-trm="' + m.id + '">' + (m.you ? 'Ieși din firmă' : 'Scoate') + '</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table>') + '</section>' +
       '<section class="cd"><h2>Invită pe cineva</h2>' + (admin ? '<form id="tf" novalidate><label class="fl"><span>E-mail</span><input class="in" type="email" name="e" required placeholder="coleg@firma.ro"></label>' +
