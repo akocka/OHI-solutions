@@ -17,7 +17,7 @@
 .fm-k{display:inline-flex;align-items:center;gap:10px;font:700 12px/1 Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#FF7A2E}
 .fm-k::before{content:"";width:22px;height:2px;border-radius:2px;background:linear-gradient(90deg,#FF6B1A,#FFB27A)}
 .fm-t{margin-top:12px;padding-right:40px;font:800 clamp(26px,3.4vw,36px)/1.05 var(--f,system-ui);letter-spacing:-.04em;color:#F7F4FF}
-.fm-t em{font:400 italic 1.1em "Instrument Serif",Georgia,serif;letter-spacing:-.01em;background:linear-gradient(100deg,#C4B5FD,#FF8A4C);-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:.06em}
+.fm-t em{font-style:normal}
 .fm-s{margin-top:10px;max-width:48ch;font-size:15px;line-height:1.55;color:rgba(244,241,255,.74)}
 .fm-q{margin-top:22px}
 .fm-q>span,.fm-l>span{display:block;margin-bottom:8px;font-size:13px;font-weight:600;color:#C9C3E0}
