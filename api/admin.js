@@ -6,6 +6,9 @@
 //   materials { org }                    -> what the client sent (files get 30-minute view links)
 //   tickets                              -> open support tickets with their messages
 //   reply   { ticket, body, close }      -> answer as OHI
+//   overview                             -> money, deliveries, requests, tasks at a glance
+//   payments { org } | pay_add { org, amount, period YYYY-MM, paid_on, method, note } | pay_del { id }
+//   task_save { id?, org?, title, due, done } | task_del { id }
 //   site    { site }                     -> one client site with its draft (for preview)
 //   publish { site, mode: live|preview } -> OHI publishes the draft; unpublish { site } -> takes it offline
 //   push_save { endpoint, p256dh, auth } -> this phone gets new-client alerts
@@ -58,6 +61,44 @@ module.exports = L.guard(async (req, res) => {
       return L.send(res, 200, { ok: true });
     }
 
+    /* ---- OHI's own business: overview, payments, tasks ---- */
+    case 'overview': {
+      const ov = await L.db('rpc/admin_overview', { method: 'POST', body: { p_user: u.id } });
+      return L.send(res, 200, { overview: ov });
+    }
+    case 'payments': {
+      if (!UUID.test(b.org || '')) return L.send(res, 400, { error: 'org' });
+      const list = await L.db('rpc/admin_payments', { method: 'POST', body: { p_user: u.id, p_org: b.org } });
+      return L.send(res, 200, { payments: list || [] });
+    }
+    case 'pay_add': {
+      if (!UUID.test(b.org || '')) return L.send(res, 400, { error: 'org' });
+      const amount = Math.round(Number(String(b.amount).replace(',', '.')) * 100) / 100;
+      if (!(amount > 0 && amount < 1000000)) return L.send(res, 400, { error: 'amount' });
+      const period = /^\d{4}-\d{2}$/.test(b.period || '') ? b.period + '-01' : null;
+      const paidOn = /^\d{4}-\d{2}-\d{2}$/.test(b.paid_on || '') ? b.paid_on : null;
+      const method = ['transfer', 'cash', 'card', 'other'].includes(b.method) ? b.method : 'transfer';
+      const id = await L.db('rpc/admin_payment_add', { method: 'POST', body: { p_user: u.id, p_org: b.org, p_amount: amount, p_paid_on: paidOn, p_period: period, p_method: method, p_note: L.clean(b.note, 500) } });
+      return L.send(res, 200, { ok: true, id });
+    }
+    case 'pay_del': {
+      if (!UUID.test(b.id || '')) return L.send(res, 400, { error: 'id' });
+      await L.db('rpc/admin_payment_delete', { method: 'POST', body: { p_user: u.id, p_id: b.id } });
+      return L.send(res, 200, { ok: true });
+    }
+    case 'task_save': {
+      const id = b.id && UUID.test(b.id) ? b.id : null, org = b.org && UUID.test(b.org) ? b.org : null;
+      const title = L.clean(b.title, 300);
+      if (!id && !title) return L.send(res, 400, { error: 'title' });
+      const due = /^\d{4}-\d{2}-\d{2}$/.test(b.due || '') ? b.due : null;
+      const r = await L.db('rpc/admin_task_save', { method: 'POST', body: { p_user: u.id, p_id: id, p_org: org, p_title: title || null, p_due: due, p_done: typeof b.done === 'boolean' ? b.done : null } });
+      return L.send(res, 200, { ok: true, id: r });
+    }
+    case 'task_del': {
+      if (!UUID.test(b.id || '')) return L.send(res, 400, { error: 'id' });
+      await L.db('rpc/admin_task_delete', { method: 'POST', body: { p_user: u.id, p_id: b.id } });
+      return L.send(res, 200, { ok: true });
+    }
     /* ---- client sites: OHI publishes, the client asks ---- */
     case 'site': {
       if (!UUID.test(b.site || '')) return L.send(res, 400, { error: 'site' });

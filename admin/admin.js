@@ -10,7 +10,11 @@
   var STAGE = { nou: 'Nou', discutie: 'Discuție', constructie: 'În construcție', verificare: 'De verificat', live: 'Live' };
   var MATK = { logo: 'Logo', poze: 'Poze', texte: 'Despre firmă', date: 'Datele firmei', altele: 'Altele' };
   var BILL = { none: 'Neplătit', pending: 'Plată în așteptare', active: 'Plătit', past_due: 'Restanță', cancelled: 'Anulat' };
-  var state = { tab: 'clients', filter: 'all', clients: [], tickets: [] };
+  var state = { tab: 'today', filter: 'all', clients: [], tickets: [], ov: null };
+  var METHOD = { transfer: 'Transfer bancar', cash: 'Numerar', card: 'Card', other: 'Altfel' };
+  var lei = function (n) { return Number(n || 0).toLocaleString('ro-RO', { maximumFractionDigits: 2 }) + ' lei'; };
+  var monthName = function (iso) { try { return new Date(String(iso).slice(0, 10) + 'T12:00:00').toLocaleDateString('ro-RO', { month: 'long' }); } catch (e) { return ''; } };
+  var monthNow = function () { return today().slice(0, 7); };
 
   function el(tag, attrs, kids) {
     var e = document.createElement(tag);
@@ -64,8 +68,8 @@
 
   /* ---------- data ---------- */
   function load() {
-    Promise.all([api('clients'), api('tickets'), checkPush()]).then(function (r) {
-      state.clients = r[0].clients || []; state.tickets = r[1].tickets || []; render();
+    Promise.all([api('clients'), api('tickets'), checkPush(), api('overview').catch(function () { return { overview: null }; })]).then(function (r) {
+      state.clients = r[0].clients || []; state.tickets = r[1].tickets || []; state.ov = r[3].overview; render();
     }, function () { clear(main); main.appendChild(el('p', { class: 'pad err', text: 'Nu am putut încărca datele. Reîncarcă pagina.' })); });
   }
 
@@ -90,12 +94,90 @@
     var w = el('div', { class: 'wrap' });
     var open = state.tickets.length;
     var tabs = el('div', { class: 'tabs', role: 'tablist' }, [
+      el('button', { class: 'tab', role: 'tab', 'aria-selected': String(state.tab === 'today'), on: { click: function () { state.tab = 'today'; render(); } } }, ['Azi']),
       el('button', { class: 'tab', role: 'tab', 'aria-selected': String(state.tab === 'clients'), on: { click: function () { state.tab = 'clients'; render(); } } }, ['Clienți', el('b', { text: String(state.clients.length) })]),
       el('button', { class: 'tab', role: 'tab', 'aria-selected': String(state.tab === 'support'), on: { click: function () { state.tab = 'support'; render(); } } }, ['Suport', open ? el('b', { text: String(open) }) : null])
     ]);
     w.appendChild(tabs);
-    w.appendChild(state.tab === 'clients' ? clientsView() : supportView());
+    w.appendChild(state.tab === 'today' ? todayView() : state.tab === 'clients' ? clientsView() : supportView());
     main.appendChild(w);
+  }
+
+
+  /* ---------- Azi: money, what's due, what clients asked for, your tasks ---------- */
+  function byId(id) { return state.clients.filter(function (c) { return c.id === id; })[0]; }
+  function payDialog(c, after) {
+    clear(dlg);
+    var amount = el('input', { class: 'in', type: 'number', inputmode: 'decimal', min: '1', step: '0.01', required: true, value: PRICE[c.plan] || '' });
+    var period = el('input', { class: 'in', type: 'month', required: true, value: monthNow() });
+    var paid = el('input', { class: 'in', type: 'date', value: today() });
+    var method = el('select', { class: 'in' }, Object.keys(METHOD).map(function (k) { return el('option', { value: k, text: METHOD[k] }); }));
+    var note = el('input', { class: 'in', maxlength: '500', placeholder: 'Ex.: nr. factură, cine a plătit' });
+    var err = el('p', { class: 'err', role: 'alert' }), save = el('button', { class: 'btn o', type: 'submit', text: 'Salvează plata' });
+    dlg.appendChild(el('form', { on: { submit: function (e) {
+      e.preventDefault(); save.disabled = true; err.textContent = '';
+      api('pay_add', { org: c.id, amount: amount.value, period: period.value, paid_on: paid.value, method: method.value, note: note.value })
+        .then(function () { dlg.close(); toast('Plată salvată'); (after || load)(); }, function () { save.disabled = false; err.textContent = 'Nu s-a salvat. Verifică suma și încearcă din nou.'; });
+    } } }, [
+      el('div', { class: 'dh' }, [el('h2', { text: 'Plată de la ' + c.name }), el('button', { class: 'ghost', type: 'button', text: 'Închide', on: { click: function () { dlg.close(); } } })]),
+      el('div', { class: 'db' }, [
+        el('div', { class: 'row2' }, [el('label', { class: 'fl' }, [el('span', { text: 'Suma (lei)' }), amount]), el('label', { class: 'fl' }, [el('span', { text: 'Pentru luna' }), period])]),
+        el('div', { class: 'row2' }, [el('label', { class: 'fl' }, [el('span', { text: 'Plătit pe' }), paid]), el('label', { class: 'fl' }, [el('span', { text: 'Cum' }), method])]),
+        el('label', { class: 'fl' }, [el('span', { text: 'Notă (opțional)' }), note]),
+        el('p', { class: 'muted', text: 'Clientul devine automat „Plătit”.' }), err, el('div', { class: 'actions' }, [save])
+      ])
+    ]));
+    dlg.showModal(); amount.focus();
+  }
+  function todayView() {
+    var o = state.ov, box = el('div', { class: 'today' });
+    var ab = alertBox(); if (ab) box.appendChild(ab);
+    if (!o) { box.appendChild(el('p', { class: 'muted', text: 'Nu am putut încărca rezumatul. Reîncarcă pagina.' })); return box; }
+    var due = o.unpaid.reduce(function (a, x) { return a + Number(x.amount || 0); }, 0), mn = monthName(o.month);
+    /* the money line */
+    box.appendChild(el('section', { class: 'money' }, [
+      el('div', {}, [el('small', { text: 'Încasat în ' + mn }), el('b', { text: lei(o.collected) })]),
+      el('div', {}, [el('small', { text: 'Venit lunar din abonamente' }), el('b', { text: lei(o.mrr) }), el('small', { class: 'muted', text: 'clienți cu plata „Plătit”' })]),
+      el('div', { class: due ? 'owed' : '' }, [el('small', { text: 'De încasat în ' + mn }), el('b', { text: lei(due) }), el('small', { class: 'muted', text: o.unpaid.length + (o.unpaid.length === 1 ? ' client' : ' clienți') })])
+    ]));
+    var max = Math.max.apply(null, o.months.map(function (m) { return Number(m.sum) || 0; }).concat([1]));
+    box.appendChild(el('section', { class: 'bars', 'aria-label': 'Încasări pe ultimele 6 luni' }, o.months.map(function (m) {
+      var v = Number(m.sum) || 0;
+      return el('div', { class: 'bar' + (String(m.month).slice(0, 7) === String(o.month).slice(0, 7) ? ' now' : '') }, [el('span', { class: 'v', text: v ? lei(v) : '–' }), el('i', { style: 'height:' + Math.max(3, Math.round(v / max * 100)) + '%' }), el('span', { text: monthName(m.month).slice(0, 3) })]);
+    })));
+    function sec(title, count, kids, empty) {
+      return el('section', { class: 'blk' }, [el('h2', {}, [title, count ? el('b', { text: String(count) }) : null])].concat(kids.length ? kids : [el('p', { class: 'muted', text: empty })]));
+    }
+    box.appendChild(sec('Nu au plătit luna asta', o.unpaid.length, o.unpaid.map(function (u) {
+      var c = byId(u.id) || { id: u.id, name: u.name, plan: u.plan };
+      return el('div', { class: 'ln' }, [el('span', {}, [el('b', { text: u.name }), el('small', { text: (PLAN[u.plan] || u.plan) + ' · ' + lei(u.amount) + (u.billing === 'past_due' ? ' · restanță' : '') })]),
+        el('button', { class: 'btn sm', type: 'button', text: 'Marchează plata', on: { click: function () { payDialog(c); } } })]);
+    }), 'Toți clienții activi au plătit luna asta.'));
+    box.appendChild(sec('Cereri de la clienți', o.requests.length, o.requests.map(function (r) {
+      var c = byId(r.org);
+      return el('div', { class: 'ln' }, [el('span', {}, [el('b', { text: r.name }), el('small', { text: r.subject.replace(/^(Publicare|Modificare) site: /, function (m0) { return m0.indexOf('Publicare') === 0 ? 'Vrea publicarea · ' : 'Modificare · '; }) + ' · ' + fmt(r.at) })]),
+        c ? el('button', { class: 'btn sm ghost2', type: 'button', text: 'Deschide', on: { click: function () { edit(c); } } }) : null]);
+    }), 'Nicio cerere de publicare sau modificare.'));
+    box.appendChild(sec('Livrări', o.deliveries.length, o.deliveries.map(function (d) {
+      var c = byId(d.id), info = dueInfo({ delivery_due: d.due });
+      return el('div', { class: 'ln' }, [el('span', {}, [el('b', { text: d.name }), el('small', { text: (STAGE[d.stage || 'nou'] || d.stage) + ' · ' + fmt(d.due) })]),
+        info ? el('span', { class: 'due ' + info.cls, text: info.t }) : null, c ? el('button', { class: 'btn sm ghost2', type: 'button', text: 'Deschide', on: { click: function () { edit(c); } } }) : null]);
+    }), 'Niciun site de livrat cu termen.'));
+    /* tasks */
+    var tTitle = el('input', { class: 'in', maxlength: '300', placeholder: 'Ce ai de făcut…', 'aria-label': 'Sarcină nouă' });
+    var tDue = el('input', { class: 'in', type: 'date', 'aria-label': 'Termen' });
+    var tOrg = el('select', { class: 'in', 'aria-label': 'Pentru clientul' }, [el('option', { value: '', text: 'General' })].concat(state.clients.map(function (c) { return el('option', { value: c.id, text: c.name }); })));
+    var tAdd = el('form', { class: 'tadd', on: { submit: function (e) { e.preventDefault(); if (!tTitle.value.trim()) return tTitle.focus();
+      api('task_save', { title: tTitle.value, due: tDue.value || null, org: tOrg.value || null }).then(function () { toast('Sarcină adăugată'); load(); }, function () { toast('Nu s-a salvat'); }); } } },
+      [tTitle, tDue, tOrg, el('button', { class: 'btn o sm', type: 'submit', text: 'Adaugă' })]);
+    box.appendChild(sec('Sarcinile tale', o.tasks.length, [tAdd].concat(o.tasks.map(function (k) {
+      var late = k.due && k.due < today();
+      var cb = el('input', { type: 'checkbox', 'aria-label': 'Gata: ' + k.title, on: { change: function () { cb.disabled = true; api('task_save', { id: k.id, due: k.due, done: true }).then(function () { toast('Bifat'); load(); }); } } });
+      return el('div', { class: 'ln task' }, [el('label', { class: 'tk-l' }, [cb, el('span', {}, [el('b', { text: k.title }), el('small', { class: late ? 'late' : '', text: [k.name, k.due ? (late ? 'întârziat, ' : '') + fmt(k.due) : ''].filter(Boolean).join(' · ') || 'fără termen' })])]),
+        el('button', { class: 'x', type: 'button', 'aria-label': 'Șterge sarcina', text: '×', on: { click: function () { if (confirm('Ștergi sarcina „' + k.title + '”?')) api('task_del', { id: k.id }).then(load); } } })]);
+    })), ''));
+    box.appendChild(el('p', { class: 'foot muted', text: o.clients + ' clienți · ' + o.new_7d + ' noi în 7 zile · ' + o.leads_30d + ' cereri pe site-urile clienților în 30 de zile · ' + o.open_tickets + ' tichete deschise' }));
+    return box;
   }
 
   /* ---------- phone alerts ---------- */
@@ -133,7 +215,6 @@
 
   function clientsView() {
     var box = el('div');
-    var ab = alertBox(); if (ab) box.appendChild(ab);
     var chips = el('div', { class: 'chips' });
     FILTERS.forEach(function (f) {
       var n = state.clients.filter(function (c) { return match(c, f[0]); }).length;
@@ -205,6 +286,23 @@
     return box;
   }
 
+  function payBox(c) {
+    var box = el('div', { class: 'pays' }, [el('p', { class: 'muted', text: 'Se încarcă plățile…' })]);
+    function draw() {
+      api('payments', { org: c.id }).then(function (r) {
+        clear(box);
+        var list = r.payments || [];
+        if (!list.length) box.appendChild(el('p', { class: 'muted', text: 'Nicio plată înregistrată.' }));
+        list.forEach(function (p) {
+          box.appendChild(el('div', { class: 'ln' }, [el('span', {}, [el('b', { text: lei(p.amount) + ' · ' + monthName(p.period) + ' ' + String(p.period).slice(0, 4) }), el('small', { text: (METHOD[p.method] || p.method) + ' · ' + fmt(p.paid_on) + (p.note ? ' · ' + p.note : '') })]),
+            el('button', { class: 'x', type: 'button', 'aria-label': 'Șterge plata', text: '×', on: { click: function () { if (confirm('Ștergi plata de ' + lei(p.amount) + '?')) api('pay_del', { id: p.id }).then(function () { draw(); load(); }); } } })]));
+        });
+        box.appendChild(el('button', { class: 'btn sm ghost2', type: 'button', text: '+ Adaugă o plată', on: { click: function () { payDialog(c); } } }));
+      }, function () { clear(box); box.appendChild(el('p', { class: 'err', text: 'Nu am putut încărca plățile.' })); });
+    }
+    draw(); return box;
+  }
+
   function edit(c) {
     clear(dlg);
     var plan = el('select', { class: 'in' }, Object.keys(PLAN).map(function (k) { return el('option', { value: k, text: PLAN[k] + (PRICE[k] ? ' · ' + PRICE[k] + ' lei/lună' : ''), selected: c.plan === k ? 'selected' : null }); }));
@@ -257,6 +355,7 @@
         el('div', { class: 'row2' }, [el('label', { class: 'fl' }, [el('span', { text: 'Început plan' }), started]), el('label', { class: 'fl' }, [el('span', { text: 'Termen livrare' }), due])]),
         site ? curlRow : null,
         el('label', { class: 'fl' }, [el('span', { text: 'Notițele tale (clientul nu le vede)' }), note]),
+        el('div', { class: 'fl' }, [el('span', { text: 'Plăți' }), payBox(c)]),
         el('div', { class: 'fl' }, [el('span', { text: 'Materiale trimise de client' }), matBox]),
         err, el('div', { class: 'actions' }, [save])
       ])
