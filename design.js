@@ -1,4 +1,4 @@
-/* OHI Design (demo): the visitor types the business name, taps the design they like in 8 pairs, and gets a direction
+/* OHI Design (demo), optional helper for people who don't know where to start (#gust): the visitor types the business name, taps the design they like in 8 pairs, and gets a direction
    drawn for a website, a profile, an assistant and an ad. All drawings are made here from one small "taste" object.
    A finished result lives in the link itself (#r=...), so OHI can open exactly what the visitor saw. */
 (function () {
@@ -64,17 +64,17 @@
     return '<span class="ds bt" style="' + vars(c) + '"><svg class="bt-c" viewBox="0 0 120 120" aria-hidden="true">' + body + '<text x="60" y="103" text-anchor="middle" font-size="42" fill="var(--on)" style="font-family:var(--ff),sans-serif;font-weight:800">' + L + '</text><g class="eyes"><circle cx="42" cy="44" r="14" fill="#fff"/><circle cx="78" cy="44" r="14" fill="#fff"/><g class="pu"><circle cx="42" cy="44" r="6.5" fill="#14110E"/><circle cx="78" cy="44" r="6.5" fill="#14110E"/></g></g></svg><span class="bt-m">' + TONE[st.t][1] + '</span><span class="bt-r"><i>' + DOM[st.d || 'other'].c + '</i><i>Program</i></span></span>'; }
 
   /* ---------- screens ---------- */
-  var stage = document.createElement('div'); stage.className = 'su'; root.appendChild(stage);
-  function show(html, cls, focus) { stage.className = 'su ' + cls; stage.innerHTML = html.replace(/(>[^<]*?)?\b(ce-ți|să-l|Ia-o)(?=[\s.?,<])/g, function (m, a, w) { return (a || '') + '<span class="nb">' + w + '</span>'; }); if (focus !== false) { var h = stage.querySelector('h1,h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } if (root.getBoundingClientRect().top < 0) scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }); } }
+  var stage = document.createElement('div'); stage.className = 'su';
+  function show(html, cls, focus) { if (stage.parentNode !== root) { root.innerHTML = ''; root.appendChild(stage); } stage.className = 'su ' + cls; stage.innerHTML = html.replace(/(>[^<]*?)?\b(ce-ți|să-l|Ia-o)(?=[\s.?,<])/g, function (m, a, w) { return (a || '') + '<span class="nb">' + w + '</span>'; }); if (focus !== false) { var h = stage.querySelector('h1,h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } if (root.getBoundingClientRect().top < 0) scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }); } }
   var DEMO = '<span class="demo">Demo</span>', timer = 0;
   var REEL = [{ warm: 1, serif: 1, img: 1 }, { dark: 1, loud: 1, play: 1, round: 1, img: -1 }, { serif: -1, img: 0, round: 1 }, { dark: 1, warm: 1, serif: 1, img: 0 }, { loud: 1, warm: 1, img: -1 }, { loud: 1, play: 1, round: 1, dense: 1 }];
 
   function start(f) {
     var doms = ['salon', 'food', 'shop', 'work', 'care'], i = 0;
-    show('<div class="s0-t"><h1>Arată-ne ce-ți place. <span class="nb">Noi îl facem.' + DEMO + '</span></h1><p>Nu trebuie să știi să explici. Scrie numele afacerii și atinge designul care îți place mai mult.</p>' +
+    show('<div class="s0-t"><h1>Arată-ne ce-ți place. <span class="nb">Noi îl facem.' + DEMO + '</span></h1><p>Nu trebuie să știi să explici. Scrie numele afacerii și atinge designul care îți place mai mult. La final îl poți edita cum vrei.</p>' +
       '<form class="s0-f" novalidate><label for="dnm">Numele afacerii tale</label><div><input id="dnm" maxlength="26" autocomplete="organization" placeholder="ex. Salon Mira" value="' + esc(st.n) + '"><button type="submit">Începe</button></div><p class="er" role="status"></p></form></div><div class="s0-r" aria-hidden="true"></div>', 's0', f);
     var r = stage.querySelector('.s0-r'), inp = stage.querySelector('#dnm');
-    function next() { var o = r.lastElementChild, e = document.createElement('div'); st.d = inp.value ? 'other' : doms[i % 5]; e.innerHTML = web(REEL[i % REEL.length], inp.value.trim()); st.d = ''; r.appendChild(e); if (o) setTimeout(function () { o.remove(); }, 900); i++; }
+    function next() { if (!r.isConnected) return clearInterval(timer); var o = r.lastElementChild, e = document.createElement('div'); st.d = inp.value ? 'other' : doms[i % 5]; e.innerHTML = web(REEL[i % REEL.length], inp.value.trim()); st.d = ''; r.appendChild(e); if (o) setTimeout(function () { o.remove(); }, 900); i++; }
     clearInterval(timer); next(); if (!still) timer = setInterval(function () { if (!document.hidden) next(); }, 2600);
     inp.addEventListener('input', function () { r.querySelectorAll('.d-bar em,.d-big').forEach(function (e) { e.textContent = inp.value.trim() || 'Firma ta'; if (e.classList.contains('d-big')) e.style.setProperty('--n', Math.max(5, Math.min(e.textContent.length, 22))); }); });
     stage.querySelector('form').addEventListener('submit', function (e) { e.preventDefault(); var v = inp.value.trim(); if (v.length < 2) { stage.querySelector('.er').textContent = 'Scrie numele, ca să-l punem pe designuri.'; inp.focus(); return; } st.n = v; clearInterval(timer); about(); });
@@ -108,14 +108,28 @@
   function unpack(h) { try { var o = JSON.parse(decodeURIComponent(escape(atob(h.replace(/-/g, '+').replace(/_/g, '/'))))); if (typeof o.n !== 'string' || !DOM.hasOwnProperty(o.d) || !/^[012]{8}$/.test(o.s) || !Array.isArray(o.w)) return false;
     st = { n: o.n.slice(0, 26), d: o.d, w: o.w.filter(function (x) { return NEED.hasOwnProperty(x); }), t: TONE.hasOwnProperty(o.t) ? o.t : 'cald', s: {} }; AX.forEach(function (a, i) { st.s[a] = +o.s[i] - 1; }); return true; } catch (e) { return false; } }
 
+  /* the chosen direction as a normal, fully editable design (one page per need) */
+  function toDoc() {
+    var c = look(st.s), D = DOM[st.d], n = name(), f = { DsBo: 5, DsFr: 6, DsBr: 4, DsAr: 3, DsJo: 0 }[c.f], k = c.k, R = c.r, d = { n: n, fm: 'Site', w: 1280, h: 800, im: {}, pg: [] };
+    var pic = function (v) { var i = 'a' + (v || 0); d.im[i] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(art(st.d, c, v).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200" ')); return i; };
+    var T = function (x, y, w, s, t, ff, col, al) { return { t: 'text', x: x, y: y, w: w, s: s, tx: t, f: ff == null ? 0 : ff, c: col || c.ink, al: al || 'left', lh: 1.06 }; }, B = function (x, y, w, h, s) { return { t: 'btn', x: x, y: y, w: w, h: h, tx: D.c, f: 0, s: s, c: c.on, b: c.acc, rd: R ? h / 2 : 0 }; };
+    var e = [], bar = [T(56, 34, 500, 38, n, f), T(760, 42, 464, 24, D.i[0] + '      ' + D.i[1], 1, c.ink, 'right')];
+    if (st.s.dense > 0) { e.push(T(56, 270, 470, 72 * k, D.h, f), B(56, 520, 250, 66, 26)); D.i.forEach(function (t, i) { var x = 600 + (i % 2) * 320, y = 116 + (i > 1 ? 330 : 0); e.push({ t: 'img', src: pic(i + 1), x: x, y: y, w: 300, h: 270, rd: R * 30 }, T(x, y + 280, 300, 24, t, 0)); }); }
+    else if (st.s.img > 0) e.push({ t: 'img', src: pic(0), x: 0, y: 108, w: 1280, h: 692 }, { t: 'shape', k: 'rect', x: 48, y: 500, w: 720, h: 250, b: c.bg, rd: R * 36 }, T(92, 534, 640, 62 * k, D.h, f), B(92, 660, 230, 60, 25));
+    else if (st.s.img < 0) e.push(T(56, 330, 1180, Math.min(230, 1900 / Math.max(5, n.length)) * k, n, f, c.acc), T(56, 660, 620, 46 * k, D.h, f), B(974, 672, 250, 70, 27));
+    else e.push({ t: 'img', src: pic(0), x: 650, y: 108, w: 630, h: 692, rd: R * 60 }, T(56, 290, 540, 80 * k, D.h, f), B(56, 520, 260, 70, 27));
+    d.pg.push({ b: c.bg, els: bar.concat(e) }); return d;
+  }
+
   function result(shared) {
     var w = taste(), txt = w.length ? w.slice(0, -1).join(', ') + (w.length > 1 ? ' și ' : '') + w[w.length - 1] : 'încă nedecis', c = look(st.s), code = pack();
     if (!shared) history.replaceState(null, '', '#r=' + code);
-    show('<div class="re-h"><h2>Așa ar putea arăta ' + esc(st.n) + '.' + DEMO + '</h2><p>Îți place un design ' + txt + '.</p></div><div class="re-w">' + web(st.s) + '</div><div class="re-g n' + st.w.filter(function (x) { return x !== 'web'; }).length + '">' + (st.w.indexOf('prof') > -1 ? '<figure>' + prof(st.s) + '<figcaption>Profil social</figcaption></figure>' : '') + (st.w.indexOf('bot') > -1 ? '<figure>' + bot(st.s) + '<figcaption>Asistentul site-ului</figcaption></figure>' : '') + (st.w.indexOf('ad') > -1 ? '<figure>' + ad(st.s) + '<figcaption>Reclamă</figcaption></figure>' : '') + '</div>' +
+    show('<div class="re-h"><h2>Așa ar putea arăta ' + esc(st.n) + '.' + DEMO + '</h2><p>Îți place un design ' + txt + '.</p><button type="button" class="go ed">Deschide-l și editează-l</button></div><div class="re-w">' + web(st.s) + '</div><div class="re-g n' + st.w.filter(function (x) { return x !== 'web'; }).length + '">' + (st.w.indexOf('prof') > -1 ? '<figure>' + prof(st.s) + '<figcaption>Profil social</figcaption></figure>' : '') + (st.w.indexOf('bot') > -1 ? '<figure>' + bot(st.s) + '<figcaption>Asistentul site-ului</figcaption></figure>' : '') + (st.w.indexOf('ad') > -1 ? '<figure>' + ad(st.s) + '<figcaption>Reclamă</figcaption></figure>' : '') + '</div>' +
       '<div class="re-c" aria-label="Culorile alese">' + [c.bg, c.soft, c.acc, c.ink].map(function (x) { return '<span style="background:' + x + ';color:' + (lum(x) > .3 ? '#14110E' : '#fff') + '">' + x + '</span>'; }).join('') + '</div>' +
       '<div class="re-f"><div><h2>Vrei să-l facem pe bune?</h2><p>Ce vezi aici e un demo făcut automat, ca să înțelegem ce-ți place. Designul final îl facem noi, cu pozele și textele tale. Îți spunem prețul înainte să începem.</p><button type="button" class="ag">Ia-o de la capăt</button></div>' +
       '<form novalidate><label>Numele tău<input name="name" autocomplete="name" maxlength="80"></label><label>Telefon<input name="tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="07xx xxx xxx"></label><label>Site sau pagină veche <small>(opțional)</small><input name="site" inputmode="url" maxlength="160" placeholder="ex. facebook.com/firma"></label><label>Altceva important <small>(opțional)</small><textarea name="msg" rows="2" maxlength="600"></textarea></label><input class="fm-hp" name="company" tabindex="-1" autocomplete="off" aria-hidden="true"><button type="submit">Trimite direcția mea</button><p class="er" role="status" aria-live="polite"></p><p class="nt">Folosim datele doar ca să te contactăm despre această cerere. <a href="/confidentialitate">Confidențialitate</a></p></form></div>', 's4', !shared);
-    stage.querySelector('.ag').onclick = function () { history.replaceState(null, '', location.pathname); st = { n: st.n, d: '', w: [], s: {}, t: 'cald' }; start(); };
+    stage.querySelector('.go.ed').onclick = function () { history.replaceState(null, '', location.pathname); window.ohiEditor.open(toDoc()); };
+    stage.querySelector('.ag').onclick = function () { history.replaceState(null, '', location.pathname + '#gust'); st = { n: st.n, d: '', w: [], s: {}, t: 'cald' }; start(); };
     var f = stage.querySelector('form'), sent = false;
     f.addEventListener('submit', async function (e) {
       e.preventDefault(); if (sent) return; var g = function (n) { return f.elements[n].value.trim(); }, er = f.querySelector('.er'), say = function (t, el) { er.textContent = t; if (el) el.focus(); };
@@ -132,6 +146,6 @@
   }
   /* the assistant's eyes follow the pointer / finger */
   addEventListener('pointermove', function (e) { document.querySelectorAll('.pu').forEach(function (p) { var r = p.ownerSVGElement.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height * .37, l = Math.hypot(x, y) || 1, k = Math.min(1, l / 90) * 6; p.setAttribute('transform', 'translate(' + (x / l * k).toFixed(1) + ' ' + (y / l * k).toFixed(1) + ')'); }); }, { passive: true });
-  function boot() { var m = location.hash.match(/^#r=([\w-]+)$/); if (m && unpack(m[1])) result(true); else start(false); }
-  addEventListener('hashchange', function () { if (/^#r=/.test(location.hash)) boot(); }); boot();
+  function boot() { var m = location.hash.match(/^#r=([\w-]+)$/); if (m && unpack(m[1])) result(true); else if (m || location.hash === '#gust') start(false); }
+  addEventListener('hashchange', boot); boot();
 })();
