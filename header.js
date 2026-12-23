@@ -125,7 +125,7 @@
         current = -1; links.forEach(function (a, i) { var on = current < 0 && seen[a.hash.slice(1)]; a.classList.toggle('on', !!on); if (on) current = i; });
         if (hover < 0) rest();
       }, { rootMargin: '-45% 0px -50% 0px' });
-      links.forEach(function (a) { var s = a.hash && a.pathname === location.pathname && document.getElementById(a.hash.slice(1)); if (s) io.observe(s); });
+      links.forEach(function (a) { var s = document.getElementById(a.hash.slice(1)); if (s) io.observe(s); });
     }
   })();
 
