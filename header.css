@@ -114,3 +114,5 @@ body.mopen{overflow:hidden}
 @media(min-width:721px){.hx-pn{display:none}}
 @media(max-width:720px){.hx-a{display:none}.hx-m{display:block}.hx-wm{font-size:18px}.hx.sc .hx-bar{padding:6px 6px 6px 14px}}
 @media(prefers-reduced-motion:reduce){.hx-bar,.hx-p::after{animation:none}.hx *,.hx-bar{transition-duration:.01s!important}}
+
+.hx-de{font-size:.72em;font-weight:600;color:var(--acc);margin-left:.25em;vertical-align:.35em}
