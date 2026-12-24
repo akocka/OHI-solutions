@@ -39,7 +39,8 @@
     if (!sess) return Promise.resolve(null);
     if (sess.expires_at - 60 > Date.now() / 1000) return Promise.resolve(sess);
     if (!refreshing) refreshing = call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', auth: false, body: { refresh_token: sess.refresh_token } })
-      .then(stamp, function (e) { keep(null); throw e; }).then(function (s) { refreshing = null; return s; }, function (e) { refreshing = null; throw e; });
+      .then(stamp, function (e) { if (e && (e.status === 400 || e.status === 401 || e.status === 403)) keep(null); throw e; })   /* only a real refusal ends the session; a lost connection does not */
+     .then(function (s) { refreshing = null; return s; }, function (e) { refreshing = null; throw e; });
     return refreshing;
   }
   var rest = function (path, opt) { return fresh().then(function () { return call('/rest/v1/' + path, opt); }); };

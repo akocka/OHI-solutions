@@ -176,7 +176,7 @@ function start(wrap) {
   /* and while it is scrolled out of view */
   let onScreen = true;
   if ('IntersectionObserver' in window) new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; }, { rootMargin: '120px' }).observe(wrap);
-  const loop = now => { const vis = onScreen && wrap.getClientRects().length > 0; if (vis) { if (!shown) fit(); frame(now); } shown = vis; raf = requestAnimationFrame(loop); };
+  const loop = now => { const vis = onScreen && wrap.getClientRects().length > 0 && !(phone && wrap.closest('.hz') && scrollY > innerHeight);   /* on phones the next section covers it: stop drawing */ if (vis) { if (!shown) fit(); frame(now); } shown = vis; raf = requestAnimationFrame(loop); };
   fit();
   /* prepare all three looks up front, so switching look mid-scroll never stalls to build them */
   toon.visible = ink.visible = band.visible = true; try { r.compile(S, cam); } catch (e) { /* older three.js: compiles on first draw */ }
