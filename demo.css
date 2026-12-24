@@ -272,3 +272,6 @@
 .fm-qf .qf-top{padding-top:22px}
 .fm-qf .qf-stage{min-height:330px;padding-top:20px}
 .fm-qf .qf-q{font-size:clamp(24px,2.4vw,30px)}
+
+/* custom site: headline, one line, the slider */
+@media(max-width:900px){.cu{padding-top:clamp(84px,20vw,110px);padding-bottom:72px}.cu-s{margin-top:16px}.cu-demo{margin-top:26px}.cu-a{margin-top:24px}.cu-also{margin-top:40px}}
