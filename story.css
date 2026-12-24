@@ -203,3 +203,7 @@
   .wd-v{min-height:min(calc(var(--vh0,1vh) * 56),520px)}
 }
 @media(hover:none) and (pointer:coarse) and (max-width:860px){.wd-v{min-height:0;height:min(calc(var(--vh0,1svh) * 40),330px)}.wd-in{padding-top:92px;padding-bottom:86px}}
+
+/* no step numbers: small dots, the current one shows its name */
+.wd-nav a b{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.75}.wd-nav a.on b{display:none}
+@media(max-width:860px){.wd-nav a{min-width:40px;justify-content:center}}

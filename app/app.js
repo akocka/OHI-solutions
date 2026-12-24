@@ -35,7 +35,7 @@
   var fail = function (e) { toast(e && e.code === 'not_configured' ? 'Contul nu e încă legat la baza de date.' : 'Nu s-a putut salva. Verifică internetul și încearcă din nou.'); if (window.console) console.error(e); };
   var toast = function (t) { var old = $('.toast'); if (old) old.remove(); var d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2600); };
 
-  var LOGO = '<svg viewBox="0 18 359 170" aria-hidden="true"><rect x="24" y="46" width="112" height="112" rx="30" fill="none" stroke="currentColor" stroke-width="26" transform="rotate(-10 80 102)"/><path d="M233.9 160V61h21.45v99ZM168.95 160V61h21.6v99ZM181.7 118.75v-17.7h60.75v17.7ZM277.4 160V61h22.05v99Z" fill="currentColor"/><circle cx="332.4" cy="150" r="13" fill="#FF6B1A"/></svg>';
+  var LOGO = '<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke-width="11"><path d="M62 14H24Q14 14 14 24V58Q14 68 24 68H40" stroke="currentColor"/><path d="M38 86H76Q86 86 86 76V42Q86 32 76 32H60" stroke="#C4521F"/></g></svg><span class="wm">creative <b>ohi</b></span>';
   var I = {
     home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
     inbox: '<path d="M4 4h16v16H4z"/><path d="M4 14h5l1 2h4l1-2h5"/>',
@@ -100,11 +100,11 @@
     vis(true);
     document.title = (authMode === 'up' ? 'Cont nou' : authMode === 'forgot' ? 'Parolă uitată' : 'Conectare') + ' | OHI';
     var f = {
-      in: '<h1>Intră în cont</h1><p>Cu e-mailul și parola contului tău OHI.</p>' +
+      in: '<h1>Intră în cont</h1><p>Scrie e-mailul și parola.</p>' +
         '<label class="fl"><span>E-mail</span><input class="in" type="email" name="email" autocomplete="email" required placeholder="nume@firma.ro"></label>' +
         '<label class="fl"><span>Parola <button type="button" class="lk" data-auth="forgot">Ai uitat parola?</button></span><input class="in" type="password" name="pw" autocomplete="current-password" required minlength="8"></label>' +
         '<button class="bt bt-p bt-w" type="submit">Intră în cont</button><p class="lg-alt">Nu ai cont? <button type="button" class="lk" data-auth="up">Creează unul</button></p>',
-      up: '<h1>Cont nou</h1><p>Durează un minut. Apoi îți adaugi firma și site-ul.</p>' +
+      up: '<h1>Cont nou</h1><p>Îți faci contul, apoi ne spui despre firma ta.</p>' +
         '<label class="fl"><span>Numele tău</span><input class="in" name="name" autocomplete="name" required maxlength="80" placeholder="Ana Pop"></label>' +
         '<label class="fl"><span>E-mail</span><input class="in" type="email" name="email" autocomplete="email" required placeholder="nume@firma.ro"></label>' +
         '<label class="fl"><span>Parolă <small>cel puțin 8 caractere</small></span><input class="in" type="password" name="pw" autocomplete="new-password" required minlength="8"></label>' +
@@ -116,7 +116,7 @@
     }[authMode];
     $('#app').innerHTML =
       '<div class="lg"><aside class="lg-side"><a class="logo" href="/">' + LOGO + '</a>' +
-      '<div><h2>Site-ul tău, <em>într-un singur loc.</em></h2><p>Vezi cererile și comenzile clienților, schimbă textele și prețurile, pornește funcții noi. Noi ne ocupăm de găzduire, siguranță și actualizări.</p></div>' +
+      '<div><h2>Site-ul tău, într-un singur loc.</h2><p>Aici vezi cererile și comenzile și ne trimiți ce vrei să schimbăm.</p></div>' +
       '<p style="font-size:13px">© 2026 Creative OHI</p></aside>' +
       '<main class="lg-main"><form class="lg-box" id="lf" data-mode="' + authMode + '" novalidate><a class="logo lg-ml" href="/">' + LOGO + '</a>' + f + '<p class="lg-msg" role="status" aria-live="polite">' + esc(note || '') + '</p></form></main></div>';
   }
