@@ -217,3 +217,8 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
 /* the sculpture gets a halo */
 .h3f::before,.wl7-art{filter:drop-shadow(0 0 60px color-mix(in srgb,var(--dotc) 30%,transparent))}
 @media(prefers-reduced-motion:reduce){body::before{animation:none}}
+
+/* a real colour behind everything (browser bars take it), and on touch screens the glow and grain belong to the page instead
+   of being fixed to the screen: lighter to scroll and no coloured strip behind the browser's bottom bar */
+body{background-color:var(--bg)}
+@media(hover:none) and (pointer:coarse){body::before{position:absolute;inset:-10vmax 0 auto;height:170lvh;animation:none}body::after{position:absolute;inset:0 0 auto;height:200lvh}}

@@ -7,7 +7,7 @@
   var still = matchMedia('(prefers-reduced-motion: reduce)').matches, fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
 
   /* lens */
-  var R = 120, x = -999, y = -999, lx = -999, ly = -999, r = 0, tr = 0, inside = false, raf = 0, t0 = performance.now(), drift = !fine;
+  var R = 120, x = -999, y = -999, lx = -999, ly = -999, r = 0, tr = 0, inside = false, raf = 0, t0 = performance.now(), drift = !fine, rest = false;
   function frame(now) {
     raf = 0;
     if (drift) {                               // touch: a slow figure-eight over the words
@@ -17,6 +17,7 @@
     var k = still ? 1 : .5;
     lx += (x - lx) * k; ly += (y - ly) * k; r += (tr - r) * (still ? 1 : .28);
     st.style.setProperty('--mx', lx.toFixed(1) + 'px'); st.style.setProperty('--my', ly.toFixed(1) + 'px'); st.style.setProperty('--r', r.toFixed(1) + 'px');
+    if (drift && scrollY > innerHeight * .7) { rest = true; return; }   // covered by the next section: stop drawing
     if (drift && !still || Math.abs(x - lx) > .3 || Math.abs(y - ly) > .3 || Math.abs(tr - r) > .3) raf = requestAnimationFrame(frame);
   }
   function kick() { if (!raf) raf = requestAnimationFrame(frame); }
@@ -34,7 +35,7 @@
   st.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return; inside = false; if (fine) { tr = 0; kick(); } else { drift = true; kick(); } });
   st.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse' && !e.target.closest('a,button')) { tr = R * 1.35; kick(); } });
   addEventListener('pointerup', function (e) { if (e.pointerType === 'mouse' && inside) { tr = R; kick(); } });
-  if (drift) kick();
+  if (drift) { kick(); addEventListener('scroll', function () { if (rest && scrollY < innerHeight * .7) { rest = false; kick(); } }, { passive: true }); }
   /* the lens grows a little when the page first appears, as a hint */
   if (fine && !still) setTimeout(function () { if (!inside) { var b = st.getBoundingClientRect(); x = lx = b.width * .42; y = ly = b.height * .3; tr = R * .9; kick(); setTimeout(function () { if (!inside) { tr = 0; kick(); } }, 1600); } }, 1300);
 
@@ -50,8 +51,7 @@
   function merge() {
     sraf = 0;
     if (still) return;
-    if (!wide.matches) return mobile();
-    if (hz.style.height) { hz.style.height = ''; hz.style.marginBottom = ''; st.style.setProperty('--up', '0px'); }
+    if (!wide.matches) { if (st.classList.contains('back')) st.classList.remove('back', 'merged'); if (st.style.getPropertyValue('--ss')) ['--ss', '--sy', '--so', '--fo', '--fy'].forEach(function (k) { st.style.removeProperty(k); }); return; }
     if (!geo) measure();
     var b = hz.getBoundingClientRect(), span = b.height - geo.H; if (span <= 0) return;
     var q = Math.max(0, Math.min(1, (76 - b.top) / span)), e = q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2;
@@ -67,51 +67,9 @@
     var f = Math.min(1, q / .45); S.setProperty('--fo', (1 - f).toFixed(3)); S.setProperty('--fy', px(-30 * f));
     st.classList.toggle('merged', q > .02);
   }
-  /* phones: no pinning; as you scroll, CREATIVE comes down and OHI comes up to meet in one line across the
-     middle of the sculpture, which shrinks and slips behind them */
-  var mgeo = null, s3 = st.querySelector('.hz-3d');
-  function mmeasure() {
-    var W = st.clientWidth, f1 = parseFloat(getComputedStyle(w1).fontSize), f2 = parseFloat(getComputedStyle(w2).fontSize), g = parseFloat(getComputedStyle(w1).left) || 16;
-    var r = f1 / f2, gap = f1 * .28, need = w1.offsetWidth + gap + w2.offsetWidth * r, s = W * 1.45 / need, T = need * s, x0 = (W - T) / 2, yc = s3.offsetTop + s3.offsetHeight * .5;   /* merged line: huge, behind the shape, off both edges */
-    var tx = st.querySelector('.hz-txt'), P = 300, hzTop = hz.getBoundingClientRect().top + scrollY;
-
-    /* the browser pins the stage itself (sticky), so it never lags behind the finger */
-    st.style.setProperty('--stt', Math.max(0, Math.round(hzTop)) + 'px');
-    mgeo = { a1: { x: x0 - w1.offsetLeft, y: yc - w1.offsetHeight * s / 2 - w1.offsetTop, s: s },
-             a2: { x: x0 + (w1.offsetWidth + gap) * s - w2.offsetLeft, y: yc - w2.offsetHeight * s * r / 2 - w2.offsetTop, s: s * r },
-             top: hzTop - Math.max(0, Math.round(hzTop)), P: P,
-             /* the text below rises into the space OHI leaves behind */
-             up: tx ? Math.max(0, tx.offsetTop - 14 - (yc + s3.offsetHeight * .4)) : 0 };
-    /* room for the hold, minus the space the text closes up, so nothing is left empty below */
-    hz.style.height = (st.offsetHeight + P) + 'px'; hz.style.marginBottom = -Math.round(mgeo.up) + 'px';
-  }
-  /* phone: the first bit of scrolling STARTS the merge, which then plays to the end at its own pace (and back
-     when you return to the top). Following the finger frame by frame made the words lag and snap on fast scrolls. */
-  var me = 0, mto = 0, manim = 0;
-  function mobile() {
-    if (!mgeo) mmeasure();
-    var t = scrollY - mgeo.top, want = t > 24 ? 1 : t < 8 ? 0 : mto;
-    if (want !== mto) { mto = want; mplay(); }
-  }
-  function mplay() {
-    cancelAnimationFrame(manim);
-    var from = me, to = mto, t0 = performance.now(), D = Math.max(1, 1100 * Math.abs(to - from));
-    var step = function (now) {
-      var k = Math.min(1, (now - t0) / D), ee = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-      me = from + (to - from) * ee; mapply(me);
-      if (k < 1) manim = requestAnimationFrame(step); else manim = 0;
-    };
-    manim = requestAnimationFrame(step);
-  }
-  function mapply(e) {
-    var S = st.style, px = function (v) { return v.toFixed(1) + 'px'; };
-    S.setProperty('--a1x', px(mgeo.a1.x * e)); S.setProperty('--a1y', px(mgeo.a1.y * e)); S.setProperty('--a1s', (1 + (mgeo.a1.s - 1) * e).toFixed(4));
-    S.setProperty('--a2x', px(mgeo.a2.x * e)); S.setProperty('--a2y', px(mgeo.a2.y * e)); S.setProperty('--a2s', (1 + (mgeo.a2.s - 1) * e).toFixed(4));
-    S.setProperty('--ss', (1 - .2 * e).toFixed(4));
-    S.setProperty('--up', px(-mgeo.up * e));
-    st.classList.remove('back');   // phones: the shape stays in front of the big line
-    if (e > .98 && !landed) { landed = true; bounce(); } else if (e < .6) landed = false;
-  }
+  /* phones: the stage is one full screen and leaves in CSS (hero2.css); here we only tell it how tall the text is */
+  var tx = st.querySelector('.hz-txt');
+  function fitText() { if (!wide.matches && tx) st.style.setProperty('--tx', tx.offsetHeight + 'px'); }
   var landed = false;
   function bounce() {
     if (!Element.prototype.animate) return;
@@ -120,13 +78,14 @@
     st.querySelectorAll('.hz-w2').forEach(function (el) { el.animate(K, { duration: 820, delay: 70, easing: 'ease-out' }); });
   }
   function mkick() { if (!sraf) sraf = requestAnimationFrame(merge); }
+  fitText();
   if (!still) {
     hz.classList.add('mg');
     addEventListener('scroll', mkick, { passive: true });
     var lastW = innerWidth;
     /* phones fire resize when the address bar hides: only re-measure when the width really changes */
-    addEventListener('resize', function () { geo = null; if (innerWidth !== lastW) { lastW = innerWidth; mgeo = null; if (!wide.matches && mgeo === null) { mmeasure(); mapply(me); } } mkick(); });
-    document.fonts && document.fonts.ready.then(function () { geo = null; mgeo = null; if (!wide.matches) { mmeasure(); mapply(me); } mkick(); });
+    addEventListener('resize', function () { geo = null; if (innerWidth !== lastW) { lastW = innerWidth; fitText(); } mkick(); });
+    document.fonts && document.fonts.ready.then(function () { geo = null; fitText(); mkick(); });
     mkick();
   }
 

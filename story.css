@@ -96,8 +96,8 @@
 /* step nav (shown while the panels are on screen) */
 .wd-nav{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));z-index:40;display:flex;gap:4px;padding:5px;border-radius:999px;
   background:rgba(30,24,19,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 12px 30px -12px rgba(0,0,0,.5);
-  transform:translate(-50%,140%);opacity:0;transition:transform .5s var(--ease),opacity .3s;pointer-events:none}
-.wd-nav.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+  transform:translate(-50%,140%);opacity:0;visibility:hidden;transition:transform .5s var(--ease),opacity .3s,visibility 0s .5s;pointer-events:none}
+.wd-nav.on{transform:translate(-50%,0);opacity:1;visibility:visible;transition-delay:0s;pointer-events:auto}
 .wd-nav a{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;color:#EEE8DA;font:600 13.5px var(--f);text-decoration:none;white-space:nowrap;opacity:.65;transition:background-color .3s,opacity .3s}
 .wd-nav a b{font-size:11px;opacity:.7;font-variant-numeric:tabular-nums}
 .wd-nav a.on{background:var(--acc);opacity:1}
