@@ -7,17 +7,17 @@
   var still = matchMedia('(prefers-reduced-motion: reduce)').matches, fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
 
   /* lens */
-  var R = 120, x = -999, y = -999, lx = -999, ly = -999, r = 0, tr = 0, inside = false, raf = 0, t0 = performance.now(), drift = !fine, rest = false;
+  var R = 120, x = -999, y = -999, lx = -999, ly = -999, r = 0, tr = 0, inside = false, raf = 0, t0 = performance.now(), drift = !fine, rest = false, band = null;
   function frame(now) {
     raf = 0;
     if (drift) {                               // touch: a slow figure-eight over the words
       var t = (now - t0) / 1000, w = st.clientWidth, h = Math.min(st.clientHeight, w * .55);
-      x = w * (.5 + .32 * Math.sin(t * .45)); y = h * (.42 + .22 * Math.sin(t * .9)); tr = R * .8;
+      x = w * (.5 + .32 * Math.sin(t * .45)); y = band ? band.y + band.h * (.5 + .4 * Math.sin(t * .6)) : h * (.42 + .22 * Math.sin(t * .9)); tr = R * .8;
     }
     var k = still ? 1 : .5;
     lx += (x - lx) * k; ly += (y - ly) * k; r += (tr - r) * (still ? 1 : .28);
     st.style.setProperty('--mx', lx.toFixed(1) + 'px'); st.style.setProperty('--my', ly.toFixed(1) + 'px'); st.style.setProperty('--r', r.toFixed(1) + 'px');
-    if (drift && scrollY > innerHeight * .7) { rest = true; return; }   // covered by the next section: stop drawing
+    if (drift && scrollY > (band ? band.y + band.h : innerHeight * .7)) { rest = true; return; }   // covered by the next section: stop drawing
     if (drift && !still || Math.abs(x - lx) > .3 || Math.abs(y - ly) > .3 || Math.abs(tr - r) > .3) raf = requestAnimationFrame(frame);
   }
   function kick() { if (!raf) raf = requestAnimationFrame(frame); }
@@ -35,7 +35,7 @@
   st.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return; inside = false; if (fine) { tr = 0; kick(); } else { drift = true; kick(); } });
   st.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse' && !e.target.closest('a,button')) { tr = R * 1.35; kick(); } });
   addEventListener('pointerup', function (e) { if (e.pointerType === 'mouse' && inside) { tr = R; kick(); } });
-  if (drift) { kick(); addEventListener('scroll', function () { if (rest && scrollY < innerHeight * .7) { rest = false; kick(); } }, { passive: true }); }
+  if (drift) { kick(); addEventListener('scroll', function () { if (rest && scrollY < (band ? band.y + band.h : innerHeight * .7)) { rest = false; kick(); } }, { passive: true }); }
   /* the lens grows a little when the page first appears, as a hint */
   if (fine && !still) setTimeout(function () { if (!inside) { var b = st.getBoundingClientRect(); x = lx = b.width * .42; y = ly = b.height * .3; tr = R * .9; kick(); setTimeout(function () { if (!inside) { tr = 0; kick(); } }, 1600); } }, 1300);
 
@@ -67,9 +67,13 @@
     var f = Math.min(1, q / .45); S.setProperty('--fo', (1 - f).toFixed(3)); S.setProperty('--fy', px(-30 * f));
     st.classList.toggle('merged', q > .02);
   }
-  /* phones: the stage is one full screen and leaves in CSS (hero2.css); here we only tell it how tall the text is */
-  var tx = st.querySelector('.hz-txt');
-  function fitText() { if (!wide.matches && tx) st.style.setProperty('--tx', tx.offsetHeight + 'px'); }
+  /* phones: the layout and movement are CSS (hero2.css); here we only measure how tall the hero is (so it holds at its end)
+     and where the framed window sits (so the lens drifts inside it) */
+  function fitText() {
+    if (wide.matches) { band = null; return; }
+    var fr = st.querySelector('.hz-fr'); hz.style.setProperty('--hh', st.offsetHeight + 'px');
+    if (fr) band = { y: fr.offsetTop, h: fr.offsetHeight };
+  }
   var landed = false;
   function bounce() {
     if (!Element.prototype.animate) return;
