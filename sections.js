@@ -60,3 +60,23 @@
     });
   });
 })();
+
+/* plans: monthly / 6 months / yearly. Changes the price, what you save, and what the request form receives. */
+(function () {
+  var sw = document.querySelector('.pl-sw'); if (!sw) return;
+  var bs = [].slice.call(sw.querySelectorAll('button')), ps = [].slice.call(document.querySelectorAll('.pl-p[data-p]')), still = matchMedia('(prefers-reduced-motion: reduce)').matches, run = 0;
+  var f = function (n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.'); }, T = { 1: ['pe lună', '/lună'], 6: ['la 6 luni', '/6 luni'], 12: ['pe an', '/an'] };
+  function set(k, focus) {
+    var per = +bs[k].dataset.per, me = ++run; sw.style.setProperty('--i', k);
+    bs.forEach(function (b, j) { b.setAttribute('aria-checked', j === k); b.tabIndex = j === k ? 0 : -1; }); if (focus) bs[k].focus();
+    ps.forEach(function (p) {
+      var a = p.dataset.p.split(',').map(Number), to = a[k], b = p.querySelector('b'), from = +b.textContent.replace(/\./g, ''), t0 = 0, c = p.parentNode;
+      p.querySelector('em').textContent = T[per][0];
+      c.querySelector('.pl-sv').innerHTML = per === 1 ? 'Plătești lună de lună' : '<b>Economisești ' + f(a[0] * per - to) + ' lei</b>cam ' + f(to / per) + ' lei pe lună';
+      c.querySelector('.pl-go').dataset.pre = p.dataset.plan + ' · ' + f(to) + ' lei' + T[per][1];
+      if (still || from === to) { b.textContent = f(to); return; }
+      requestAnimationFrame(function go(t) { if (me !== run) return; t0 = t0 || t; var q = Math.min(1, (t - t0) / 450); b.textContent = f(from + (to - from) * (1 - Math.pow(1 - q, 3))); if (q < 1) requestAnimationFrame(go); });
+    });
+  }
+  bs.forEach(function (b, k) { b.addEventListener('click', function () { set(k); }); b.addEventListener('keydown', function (e) { var d = /Right|Down/.test(e.key) ? 1 : /Left|Up/.test(e.key) ? -1 : 0; if (d) { e.preventDefault(); set((k + d + 3) % 3, true); } }); });
+})();

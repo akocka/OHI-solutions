@@ -18,7 +18,7 @@
     oferta: { k: 'Ofertă', t: 'Spune-ne ce <em>ai nevoie</em>', s: 'Te sunăm pentru o discuție de 15 minute și primești prețul fix înainte să începem.',
       q: 'Ce te interesează?', chips: ['Site de la zero', 'Design web', 'Aplicație web', 'Magazin online', 'Automatizări', 'Suport clienți', 'AI'],
       f: ['name', 'tel', 'msg'], src: 'site-oferta', need: 'Ofertă', go: 'Trimite cererea', ok: 'Te sunăm să vorbim despre proiect.' },
-    plan: { k: 'Planuri de lansare', t: 'Pornim cu <em>planul tău</em>', s: 'Lasă-ne un telefon. Te sunăm, vorbim 15 minute și îți spunem prețul fix pentru construcția site-ului.',
+    plan: { k: 'Planuri de lansare', t: 'Pornim cu <em>planul tău</em>', s: 'Lasă-ne un telefon. Te sunăm, vorbim 15 minute și stabilim de ce ai nevoie. Nu plătești nimic acum.',
       q: 'Planul ales:', chips: ['Basic · 155 lei/lună', 'Pro · 345 lei/lună', 'Ultra · 1.160 lei/lună'], f: ['name', 'tel', 'msg'], src: 'site-plan', need: 'Plan de lansare', go: 'Trimite', ok: 'Te sunăm să pornim planul ales.' },
     concurs: { k: 'Concursuri de design (în curând)', t: 'Te anunțăm <em>primul</em>', s: 'Lasă numele și telefonul. Te anunțăm când se deschide primul concurs.',
       q: 'Tu ești:', chips: ['Designer', 'Firmă care vrea un concurs'], f: ['name', 'tel'], src: 'site-concurs', need: 'Concursuri de design · anunță-mă', go: 'Anunță-mă', ok: 'Te anunțăm când pornește primul concurs.' },
@@ -178,7 +178,7 @@
       box.innerHTML = '<p class="fm-k">' + v.k + '</p><h3 class="fm-t">' + v.t + '</h3><p class="fm-s">' + v.s + '</p><div class="fm-qh"></div>';
       body.appendChild(box);
       window.ohiQF(box.querySelector('.fm-qh'), key === 'plan'
-        ? { pick: v.chips, q0: 'Ce plan vrei?', pre: preTxt, src: v.src, label: v.need }
+        ? { pick: [].map.call(document.querySelectorAll('.pl-go[data-pre]'), function (b) { return b.dataset.pre; }).filter(Boolean).slice(0, 3).concat(v.chips).slice(0, 3), q0: 'Ce plan vrei?', pre: preTxt, src: v.src, label: v.need }
         : { pre: preTxt, src: v.src, label: v.need });
     } else body.appendChild(build(key, { chips: list.length ? list : null, pre: (src && src.dataset.pre || '').split('|') }));
     last = src; document.documentElement.classList.add('fm-lock');
