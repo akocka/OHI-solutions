@@ -68,11 +68,11 @@
     st.classList.toggle('merged', q > .02);
   }
   /* phones: the layout and movement are CSS (hero2.css); here we only measure how tall the hero is (so it holds at its end)
-     and where the framed window sits (so the lens drifts inside it) */
+     and where the picture sits (so the lens drifts inside it) */
   function fitText() {
     if (wide.matches) { band = null; return; }
-    var fr = st.querySelector('.hz-fr'); hz.style.setProperty('--hh', st.offsetHeight + 'px');
-    if (fr) band = { y: fr.offsetTop, h: fr.offsetHeight };
+    hz.style.setProperty('--hh', st.offsetHeight + 'px');
+    band = { y: w1.offsetTop, h: w2.offsetTop + w2.offsetHeight - w1.offsetTop };
   }
   var landed = false;
   function bounce() {

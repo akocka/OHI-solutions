@@ -301,31 +301,30 @@
 .hz-lead{margin-top:clamp(16px,1.4vw,22px);max-width:40ch}
 @media(max-width:1000px){.hz-txt h1{font-size:clamp(32px,9vw,44px)}}
 
-/* ---------- phones and tablets: a centred opening (headline, text, two full-width buttons, two promises)
-   and a framed window with the live 3D piece that peeks in at the bottom of the first screen ----------
-   The hero then holds still at its end while the next section glides over it. Pure CSS movement; svh/lvh never jump. */
-.hz-fr,.hz-ok{display:none}
+/* ---------- phones and tablets ----------
+   Screen one is only the picture: CREATIVE, the live 3D shape, OHI, edge to edge. The message follows below it, centred,
+   with two full-width buttons and two promises. The hero holds still at its end while the next section glides over it.
+   Heights use svh/lvh only, so nothing jumps when the browser's bar moves. */
+.hz-ok{display:none}
 @media(max-width:1000px){
   .hz-over{position:relative}
   .hz{position:sticky;top:min(0px,calc(100lvh - var(--hh,9999px)));z-index:0;margin-top:-76px}
-  .hz-st{--fh:min(112vw,66svh,560px);--fb:26px;height:auto;min-height:0;max-width:none;padding:calc(76px + clamp(14px,4.4svh,44px)) 0 calc(var(--fh) + var(--fb))}
-  .hz-txt{position:relative;left:auto;top:auto;width:auto;max-width:600px;margin:0 auto;padding:0 var(--g) clamp(26px,4.4svh,40px);text-align:center}
-  .hz-txt h1{font-size:clamp(32px,min(11.3vw,6.4svh),66px);line-height:1.02;text-wrap:balance}
-  .hz-lead{margin:clamp(12px,2.2svh,20px) auto 0;font-size:clamp(16px,4.3vw,20px);line-height:1.5;max-width:34ch;text-wrap:balance}
-  .hz-cta{display:grid;gap:10px;margin:clamp(18px,3.2svh,30px) auto 0;max-width:460px}
-  .hz-cta .hz-big{width:100%;max-width:none;min-height:54px;border-radius:14px;justify-content:center;font-size:17px}
-  .hz-ok{display:grid;gap:10px;justify-content:center;justify-items:start;list-style:none;margin:clamp(16px,2.6svh,24px) 0 0;padding:0;font-size:16px;color:var(--ink)}
-  .hz-ok li{display:flex;align-items:center;gap:12px}.hz-ok li::before{content:"";width:26px;height:26px;flex:none;border-radius:50%;background:#C9DDBF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232F7A48' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 12.500 3.400 3.400L17 9'/%3E%3C/svg%3E") center/20px no-repeat}
-  .hz-card{display:none}
-  /* the frame: a thin outer line, a gap, then the dark window */
-  .hz-fr{display:block;position:absolute;z-index:0;left:var(--g);right:var(--g);bottom:var(--fb);height:var(--fh);border-radius:26px;background:radial-gradient(90% 60% at 82% 6%,rgba(214,98,40,.62),transparent 70%),radial-gradient(80% 50% at 8% 100%,rgba(185,162,122,.28),transparent 70%),#231B13;box-shadow:0 0 0 7px var(--sf2),0 0 0 8px rgba(42,37,27,.18),0 30px 60px -20px rgba(60,35,10,.45)}
-  .hz-w1{top:auto;left:50%;translate:-50% 0;bottom:calc(var(--fb) + var(--fh) - 20px - min(15vw,96px)*.8);font-size:min(15vw,96px)}
-  .hz-w2{top:auto;right:auto;left:50%;translate:-50% 0;bottom:calc(var(--fb) + 20px);font-size:min(30vw,190px);color:#F3EDE0}
-  .hz-out .hz-w2{-webkit-text-stroke-color:#F3EDE0}
+  .hz-st{--w1:min(16.6vw,13svh);--w2:min(45vw,27svh);--end:calc(100svh - max(22px,3svh));height:auto;min-height:0;max-width:none;padding:calc(100lvh + clamp(10px,3svh,30px)) 0 clamp(64px,11svh,110px)}
+  .hz-w1{left:50%;translate:-50% 0;top:calc(76px + 2svh);font-size:var(--w1)}
+  .hz-w2{left:50%;right:auto;translate:-50% 0;top:calc(var(--end) - var(--w2)*.8);font-size:var(--w2)}
   .hz-w1,.hz-w2{animation-name:hz-in}
-  .hz-3d{position:absolute;left:var(--g);right:var(--g);top:auto;width:auto;margin:0;bottom:calc(var(--fb) + 20px + min(30vw,190px)*.42);height:calc(var(--fh) - 34px - min(15vw,96px)*.6 - min(30vw,190px)*.42)}
-  .hz-fl{left:10px;right:10px}
+  .hz-3d{position:absolute;left:0;right:0;width:auto;margin:0;top:calc(76px + 2svh + var(--w1)*.55);height:calc(var(--end) - 76px - 2svh - var(--w1)*.55 - var(--w2)*.5)}
+  .hz-fl{left:var(--g);right:var(--g)}
+  .hz-card{display:none}
+  .hz-txt{position:relative;left:auto;top:auto;width:auto;max-width:600px;margin:0 auto;padding:0 var(--g);text-align:center}
+  .hz-txt h1{font-size:clamp(34px,11.6vw,66px);line-height:1.02;text-wrap:balance}
+  .hz-lead{margin:18px auto 0;font-size:clamp(16px,4.3vw,20px);line-height:1.5;max-width:34ch;text-wrap:balance}
+  .hz-cta{display:grid;gap:10px;margin:28px auto 0;max-width:460px}
+  .hz-cta .hz-big{width:100%;max-width:none;min-height:54px;border-radius:14px;justify-content:center;font-size:17px}
+  .hz-ok{display:grid;gap:10px;justify-content:center;justify-items:start;list-style:none;margin:24px 0 0;padding:0;font-size:16px;color:var(--ink)}
+  .hz-ok li{display:flex;align-items:center;gap:12px}.hz-ok li::before{content:"";width:26px;height:26px;flex:none;border-radius:50%;background:#C9DDBF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232F7A48' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 12.500 3.400 3.400L17 9'/%3E%3C/svg%3E") center/20px no-repeat}
   .hz-over .st{z-index:1;min-height:100lvh;border-radius:30px 30px 0 0;background:#EFECE2;padding-top:clamp(64px,16vw,110px);box-shadow:0 -18px 50px -18px rgba(60,40,15,.28)}
+  .hx.sc .hx-bar{background:color-mix(in srgb,#F4F0E6 95%,transparent)}
 }
 @media(min-width:601px) and (max-width:1000px){.hz-ok{display:flex;gap:26px}}
-@media(max-width:1000px){.hx.sc .hx-bar{background:color-mix(in srgb,#F4F0E6 95%,transparent)}}
+@media(max-width:1000px) and (orientation:landscape) and (max-height:520px){.hz-st{--w1:24svh;--w2:38svh}.hz-w1{left:var(--g);translate:0 0}.hz-w2{left:auto;right:var(--g);translate:0 0}}
