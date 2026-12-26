@@ -151,7 +151,7 @@
   /* a plain sender for custom forms (same hook, same fields) */
   window.ohiSend = async function (o) {
     var id = 'OHI-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
-    var data = new URLSearchParams({ created_at: new Date().toISOString(), source: o.src, request_id: id, name: o.name || '', business: '', phone: o.tel || '', email: o.email || '',
+    var data = new URLSearchParams({ created_at: new Date().toISOString(), source: o.src, request_id: id, name: o.name || '', business: o.biz || '', phone: o.tel || '', email: o.email || '',
       business_type: o.type || '', website: '', need: o.need || '', message: (o.msg || '') + 'Pagina: ' + location.pathname, page: location.pathname });
     if (!LIVE) { console.log('[OHI forms] preview, not sent:', Object.fromEntries(data)); return 'preview'; }
     var ctrl = new AbortController(), tm = setTimeout(function () { ctrl.abort(); }, 15000);
@@ -173,13 +173,9 @@
     var body = dlg.querySelector('.fm-body'); body.innerHTML = '';
     var preTxt = (src && src.dataset.pre || '').split('|')[0];
     if ((key === 'oferta' || key === 'plan') && window.ohiQF) {
-      /* the same one-question-at-a-time form as at the end of the page; the tapped choice is already filled in */
-      var v = V[key], box = document.createElement('div'); box.className = 'fm-qf';
-      box.innerHTML = '<p class="fm-k">' + v.k + '</p><h3 class="fm-t">' + v.t + '</h3><p class="fm-s">' + v.s + '</p><div class="fm-qh"></div>';
-      body.appendChild(box);
-      window.ohiQF(box.querySelector('.fm-qh'), key === 'plan'
-        ? { pick: v.chips, q0: 'Ce ai nevoie?', pre: preTxt, src: v.src, label: v.need }
-        : { pre: preTxt, src: v.src, label: v.need });
+      /* the request machine (chat.js), with the tapped choice already on the card */
+      var v = V[key], box = document.createElement('div'); box.className = 'fm-qf'; body.appendChild(box);
+      window.ohiQF(box, { pop: true, pre: preTxt, src: v.src, label: v.need });
     } else body.appendChild(build(key, { chips: list.length ? list : null, pre: (src && src.dataset.pre || '').split('|') }));
     last = src; document.documentElement.classList.add('fm-lock');
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');

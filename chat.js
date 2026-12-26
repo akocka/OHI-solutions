@@ -1,129 +1,151 @@
-/* The contact form at the end of the page: one question at a time.
-   Progress bar, back button, answers slide in. Sent with window.ohiSend (forms.js).
-   window.ohiChat.open({ msg }) starts it from the hero note, with the message filled in. */
+/* The request machine: five short questions. The client's business card fills in while they answer;
+   sliding the knob feeds the card into the slot and a receipt of the request prints out.
+   Used at the end of the page and in the pop-up (forms.js). Sent with window.ohiSend.
+   A plain tap (or Enter) on the knob sends too, so nobody has to be able to drag. */
 (function () {
+  'use strict';
   var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var esc = function (s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var telOk = function (v) { var d = v.replace(/[^\d+]/g, ''); return /^(\+?40|0)\d{9}$/.test(d) ? '' : 'Scrie un număr valid, de ex. 0740 123 456.'; };
+  var wait = function (ms) { return new Promise(function (r) { setTimeout(r, still ? 0 : ms); }); };
+  var EASE = 'cubic-bezier(.16,1,.3,1)';
 
-  var NEEDS = ['Site de la zero', 'Magazin online', 'Aplicație web', 'Automatizări', 'Suport clienți', 'Soluții AI', 'Design web', 'Altceva'];
-  /* the second question and the last hint follow the first tap */
-  var FOLLOW = [
-    ['site', 'Ai deja un site acum?', ['Da, am un site', 'Nu, pornim de la zero'], 'Ce faci, ce pagini vrei, un site care îți place.'],
-    ['magazin', 'Câte produse vrei să vinzi?', ['Sub 20', 'Între 20 și 100', 'Peste 100', 'Nu știu încă'], 'Ce vinzi, cum livrezi și cum vrei să plătească clienții.'],
-    ['aplica', 'Pentru cine e aplicația?', ['Pentru clienții mei', 'Pentru echipa mea', 'Pentru amândoi'], 'Ce trebuie să facă aplicația, pas cu pas.'],
-    ['automat', 'Ce vrei să meargă singur?', ['Programări și reamintiri', 'Comenzi și facturi', 'Mesaje și e-mailuri', 'Altceva'], 'Ce faci acum de mână și cât timp îți ia pe săptămână.'],
-    ['suport', 'Pe unde îți scriu clienții acum?', ['Telefon', 'WhatsApp sau Facebook', 'E-mail', 'Peste tot'], 'Ce întrebări primești cel mai des.'],
-    ['ai', 'Ce vrei să facă AI-ul pentru tine?', ['Să răspundă clienților', 'Să scrie texte și postări', 'Să analizeze date', 'Nu știu, vreau idei'], 'Ce problemă vrei să rezolvi sau ce îți ia cel mai mult timp.'],
-    ['design', 'Ce vrei să desenăm?', ['Un site nou', 'Redesign pentru site-ul meu', 'Logo și identitate', 'Altceva'], 'Ce stil îți place. Un exemplu ajută mult.'],
-    ['altceva', 'Ce ai în minte?', null, 'Câteva cuvinte ajung. Restul stabilim la telefon.']   /* no options: they describe it, and the last step is skipped */
+  /* what they need: the answer, the word on the card, the next question */
+  var NEED = [
+    { t: 'Să fiu găsit și sunat', tag: 'Site', c: 'a', q: 'Cum te găsesc clienții acum?', o: ['Din vorbă în vorbă', 'Facebook sau Instagram', 'Am deja un site', 'Nu prea mă găsesc'] },
+    { t: 'Să vând online', tag: 'Magazin', c: 'b', q: 'Câte produse ai?', o: ['Sub 20', '20–50', 'Peste 50', 'Nu știu încă'] },
+    { t: 'Ceva făcut special', tag: 'Personalizat', c: 'c', q: 'Ce ar trebui să facă?', o: ['Programări', 'Conturi pentru clienți', 'Să lucreze singur ceva', 'Altceva'] },
+    { t: 'Nu știu încă', tag: 'Vorbim', c: 'd', q: 'Ce te încurcă cel mai mult?', o: ['Nu mă sună destui', 'Răspund mereu la aceleași lucruri', 'Site-ul meu e vechi', 'Altceva'] }
   ];
-  function follow(need) {
-    var n = (need || '').toLowerCase(), w = n.split(/[^a-zăâîșț]+/);
-    for (var k = 0; k < FOLLOW.length; k++) if (w.indexOf(FOLLOW[k][0]) >= 0 || n.indexOf(FOLLOW[k][0]) === 0) return FOLLOW[k];
-    return FOLLOW[0];   // plans and anything else: ask about the current site
+  function needOf(pre) {
+    var p = (pre || '').toLowerCase(); if (!p) return -1;
+    return /^magazin/.test(p) ? 1 : /^(personalizat|aplica|automat|suport|ai\b|solu)/.test(p) ? 2 : 0;
   }
-  /* o: { pick, q0, pre, src, label } — the first question's options can change (e.g. the plans) */
+
   function make(host, o) {
-  o = o || {};
-  var val = function (x) { return typeof x === 'function' ? x() : x; };
-  var other = function () { return !follow(A.need)[2]; };
-  var Q = [
-    { k: 'need', q: o.q0 || 'Ce vrei să construim?', hint: 'Alege ce se potrivește cel mai bine.', pick: o.pick || NEEDS },
-    { k: 'has', q: function () { return follow(A.need)[1]; }, pick: function () { return follow(A.need)[2]; },
-      hint: function () { return other() ? follow(A.need)[3] : ''; }, area: other, ph: 'Ex.: un sistem de programări pentru salon',
-      check: function (v) { return v.length < 5 ? 'Scrie câteva cuvinte despre ce ai nevoie.' : ''; } },
-    { k: 'name', q: 'Cum te cheamă?', ph: 'Numele tău', attrs: 'autocomplete="name" maxlength="80"', check: function (v) { return v.length < 2 ? 'Scrie-ne numele, ca să știm cum să ți ne adresăm.' : ''; } },
-    { k: 'tel', q: function () { return 'La ce număr te sunăm' + (A.name ? ', ' + esc(A.name.split(' ')[0]) : '') + '?'; }, hint: 'Te sunăm noi, de obicei în aceeași zi.', ph: '07xx xxx xxx', attrs: 'type="tel" inputmode="tel" autocomplete="tel" maxlength="20"', check: telOk, last: other },
-    { k: 'msg', q: 'Vrei să ne spui mai multe?', hint: function () { return 'Opțional: ' + follow(A.need)[3].charAt(0).toLowerCase() + follow(A.need)[3].slice(1); }, area: true, ph: 'Scrie aici…', last: true, skip: other }
-  ];
+    o = o || {};
+    var A = { need: -1 }, i = 0, busy = false, seen = o.pre || '';
+    var Q = [
+      { q: 'Ce ai nevoie?', pick: function () { return NEED.map(function (n) { return n.t; }); }, get: function () { return A.need < 0 ? '' : NEED[A.need].t; },
+        set: function (v, k) { if (k !== A.need) { A.has = ''; seen = ''; } A.need = k; } },
+      { q: function () { return NEED[A.need].q; }, pick: function () { return NEED[A.need].o; }, get: function () { return A.has; }, set: function (v) { A.has = v; } },
+      { q: 'Cum se numește firma ta?', k: 'biz', ph: 'ex. Salon Ana', at: 'autocomplete="organization" maxlength="60"', skip: 'Nu am încă o firmă', check: function (v) { return v.length < 2 ? 'Scrie numele firmei sau apasă mai jos.' : ''; } },
+      { q: 'Și pe tine cum te cheamă?', k: 'name', ph: 'Numele tău', at: 'autocomplete="name" maxlength="60"', check: function (v) { return v.length < 2 ? 'Scrie-ne numele, ca să știm cum să ți ne adresăm.' : ''; } },
+      { q: function () { return 'La ce număr te sunăm' + (A.name ? ', ' + esc(A.name.split(' ')[0]) : '') + '?'; }, k: 'tel', ph: '07xx xxx xxx', at: 'type="tel" inputmode="tel" autocomplete="tel" maxlength="20"', check: telOk }
+    ];
 
-  host.innerHTML =
-    '<form class="qf" novalidate>' +
-      '<div class="qf-top"><button type="button" class="qf-back" aria-label="Înapoi" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>' +
-        '<div class="qf-bar" role="progressbar" aria-valuemin="1" aria-valuemax="' + Q.length + '"><i></i></div><span class="qf-n"></span></div>' +
-      '<div class="qf-stage" aria-live="polite"></div>' +
-      '<input class="ch-hp" name="company" tabindex="-1" autocomplete="off" aria-hidden="true">' +
-      '<p class="ch-note">Folosim datele doar ca să te contactăm. Sau sună: <a href="tel:+40740267706">0740 267 706</a> · <a href="mailto:creativeohi2026@gmail.com">creativeohi2026@gmail.com</a></p>' +
-    '</form>';
-  var form = host.querySelector('.qf'), stage = host.querySelector('.qf-stage'), back = host.querySelector('.qf-back'),
-      bar = host.querySelector('.qf-bar'), num = host.querySelector('.qf-n'), hp = form.company;
-  var A = {}, i = 0, busy = false;
+    host.innerHTML =
+      '<form class="ak" novalidate>' +
+        '<div class="ak-air" aria-hidden="true">' +
+          '<div class="ak-card"><svg viewBox="0 0 300 186" preserveAspectRatio="xMidYMid slice"><path d="M-20 150C60 60 130 190 200 104S290 20 330 60" /><path d="M-20 176C70 96 140 214 214 130S300 50 330 90" /></svg>' +
+            '<b class="ak-biz"></b><em class="ak-tag"></em><span class="ak-who"></span><span class="ak-tel"></span></div>' +
+          '<i class="ak-ring"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" pathLength="1"/><path pathLength="1" d="m15.500 24.500 6 6 11-12.500"/></svg></i>' +
+          '<div class="ak-rec"></div>' +
+        '</div>' +
+        '<div class="ak-box"><i class="ak-slot" aria-hidden="true"></i>' +
+          '<div class="ak-top"><button type="button" class="ak-back" aria-label="Înapoi" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><p class="ak-led"><span class="ak-sr"></span>' + Q.map(function () { return '<i aria-hidden="true"></i>'; }).join('') + '</p></div>' +
+          '<div class="ak-st"></div>' +
+          '<input class="ak-hp" name="company" tabindex="-1" autocomplete="off" aria-hidden="true"></div>' +
+        '<p class="ak-note">Folosim datele doar ca să te sunăm. <a href="/confidentialitate">Confidențialitate</a> · <a href="tel:+40740267706">0740 267 706</a></p>' +
+      '</form>';
+    var $ = function (s) { return host.querySelector(s); }, form = $('.ak'), st = $('.ak-st'), back = $('.ak-back'), air = $('.ak-air'), card = $('.ak-card'), ring = $('.ak-ring'), rec = $('.ak-rec'), leds = [].slice.call(host.querySelectorAll('.ak-led i')), sr = $('.ak-sr'), hp = form.elements.company;
 
-  function show(html, dir) {
-    var old = stage.firstElementChild, s = document.createElement('div');
-    s.className = 'qf-s'; s.innerHTML = html;
-    if (old && !still) {
-      old.classList.add(dir < 0 ? 'out-r' : 'out-l'); s.classList.add(dir < 0 ? 'in-l' : 'in-r');
-      setTimeout(function () { old.remove(); }, 320);
-    } else if (old) old.remove();
-    stage.appendChild(s); return s;
-  }
-  var total = function () { return Q.filter(function (q) { return !val(q.skip); }).length; };
-  function progress(n) {
-    var T = total();
-    bar.style.setProperty('--qp', Math.min(1, n / T).toFixed(3)); bar.setAttribute('aria-valuemax', T); bar.setAttribute('aria-valuenow', Math.min(n, T));
-    num.textContent = n <= T ? n + ' / ' + T : '';
-  }
-  function go(n, dir) {
-    i = n; var o = Q[n], title = val(o.q), pick = val(o.pick), hint = val(o.hint), last = val(o.last);
-    if (pick && A[o.k] && pick.indexOf(A[o.k]) < 0) delete A[o.k];   // first answer changed: old follow-up no longer fits
-    back.hidden = n === 0; progress(n + 1);
-    var html = '<p class="qf-q">' + title + '</p>' + (hint ? '<p class="qf-h">' + esc(hint) + '</p>' : '');
-    if (pick) html += '<div class="qf-opts">' + pick.map(function (p) { return '<button type="button" class="qf-o' + (A[o.k] === p ? ' on' : '') + '">' + esc(p) + '</button>'; }).join('') + '</div>';
-    else html += (val(o.area) ? '<textarea class="qf-in" name="v" rows="3" maxlength="600" placeholder="' + o.ph + '"></textarea>'
-                         : '<input class="qf-in" name="v" ' + o.attrs + ' placeholder="' + o.ph + '">') +
-      '<p class="qf-err" role="alert"></p>' +
-      '<div class="qf-go"><button type="submit" class="qf-next">' + (last ? 'Trimite cererea' : 'Continuă') + '</button>' +
-      (last && o.k === 'msg' ? '<button type="button" class="qf-skip">Trimite fără detalii</button>' : '<span class="qf-kb">sau apasă Enter</span>') + '</div>';
-    var s = show(html, dir || 1);
-    var inp = s.querySelector('.qf-in');
-    if (inp) {
-      if (A[o.k]) inp.value = A[o.k];
-      if (matchMedia('(hover:hover)').matches || dir === 'focus') setTimeout(function () { inp.focus({ preventScroll: true }); }, 60);
+    /* the card shows what we know so far */
+    function put(sel, v, ph) { var e = $(sel); e.textContent = v || ph; e.classList.toggle('no', !v); }
+    function paint() {
+      var n = NEED[A.need], b = A.biz || (A.nobiz ? A.name : '');
+      card.dataset.c = n ? n.c : ''; put('.ak-biz', b, 'Firma ta'); put('.ak-tag', n && n.tag, ''); put('.ak-who', A.name, 'Numele tău'); put('.ak-tel', A.tel, '07•• ••• •••');
+      $('.ak-biz').style.setProperty('--fs', b && b.length > 26 ? '.62' : b && b.length > 13 ? '.78' : '1');
     }
-    s.querySelectorAll('.qf-o').forEach(function (b) {
-      b.addEventListener('click', function () {
-        if (o.k === 'need' && A.need !== b.textContent) delete A.has;   // a new first answer means a new follow-up
-        A[o.k] = b.textContent; s.querySelectorAll('.qf-o').forEach(function (x) { x.classList.toggle('on', x === b); });
-        setTimeout(function () { go(n + 1); }, still ? 0 : 220);
-      });
-    });
-    var sk = s.querySelector('.qf-skip'); if (sk) sk.addEventListener('click', function () { A.msg = ''; send(); });
-  }
-  form.addEventListener('submit', function (e) {
-    e.preventDefault(); if (busy) return;
-    var o = Q[i]; if (!o || val(o.pick)) return;
-    var inp = stage.lastElementChild.querySelector('.qf-in'), err = stage.lastElementChild.querySelector('.qf-err'), v = inp.value.trim(), bad = o.check ? o.check(v) : '';
-    if (bad) { err.textContent = bad; inp.setAttribute('aria-invalid', 'true'); inp.focus(); return; }
-    A[o.k] = v; if (val(o.last)) { if (o.k !== 'msg') A.msg = ''; send(); } else go(i + 1, 'focus');
-  });
-  back.addEventListener('click', function () { if (i > 0 && !busy) go(i - 1, -1); });
+    function hop() { if (!still && card.animate) card.animate([{ translate: '0 0' }, { translate: '0 -9px', offset: .35 }, { translate: '0 2px', offset: .7 }, { translate: '0 0' }], { duration: 480, easing: 'ease-out' }); }
+    var feed = function (p) { form.style.setProperty('--p', p.toFixed(4)); };
 
-  function send() {
-    busy = true; back.hidden = true; progress(total() + 1); num.textContent = '';
-    show('<div class="qf-wait"><i class="qf-spin"></i><p class="qf-q">Se trimite…</p></div>', 1);
-    var done = function () { busy = false; finish(); };
-    if (hp.value) { setTimeout(done, 700); return; }
-    var p = window.ohiSend ? window.ohiSend({ src: o.src || 'site-formular', name: A.name, tel: A.tel, need: (o.label || 'Formular') + ': ' + A.need, type: A.has,
-      msg: 'Vrea: ' + A.need + '\n' + (other() ? 'Ce are în minte: ' : follow(A.need)[1] + ' ') + A.has + '\n' + (A.msg ? 'Mesaj: ' + A.msg + '\n' : '') }) : Promise.reject();
-    Promise.resolve(p).then(function () { setTimeout(done, still ? 0 : 500); }, function () {
-      busy = false; back.hidden = false;
-      var s = show('<p class="qf-q">Nu a mers trimiterea.</p><p class="qf-h">Verifică internetul și încearcă din nou, sau sună-ne la <a href="tel:+40740267706">0740 267 706</a>.</p><div class="qf-go"><button type="button" class="qf-next">Încearcă din nou</button></div>', 1);
-      s.querySelector('.qf-next').addEventListener('click', send);
+    function view(html, dir) {
+      var old = st.lastElementChild, s = document.createElement('div'); s.className = 'ak-s'; s.innerHTML = html;
+      if (old && !still) { old.classList.add('out'); old.style.setProperty('--d', -dir); old.inert = true; setTimeout(function () { old.remove(); }, 240); s.classList.add('in'); s.style.setProperty('--d', dir); } else if (old) old.remove();
+      st.appendChild(s); return s;
+    }
+    var val = function (x) { return typeof x === 'function' ? x() : x; };
+    function lights(n) { leds.forEach(function (l, k) { l.className = k < n ? 'on' : k === n ? 'now' : ''; }); sr.textContent = n < Q.length ? 'Întrebarea ' + (n + 1) + ' din ' + Q.length : 'Gata de trimis'; }
+
+    function go(n, dir, focus) {
+      i = n; back.hidden = n === 0; lights(n); if (n >= Q.length) { ready(dir); return; }
+      var q = Q[n], s, pick = q.pick && q.pick();
+      if (pick) {
+        s = view('<p class="ak-q" tabindex="-1">' + val(q.q) + '</p><div class="ak-keys">' + pick.map(function (p) { return '<button type="button" aria-pressed="' + (q.get() === p) + '">' + esc(p) + '</button>'; }).join('') + '</div>', dir);
+        [].forEach.call(s.querySelectorAll('button'), function (b, k) { b.addEventListener('click', function () {
+          if (i !== n || s.inert) return; q.set(pick[k], k); [].forEach.call(s.querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', x === b); });
+          paint(); hop(); s.inert = true; setTimeout(function () { go(n + 1, 1, b.matches(':focus-visible')); }, still ? 0 : 260);
+        }); });
+        if (focus) s.querySelector('.ak-q').focus({ preventScroll: true });
+        return;
+      }
+      s = view('<label class="ak-q" for="ak-' + q.k + (o.pop ? 'p' : '') + '">' + val(q.q) + '</label><div class="ak-f"><input id="ak-' + q.k + (o.pop ? 'p' : '') + '" ' + q.at + ' placeholder="' + q.ph + '"><button type="submit" aria-label="Continuă"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div><p class="ak-err" role="alert"></p>' + (q.skip ? '<button type="button" class="ak-skip">' + q.skip + '</button>' : ''), dir);
+      var inp = s.querySelector('input'); inp.value = A[q.k] || '';
+      inp.addEventListener('input', function () { A[q.k] = inp.value.trim(); paint(); inp.removeAttribute('aria-invalid'); s.querySelector('.ak-err').textContent = ''; });
+      if (focus || matchMedia('(hover:hover)').matches && document.activeElement !== document.body) inp.focus({ preventScroll: true });
+      var sk = s.querySelector('.ak-skip'); if (sk) sk.addEventListener('click', function () { A.biz = ''; A.nobiz = true; paint(); hop(); go(n + 1, 1, true); });
+    }
+    form.addEventListener('submit', function (e) {
+      e.preventDefault(); var q = Q[i]; if (busy || !q || !q.k) return;
+      var s = st.lastElementChild, inp = s.querySelector('input'), v = inp.value.trim(), bad = q.check(v);
+      if (bad) { s.querySelector('.ak-err').textContent = bad; inp.setAttribute('aria-invalid', 'true'); inp.focus(); return; }
+      A[q.k] = v; if (q.k === 'biz') A.nobiz = false; paint(); hop(); if (i === Q.length - 1) inp.blur(); go(i + 1, 1, true);
     });
-  }
-  function finish() {
-    var s = show('<div class="qf-ok"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17 19 7.5"/></svg></i>' +
-      '<p class="qf-q">Gata, am primit cererea!</p><p class="qf-h">Te sunăm la ' + esc(A.tel) + ', de obicei în aceeași zi. Pe curând, ' + esc(A.name.split(' ')[0]) + '!</p>' +
-      '<p class="qf-sum">' + esc(A.need) + ' · ' + esc(A.has) + (A.msg ? '<br>„' + esc(A.msg) + '”' : '') + '</p>' +
-      '<button type="button" class="qf-skip">Trimite altă cerere</button></div>', 1);
-    s.querySelector('.qf-skip').addEventListener('click', function () { A = {}; go(0, -1); });
-  }
-  /* a choice made before opening (e.g. the chip they tapped) skips the first question; back still shows it */
-  var pre = (o.pre || '').trim(), hit = pre && Q[0].pick.filter(function (p) { var x = p.toLowerCase(), y = pre.toLowerCase(); return x === y || x.indexOf(y) === 0 || x.slice(-y.length - 1) === ' ' + y; })[0];
-  if (hit) { A.need = hit; go(1); } else go(0);
-  return { open: function (pre) { if (busy) return; if (pre && pre.msg) A.msg = pre.msg; go(A.need ? i : 0); } };
+    back.addEventListener('click', function () { if (i > 0 && !busy) go(i - 1, -1); });
+
+    /* slide to send */
+    var track, knob;
+    function ready(dir, msg) {
+      feed(0); var s = view('<p class="ak-q">' + (msg ? 'Nu a mers trimiterea.' : 'Gata. O trimitem?') + '</p><p class="ak-h">' + (msg || 'Te sunăm, de obicei în aceeași zi. Nu plătești nimic acum.') + '</p>' +
+        '<div class="ak-tr"><span class="ak-fill"></span><span class="ak-lb">Glisează ca să trimiți</span><button type="button" class="ak-kn" aria-label="Trimite cererea"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path class="ar" d="M5 12h14M13 6l6 6-6 6"/><path class="ck" pathLength="1" d="m5.500 12.500 4.500 4.500 9-10"/></svg></button></div>', dir || 1);
+      track = s.querySelector('.ak-tr'); knob = s.querySelector('.ak-kn'); if (matchMedia('(hover:hover)').matches) knob.focus({ preventScroll: true });
+      var x0 = null, max = 1, p = 0, moved = false, by = 0;
+      track.addEventListener('pointerdown', function (e) { if (busy || e.button) return; x0 = e.clientX; moved = false; max = track.clientWidth - knob.offsetWidth - 12; track.setPointerCapture(e.pointerId); track.classList.add('drag'); });
+      track.addEventListener('pointermove', function (e) { if (x0 === null) return; var d = e.clientX - x0; if (Math.abs(d) > 4) moved = true; p = Math.max(0, Math.min(1, d / max)); feed(p); });
+      var up = function (e) {
+        if (x0 === null) return; x0 = null; track.classList.remove('drag'); by = Date.now();
+        if (p > .72) glide(p); else { var q = p; p = 0; run(q, 0, 380); if (!moved && e.type === 'pointerup') { var b = knob.getBoundingClientRect(); if (e.clientX >= b.left - 4 && e.clientX <= b.right + 4) glide(0); else nudge(); } }
+      };
+      track.addEventListener('pointerup', up); track.addEventListener('pointercancel', up);
+      knob.addEventListener('click', function () { if (!busy && Date.now() - by > 400) glide(0); });   // keyboard and screen readers
+    }
+    var nudge = function () { if (!still && knob.animate) knob.animate([{ translate: '0 0' }, { translate: '26px 0' }, { translate: '0 0' }], { duration: 520, easing: EASE }); };
+    var tick = 0;
+    function run(a, b, ms) {
+      var me = ++tick; if (still) { feed(b); return Promise.resolve(); }
+      return new Promise(function (ok) { var t0 = 0; requestAnimationFrame(function f(t) { if (me !== tick) return ok(); t0 = t0 || t; var q = Math.min(1, (t - t0) / ms); feed(a + (b - a) * (1 - Math.pow(1 - q, 3))); q < 1 ? requestAnimationFrame(f) : ok(); }); });
+    }
+    function glide(from) { if (busy) return; busy = true; back.hidden = true; run(from, 1, 260 + 520 * (1 - from)).then(send); }
+
+    function send() {
+      var n = NEED[A.need], lb = track.querySelector('.ak-lb'); lb.textContent = 'Se trimite…'; track.parentNode.querySelector('.ak-q').textContent = 'O clipă…'; track.parentNode.querySelector('.ak-h').textContent = 'Îți trimitem cererea.'; track.classList.add('full'); form.classList.add('ak-run');
+      var job = hp.value ? wait(600) : window.ohiSend ? window.ohiSend({ src: o.src || 'site-formular', name: A.name, biz: A.biz, tel: A.tel, need: (o.label || 'Formular') + ': ' + (seen || n.tag), type: A.has,
+        msg: 'Vrea: ' + n.t + '\n' + n.q + ' ' + A.has + '\n' + (A.biz ? 'Firma: ' + A.biz + '\n' : 'Nu are încă firmă\n') + (seen ? 'A ales pe site: ' + seen + '\n' : '') + (A.msg ? 'Mesaj: ' + A.msg + '\n' : '') }) : Promise.reject();
+      Promise.all([job, wait(1100)]).then(paid, function () {
+        busy = false; form.classList.remove('ak-run'); back.hidden = false;
+        run(1, 0, 600); ready(1, 'Verifică internetul și încearcă din nou, sau sună-ne la <a href="tel:+40740267706">0740 267 706</a>.');
+      });
+    }
+    function paid() {
+      form.classList.add('ak-ok'); track.classList.add('done'); track.querySelector('.ak-lb').textContent = 'Trimis'; sr.textContent = 'Cererea a fost trimisă'; leds.forEach(function (l) { l.className = 'on ok'; });
+      var n = NEED[A.need], d = new Date();
+      rec.innerHTML = '<b>creative ohi</b><small>' + d.toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' }) + ', ' + d.toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' }) + '</small><dl>' +
+        '<div><dt>' + (A.biz ? 'Firma' : 'Nume') + '</dt><dd>' + esc(A.biz || A.name) + '</dd></div><div><dt>Vrea</dt><dd>' + esc(n.t.charAt(0).toLowerCase() + n.t.slice(1)) + '</dd></div><div><dt>Telefon</dt><dd>' + esc(A.tel) + '</dd></div><div class="t"><dt>De plată acum</dt><dd>0 lei</dd></div></dl><i class="ak-stamp">Primit</i>';
+      wait(750).then(function () {
+        form.classList.add('ak-out'); var h = rec.offsetHeight; air.style.setProperty('--ah', h + 26 + 'px');
+        if (!still && rec.animate) rec.animate([{ transform: 'translateY(102%)' }, { transform: 'translateY(74%)', offset: .16 }, { transform: 'translateY(74%)', offset: .24 }, { transform: 'translateY(48%)', offset: .42 }, { transform: 'translateY(48%)', offset: .5 }, { transform: 'translateY(16%)', offset: .74 }, { transform: 'translateY(16%)', offset: .81 }, { transform: 'none' }], { duration: 1900, easing: 'linear' });
+        return wait(1500);
+      }).then(function () {
+        busy = false;
+        var s = view('<p class="ak-q" tabindex="-1">Gata, ' + esc(A.name.split(' ')[0]) + '. Te sunăm noi.</p><p class="ak-h">De obicei în aceeași zi, la ' + esc(A.tel) + '.</p><button type="button" class="ak-skip">Trimite altă cerere</button>', 1);
+        s.querySelector('.ak-q').focus({ preventScroll: true });
+        s.querySelector('.ak-skip').addEventListener('click', function () { form.classList.remove('ak-ok', 'ak-out', 'ak-run'); air.style.removeProperty('--ah'); rec.innerHTML = ''; A = { need: -1 }; seen = ''; feed(0); paint(); go(0, -1); });
+      });
+    }
+
+    A.need = needOf(o.pre); paint(); go(A.need >= 0 ? 1 : 0, 1);
+    return { open: function (x) { if (busy) return; if (x && x.msg) A.msg = x.msg; } };
   }
   window.ohiQF = make;
   var main = document.querySelector('[data-ohi-chat]');
