@@ -80,3 +80,10 @@
   }
   bs.forEach(function (b, k) { b.addEventListener('click', function () { set(k); }); b.addEventListener('keydown', function (e) { var d = /Right|Down/.test(e.key) ? 1 : /Left|Up/.test(e.key) ? -1 : 0; if (d) { e.preventDefault(); set((k + d + 3) % 3, true); } }); });
 })();
+
+/* "the next one" and "three steps": play once when they come into view; a tap on the search card plays it again */
+(function () {
+  var v = document.querySelector('.pb-v'), els = [v, document.querySelector('.pn')].filter(Boolean); if (!els.length || !('IntersectionObserver' in window)) return;
+  var o = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('go'); o.unobserve(e.target); } }); }, { threshold: .45 }); els.forEach(function (e) { o.observe(e); });
+  if (v) v.addEventListener('click', function () { v.classList.remove('go'); void v.offsetWidth; v.classList.add('go'); });
+})();
