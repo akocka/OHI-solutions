@@ -10,10 +10,10 @@
 
   /* the answer, its icon, what the little site becomes, the next question */
   var NEED = [
-    { t: 'Să fiu găsit și sunat', tag: 'Site', c: 'a', ic: '<path d="M6 3h4l2 5-2.500 2a12 12 0 0 0 5 5L17 12.500l4 2V19q0 2-2 2C10 21 3 14 4 5q0-2 2-2z"/>', q: 'Cum te găsesc clienții acum?', o: ['Din recomandări', 'Pe Facebook sau Instagram', 'Am deja un site', 'Nu prea mă găsesc'] },
-    { t: 'Să vând online', tag: 'Magazin', c: 'b', ic: '<path d="M2 4h3l2.500 11h11L21 7.500H6"/><circle cx="9" cy="19.500" r="1.500"/><circle cx="17" cy="19.500" r="1.500"/>', q: 'Câte produse ai?', o: ['Sub 20', 'Între 20 și 50', 'Peste 50', 'Nu știu încă'] },
-    { t: 'Ceva făcut special', tag: 'Personalizat', c: 'c', ic: '<path d="M12 3l2.200 6.300L21 12l-6.800 2.700L12 21l-2.200-6.300L3 12l6.800-2.700z"/>', q: 'Ce vrei să poată face?', o: ['Programări online', 'Conturi pentru clienți', 'Mesaje trimise automat', 'Altceva'] },
-    { t: 'Nu știu încă', tag: 'Vorbim', c: 'd', ic: '<path d="M8 9a4 4 0 1 1 5.500 3.700Q12 13.400 12 15.500"/><path d="M12 19.500v.01"/>', q: 'Ce te încurcă cel mai mult?', o: ['Nu mă sună destui clienți', 'Răspund mereu la aceleași întrebări', 'Site-ul meu e vechi', 'Altceva'] }
+    { t: 'Să fiu găsit și sunat', tag: 'Site', c: 'a', h: 'Sună-ne chiar azi.', b: 'Sună acum', ic: '<path d="M6 3h4l2 5-2.500 2a12 12 0 0 0 5 5L17 12.500l4 2V19q0 2-2 2C10 21 3 14 4 5q0-2 2-2z"/>', q: 'Cum te găsesc clienții acum?', o: ['Din recomandări', 'Pe Facebook sau Instagram', 'Am deja un site', 'Nu prea mă găsesc'] },
+    { t: 'Să vând online', tag: 'Magazin', c: 'b', h: 'Alege, noi livrăm.', b: 'Cumpără', ic: '<path d="M2 4h3l2.500 11h11L21 7.500H6"/><circle cx="9" cy="19.500" r="1.500"/><circle cx="17" cy="19.500" r="1.500"/>', q: 'Câte produse ai?', o: ['Sub 20', 'Între 20 și 50', 'Peste 50', 'Nu știu încă'] },
+    { t: 'Ceva făcut special', tag: 'Personalizat', c: 'c', h: 'Alege ziua ta.', b: 'Rezervă', ic: '<path d="M12 3l2.200 6.300L21 12l-6.800 2.700L12 21l-2.200-6.300L3 12l6.800-2.700z"/>', q: 'Ce vrei să poată face?', o: ['Programări online', 'Conturi pentru clienți', 'Mesaje trimise automat', 'Altceva'] },
+    { t: 'Nu știu încă', tag: 'Vorbim', c: 'd', h: 'Aici vine site-ul tău.', b: 'Contact', ic: '<path d="M8 9a4 4 0 1 1 5.500 3.700Q12 13.400 12 15.500"/><path d="M12 19.500v.01"/>', q: 'Ce te încurcă cel mai mult?', o: ['Nu mă sună destui clienți', 'Răspund mereu la aceleași întrebări', 'Site-ul meu e vechi', 'Altceva'] }
   ];
   function needOf(pre) {
     var p = (pre || '').toLowerCase(); if (!p) return -1;
@@ -26,12 +26,13 @@
   var RINGS = '<i class="rg"></i><i class="rg"></i><i class="rg"></i>';
   var SCENE = '<div class="sc" aria-hidden="true"><i class="sc-gl"></i><i class="sc-lip"></i>' +
     '<div class="sc-w">' + LINES + '<p class="sc-bar"><i></i><i></i><i></i><span class="sc-url"></span></p><div class="sc-in">' +
-      '<b class="sc-n"></b><div class="sc-l"><u></u><u></u></div>' +
-      '<div class="sc-v v-a"><em><svg viewBox="0 0 24 24">' + NEED[0].ic + '</svg>Sună</em><i class="pin"></i></div>' +
-      '<div class="sc-v v-b"><i></i><i></i><i></i><em>1</em></div>' +
-      '<div class="sc-v v-c">' + new Array(15).join('<i></i>') + '</div>' +
-      '<div class="sc-v v-d"><i></i><i></i><i></i></div>' +
-    '</div></div>' +
+      '<div class="sc-nav"><b class="sc-n"></b><s></s><s></s><s></s></div>' +
+      '<div class="sc-hero"><div class="sc-t"><b class="sc-h"></b><u></u><u></u><em class="sc-cta"></em></div>' +
+        '<div class="sc-v v-a"><i class="pin"></i></div>' +
+        '<div class="sc-v v-b"><i></i><i></i><i></i><i></i><em>1</em></div>' +
+        '<div class="sc-v v-c">' + new Array(21).join('<i></i>') + '</div>' +
+        '<div class="sc-v v-d"><svg viewBox="0 0 120 90" preserveAspectRatio="xMidYMid slice"><circle cx="88" cy="26" r="11"/><path d="M0 90V62l28-26 26 25 18-15 48 44z"/></svg></div>' +
+      '</div></div></div>' +
     '<span class="sc-has"></span><span class="sc-hi"></span>' +
     '<span class="sc-ph">' + RINGS + '<svg class="r" viewBox="0 0 60 60"><circle cx="30" cy="30" r="27"/><circle class="p" cx="30" cy="30" r="27" pathLength="1"/></svg><svg class="h" viewBox="0 0 24 24">' + NEED[0].ic + '</svg></span>' +
     '<span class="sc-ok">' + RINGS + '<svg class="r" viewBox="0 0 60 60"><circle class="p" cx="30" cy="30" r="27" pathLength="1"/></svg><span class="dt"><u></u><u></u><u></u></span>' + CK + '</span></div>';
@@ -43,7 +44,7 @@
       { q: 'Ce ai nevoie?', pick: function () { return NEED.map(function (n) { return n.t; }); }, get: function () { return A.need < 0 ? '' : NEED[A.need].t; },
         set: function (v, k) { if (k !== A.need) { A.has = ''; seen = ''; } A.need = k; } },
       { q: function () { return NEED[A.need].q; }, pick: function () { return NEED[A.need].o; }, get: function () { return A.has; }, set: function (v) { A.has = v; } },
-      { q: 'Cum se numește firma ta?', k: 'biz', ph: 'ex. Salon Ana', at: 'autocomplete="organization" maxlength="60"', skip: 'Nu am încă o firmă', check: function (v) { return v.length < 2 ? 'Scrie numele firmei sau apasă mai jos.' : ''; } },
+      { q: 'Cum se numește firma ta?', k: 'biz', ph: 'Numele firmei', at: 'autocomplete="organization" maxlength="60"', skip: 'Nu am încă o firmă', check: function (v) { return v.length < 2 ? 'Scrie numele firmei sau apasă mai jos.' : ''; } },
       { q: 'Cum te cheamă?', k: 'name', ph: 'Numele tău', at: 'autocomplete="name" maxlength="60"', check: function (v) { return v.length < 2 ? 'Scrie-ne numele, ca să știm cum să ți ne adresăm.' : ''; } },
       { q: 'La ce număr te sunăm?', h: 'De obicei în aceeași zi. Nu plătești nimic acum.', k: 'tel', ph: '07xx xxx xxx', at: 'type="tel" inputmode="tel" autocomplete="tel" maxlength="20"', check: telOk }
     ];
@@ -57,7 +58,7 @@
     function first() { return (A.name || '').split(' ')[0]; }
     function paint() {
       var n = NEED[A.need], b = A.biz || (A.nobiz ? A.name : ''), slug = (b || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 22);
-      form.dataset.n = sc.dataset.n = n ? n.c : ''; $('.sc-n').textContent = b || 'Firma ta'; $('.sc-n').classList.toggle('no', !b);
+      form.dataset.n = sc.dataset.n = n ? n.c : ''; $('.sc-n').textContent = b || 'Firma ta'; $('.sc-h').textContent = n ? n.h : 'Aici vine site-ul tău.'; $('.sc-cta').textContent = n ? n.b : 'Contact'; $('.sc-n').classList.toggle('no', !b);
       $('.sc-url').textContent = (slug || 'firma-ta') + '.ro';
       $('.sc-has').textContent = A.has || ''; $('.sc-hi').textContent = first() ? 'Salut, ' + first() + '!' : 'Salut!';
       sc.style.setProperty('--tel', Math.min(1, (A.tel || '').replace(/\D/g, '').replace(/^40/, '0').length / 10).toFixed(2));
@@ -119,6 +120,14 @@
         s.querySelector('.ak-err').innerHTML = 'Nu a mers trimiterea. Verifică internetul și încearcă din nou, sau sună-ne la <a href="tel:+40740267706">0740 267 706</a>.';
       });
     }
+
+    /* phones: when the keyboard opens, line up the form so the little site, the question and the button are all visible */
+    var vv = window.visualViewport;
+    if (vv && !o.pop && matchMedia('(hover:none)').matches) vv.addEventListener('resize', function () {
+      var a = document.activeElement; if (!a || !form.contains(a) || !a.classList.contains('ak-in') || vv.height > innerHeight * .8 && vv.height > 560) return;
+      var t = form.getBoundingClientRect().top - vv.offsetTop, g = st.lastElementChild.querySelector('.ak-go').getBoundingClientRect().bottom - vv.offsetTop, d = Math.max(t - 6, g + 10 - vv.height);
+      if (Math.abs(d) > 8) scrollBy({ top: d, behavior: still ? 'auto' : 'smooth' });
+    });
 
     A.need = needOf(o.pre); go(A.need >= 0 ? 1 : 0, 1);
     return { open: function (x) { if (!busy && x && x.msg) A.msg = x.msg; } };
