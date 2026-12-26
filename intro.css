@@ -16,7 +16,7 @@
 .intro-hand .hx-logo{opacity:0}
 .hx-logo{transition:opacity .3s}
 .intro-on .rv,.intro-on .au-in,.intro-on .au-art,.intro-on .au-l,
-.intro-on .hz-w1,.intro-on .hz-w2,.intro-on .hz-txt,.intro-on .hz-card,.intro-on .hz-note,.intro-on .hx-bar{animation-play-state:paused!important}
+.intro-on .hz-txt,.intro-on .hx-bar{animation-play-state:paused!important}
 .intro-done .au-l{animation:introL 1s cubic-bezier(.16,1,.3,1) both}
 @keyframes introL{from{transform:scale(.96);opacity:.4}}
 /* before the script mounts the curtain, cover the page so nothing flashes */

@@ -34,16 +34,16 @@
 
   function build() {
     W = innerWidth; H = innerHeight; V = Math.min(W, H) / 100; cx = W / 2; cy = H / 2;
-    var P = H > W; MB = (P ? 40 : 34) * V; ML = 13.5 * V; F = (P ? 10 : 9.6) * V; GAP = 3 * V;
+    var P = H > W; MB = (P ? 40 : 34) * V; ML = 13.5 * V; F = (P ? 8.2 : 8.4) * V; GAP = 3 * V;
     var word = $('oiWord'); word.innerHTML = '';
-    wt = document.createElementNS(NS, 'text'); wt.setAttribute('font-family', 'DM Sans'); wt.setAttribute('font-weight', '500'); wt.setAttribute('font-size', F); wt.setAttribute('dominant-baseline', 'alphabetic'); wt.setAttribute('letter-spacing', (-.02 * F).toFixed(2));
-    letters = 'creative ohi'.split('').map(function (c) { var s = document.createElementNS(NS, 'tspan'); s.textContent = c; wt.appendChild(s); return s; });
+    wt = document.createElementNS(NS, 'text'); wt.setAttribute('font-family', 'Archivo'); wt.setAttribute('font-weight', '900'); wt.setAttribute('font-size', F); wt.setAttribute('dominant-baseline', 'alphabetic'); wt.setAttribute('letter-spacing', (-.02 * F).toFixed(2));
+    letters = 'CREATIVE OHI'.split('').map(function (c) { var s = document.createElementNS(NS, 'tspan'); s.textContent = c; wt.appendChild(s); return s; });
     word.appendChild(wt); wtw = wt.getBBox().width;
     /* sit the text so its visible letters (tops of h, t, i down to the baseline) are centred on the logo, not the font's em box */
     yb = cy + F * .36;
     try {
-      var cx2 = document.createElement('canvas').getContext('2d'); cx2.font = '500 ' + F + 'px "DM Sans"';
-      var m = cx2.measureText('creative ohi');
+      var cx2 = document.createElement('canvas').getContext('2d'); cx2.font = '900 ' + F + 'px Archivo';
+      var m = cx2.measureText('CREATIVE OHI');
       if (m.actualBoundingBoxAscent) yb = cy + (m.actualBoundingBoxAscent - (m.actualBoundingBoxDescent || 0)) / 2;
       if (m.fontBoundingBoxAscent) { fA = m.fontBoundingBoxAscent / F; fD = m.fontBoundingBoxDescent / F; }
     } catch (e) {}
@@ -130,7 +130,7 @@
   function start() {
     document.body.appendChild(el); html.classList.add('intro-m');
     var go = function () { try { build(); reveal(0); } catch (e) { return finish(); } raf = requestAnimationFrame(tick); };
-    var f = document.fonts && document.fonts.load ? document.fonts.load('500 100px "DM Sans"') : Promise.resolve();
+    var f = document.fonts && document.fonts.load ? document.fonts.load('900 100px Archivo') : Promise.resolve();
     Promise.race([f, new Promise(function (r) { setTimeout(r, 700); })]).then(go, go);
     setTimeout(finish, 9000);   // never block the page
   }

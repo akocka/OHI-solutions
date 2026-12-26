@@ -18,7 +18,7 @@
 .hx-logo path{fill:none;stroke-width:11;stroke-linecap:square;stroke-linejoin:miter}
 .hx-logo .ba{stroke:currentColor}.hx-logo .bb{stroke:var(--acc)}
 .hx-logo g{transform-box:view-box;transform-origin:50px 50px;will-change:transform}
-.hx-wm{display:flex;font:500 19px/1 "DM Sans",var(--f);letter-spacing:-.02em;white-space:pre}
+.hx-wm{display:flex;font:900 19px/1 Archivo,var(--f);letter-spacing:-.02em;text-transform:uppercase;white-space:pre}
 .hx-wm span{display:inline-block;will-change:transform}
 .hx-wm .o{color:var(--acc)}
 .hx-logo:active svg{transform:scale(.92);transition:transform .15s}

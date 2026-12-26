@@ -207,7 +207,7 @@ body::before{content:"";position:fixed;inset:-20vmax;z-index:-2;pointer-events:n
     radial-gradient(30vmax 26vmax at 55% 55%,color-mix(in srgb,#B9A27A 28%,transparent),transparent 70%);
   filter:blur(30px);animation:aura 28s ease-in-out infinite alternate}
 @keyframes aura{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(-3vmax,2vmax,0) scale(1.06)}100%{transform:translate3d(2vmax,-2vmax,0) scale(1.02)}}
-body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.22;mix-blend-mode:multiply;
+body::after{content:"";position:fixed;inset:-140px 0 -220px;z-index:-1;pointer-events:none;opacity:.22;mix-blend-mode:multiply;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2  0 0 0 0 .17  0 0 0 0 .12  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 .hd{background:color-mix(in srgb,var(--bg) 70%,transparent)}
 /* dark panels carry their own glow */

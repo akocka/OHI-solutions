@@ -24,7 +24,7 @@
   /* fine engraved lines across the little site */
   var LINES = (function () { var s = '', k; for (k = 0; k < 26; k++) s += '<path d="M' + (-30 + k * 3) + ' 230C' + (40 + k * 5) + ' ' + (20 + k * 2) + ' ' + (170 + k * 3) + ' ' + (-30 + k * 5) + ' 340 ' + (60 + k * 7) + '"/><path d="M' + (60 + k * 4) + ' 230C' + (90 + k * 3) + ' ' + (110 - k) + ' ' + (200 + k * 2) + ' ' + (10 + k * 2) + ' 340 ' + (150 - k * 5) + '"/>'; return '<svg class="sc-li" viewBox="0 0 300 200" preserveAspectRatio="none">' + s + '</svg>'; })();
   var RINGS = '<i class="rg"></i><i class="rg"></i><i class="rg"></i>';
-  var SCENE = '<div class="sc" aria-hidden="true"><i class="sc-gl"></i><i class="sc-lip"></i>' +
+  var SCENE = '<div class="ks" aria-hidden="true"><i class="sc-gl"></i><i class="sc-lip"></i>' +
     '<div class="sc-w">' + LINES + '<p class="sc-bar"><i></i><i></i><i></i><span class="sc-url"></span></p><div class="sc-in">' +
       '<div class="sc-nav"><b class="sc-n"></b><s></s><s></s><s></s></div>' +
       '<div class="sc-hero"><div class="sc-t"><b class="sc-h"></b><u></u><u></u><em class="sc-cta"></em></div>' +
@@ -52,7 +52,7 @@
       '<div class="ak-top"><button type="button" class="ak-back" aria-label="Înapoi" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><span class="ak-no"></span></div>' +
       '<div class="ak-st"></div><input class="ak-hp" name="company" tabindex="-1" autocomplete="off" aria-hidden="true"></div>' +
       '<p class="ak-note">Folosim datele doar ca să te sunăm. <a href="/confidentialitate">Confidențialitate</a></p></form>';
-    var $ = function (s) { return host.querySelector(s); }, form = $('.ak'), sc = $('.sc'), st = $('.ak-st'), back = $('.ak-back'), no = $('.ak-no'), hp = form.elements.company;
+    var $ = function (s) { return host.querySelector(s); }, form = $('.ak'), sc = $('.ks'), st = $('.ak-st'), back = $('.ak-back'), no = $('.ak-no'), hp = form.elements.company;
 
     /* the little site shows what we know so far */
     function first() { return (A.name || '').split(' ')[0]; }
