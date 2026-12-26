@@ -4,9 +4,9 @@
 (function () {
   'use strict';
   var SB = window.OHI_SB, main = document.getElementById('main'), dlg = document.getElementById('dlg');
-  var PLAN = { trial: 'Probă', basic: 'Basic', pro: 'Pro', ultra: 'Ultra' };
-  var PRICE = { basic: 155, pro: 345, ultra: 1160 };
-  var DAYS = { basic: 11, pro: 8, ultra: 6 };                     // promised delivery (upper end)
+  var PLAN = { trial: 'Probă', basic: 'Site', pro: 'Magazin', ultra: 'Personalizat' };
+  var PRICE = { basic: 155, pro: 345, ultra: 345 };
+  var DAYS = { basic: 14, pro: 21, ultra: 42 };                     // promised delivery (upper end)
   var STAGE = { nou: 'Nou', discutie: 'Discuție', constructie: 'În construcție', verificare: 'De verificat', live: 'Live' };
   var MATK = { logo: 'Logo', poze: 'Poze', texte: 'Despre firmă', date: 'Datele firmei', altele: 'Altele' };
   var BILL = { none: 'Neplătit', pending: 'Plată în așteptare', active: 'Plătit', past_due: 'Restanță', cancelled: 'Anulat' };
@@ -332,7 +332,7 @@
     var save = el('button', { class: 'btn o', type: 'submit', text: 'Salvează' });
     var site = (c.sites || [])[0];
     var curl = el('input', { class: 'in', type: 'url', inputmode: 'url', maxlength: '300', placeholder: 'https://firma-clientului.ro', value: (site && site.custom_url) || '' });
-    var curlRow = el('label', { class: 'fl' }, [el('span', { text: 'Link site custom (Ultra, îl vede clientul)' }), curl]);
+    var curlRow = el('label', { class: 'fl' }, [el('span', { text: 'Link site custom (Personalizat, îl vede clientul)' }), curl]);
     var showCurl = function () { curlRow.hidden = plan.value !== 'agency' && plan.value !== 'ultra' && !curl.value; };
     plan.addEventListener('change', showCurl); showCurl();
     var form = el('form', { on: { submit: function (e) {

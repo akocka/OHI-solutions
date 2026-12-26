@@ -147,11 +147,11 @@
   var LST = { new: 'nou', contacted: 'sunat', quoted: 'oferta', won: 'client', lost: 'inchis' }, LST_DB = {}; Object.keys(LST).forEach(function (k) { LST_DB[LST[k]] = k; });
   var OST = { new: 'noua', in_progress: 'lucru', ready: 'gata', delivered: 'livrata', cancelled: 'anulata' }, OST_DB = {}; Object.keys(OST).forEach(function (k) { OST_DB[OST[k]] = k; });
   var KIND_NAME = { salon: 'Salon și înfrumusețare', pensiune: 'Pensiune sau cazare', restaurant: 'Restaurant sau cafenea', auto: 'Service auto', atelier: 'Atelier, construcții, meșteri', magazin: 'Magazin', firma: 'Firmă' };
-  var PLAN_NAME = { trial: 'Probă', basic: 'Basic', pro: 'Pro', ultra: 'Ultra', start: 'Basic', agency: 'Ultra' };
+  var PLAN_NAME = { trial: 'Probă', basic: 'Site', pro: 'Magazin', ultra: 'Personalizat', start: 'Site', agency: 'Personalizat' };
   var PLAN_INFO = {
-    basic: { price: 155, days: '7–11 zile', inc: ['Site cu mai multe pagini', 'Găzduire rapidă și securizată', 'Administrare și mentenanță lunară', 'Formular de contact, telefon și hartă'] },
-    pro: { price: 345, days: '7–8 zile', inc: ['Tot ce e în Basic', 'Magazin online standard', 'Actualizări în fiecare săptămână', 'SEO și blog administrate de noi'] },
-    ultra: { price: 1160, days: '5–6 zile', inc: ['Tot ce e în Pro', 'Design și dezvoltare personalizate', 'Magazin online construit pe nevoile tale', 'Prioritate la livrare și la cereri'] } };
+    basic: { build: '1.500 lei', price: 155, days: '7–10 zile lucrătoare', inc: ['Până la 5 pagini', 'Buton de sunat, formular și hartă', 'Găzduire și copii de siguranță', 'O modificare mică pe lună'] },
+    pro: { build: '3.500 lei', price: 345, days: '10–15 zile lucrătoare', inc: ['Până la 50 de produse, cu coș și comenzi', 'Până la 10 pagini', 'Găzduire și copii de siguranță', '4 modificări mici și un articol pentru Google, pe lună'] },
+    ultra: { build: 'de la 6.000 lei', price: 345, days: '4–6 săptămâni', inc: ['Desenat de la zero, cu animații', 'Conturi, programări sau panou, după nevoie', 'Găzduire și copii de siguranță', '4 modificări mici pe lună'] } };
   var STAGES = [['nou', 'Am primit cererea'], ['discutie', 'Discutăm ce vrei'], ['constructie', 'Construim site-ul'], ['verificare', 'Verifici tu'], ['live', 'Site-ul e live']];
   var BILL_TXT = { none: 'Neplătit încă', pending: 'Plata e în așteptare', active: 'Plătit', past_due: 'Plată întârziată', cancelled: 'Plan oprit' };
   function contentOf(m) {
@@ -553,7 +553,7 @@
     var host = s.custom ? s.custom.replace(/^https:\/\//, '').replace(/\/$/, '') : '';
     var tk = lazy('tk:' + s.org, function () { return SB.select('tickets', 'select=id,subject,status,created_at&org_id=eq.' + s.org + '&order=created_at.desc&limit=50'); });
     var mine = Array.isArray(tk) ? tk.filter(function (t) { return t.subject.indexOf(CR) === 0; }) : tk;
-    return '<header class="h2-h"><div><p class="h2-d">Site-ul tău · plan Ultra</p><h1>' + esc(s.name) + '</h1></div></header>' +
+    return '<header class="h2-h"><div><p class="h2-d">Site-ul tău · plan Personalizat</p><h1>' + esc(s.name) + '</h1></div></header>' +
       '<section class="h2-c si-st"><div class="si-st-l"><i class="hm-dot ' + (live ? 'live' : 'progress') + '"></i><div><b>' + (live ? 'Site-ul e live' : 'În lucru') + '</b><small>' + (live ? 'Îl construim și îl întreținem noi, pe măsură.' : 'Etapa acum: ' + esc(st[1]) + (s.due ? ' · gata estimat ' + esc(new Date(s.due).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' })) : '')) + '</small></div></div>' +
         (host ? '<div class="si-url"><span>' + esc(host) + '</span><button type="button" class="bt bt-g" data-act="copycustom">Copiază linkul</button></div><div class="si-st-a"><a class="bt bt-p" href="' + esc(s.custom) + '" target="_blank" rel="noopener">' + ic('eye') + 'Deschide site-ul</a></div>'
           : '<p class="si-note">Adresa site-ului apare aici când îl punem online.</p>') + '</section>' +
@@ -802,7 +802,7 @@
   function pageBilling() {
     var s = site(), inv = can('admin') ? lazy('inv:' + s.org, function () { return SB.select('invoices', 'select=number,amount_cents,currency,status,issued_at&org_id=eq.' + s.org + '&order=issued_at.desc'); }) : [];
     var stN = { draft: 'Ciornă', open: 'De plată', paid: 'Plătită', void: 'Anulată' };
-    var P = PLAN_INFO[s.planKey], pc = function (k) { var x = PLAN_INFO[k]; return '<div class="pl-o' + (k === 'pro' ? ' rec' : '') + '"><b>' + PLAN_NAME[k] + '</b><span class="pl-p">' + x.price.toLocaleString('ro-RO') + ' lei<small>/lună</small></span><ul>' +
+    var P = PLAN_INFO[s.planKey], pc = function (k) { var x = PLAN_INFO[k]; return '<div class="pl-o' + (k === 'pro' ? ' rec' : '') + '"><b>' + PLAN_NAME[k] + '</b><span class="pl-p">' + x.price.toLocaleString('ro-RO') + ' lei<small>/lună</small></span><span class="sub">+ ' + x.build + ' o singură dată</span><ul>' +
       x.inc.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul><span class="sub">Gata în ' + x.days + '</span>' + (can('admin') ? '<button class="bt ' + (k === 'pro' ? 'bt-p' : 'bt-s') + '" type="button" data-act="pickplan" data-plan="' + k + '">Vreau ' + PLAN_NAME[k] + '</button>' : '') + '</div>'; };
     var dueTxt = s.due ? new Date(s.due).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' }) : '';
     var pays = can('admin') ? lazy('pay:' + s.org, function () { return SB.rpc('my_payments', { p_org: s.org }); }) : [];
@@ -815,11 +815,11 @@
       pays.map(function (x) { return '<div class="pay-r"><span><b>' + esc(mon(x.period)) + '</b><small>' + esc(PM[x.method] || '') + ' · ' + esc(new Date(x.paid_on + 'T12:00:00').toLocaleDateString('ro-RO', { day: 'numeric', month: 'short', year: 'numeric' })) + '</small></span><b>' + Number(x.amount).toLocaleString('ro-RO') + ' lei</b></div>'; }).join('') + '</div></section>' : '';
     return '<div class="tb"><div><h1>Plan și facturi</h1><p>Ce plan are firma, ce include și facturile emise de Creative OHI.</p></div></div>' +
       (P ? '<div class="g g2" style="margin:0 0 16px"><section class="cd"><h2>Planul ' + esc(s.plan) + '</h2><p class="pl-p">' + P.price.toLocaleString('ro-RO') + ' lei<small>/lună</small></p><ul class="pl-inc">' + P.inc.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>' +
-          '<p class="sub">Fără taxă de pornire. Site-ul e al tău: dacă pleci, primești codul și datele.</p></section>' +
+          '<p class="sub">Site-ul e al tău: dacă pleci, primești codul și datele.</p></section>' +
         '<section class="cd"><h2>Stare</h2><div class="pl-kv"><span>Plată</span><b class="' + (s.billing === 'active' ? 'ok' : s.billing === 'past_due' ? 'bad' : '') + '">' + (BILL_TXT[s.billing] || '—') + '</b>' +
           (Array.isArray(pays) && s.billing === 'active' ? '<span>Luna asta</span><b class="' + (paidNow ? 'ok' : '') + '">' + (paidNow ? 'Plătită' : 'De plată') + '</b>' : '') + '<span>Livrare</span><b>' + (dueTxt ? 'până pe ' + esc(dueTxt) : 'în ' + P.days + ' de la pornire') + '</b><span>Proiect</span><b>' + esc((STAGES.filter(function (x) { return x[0] === s.stage; })[0] || STAGES[0])[1]) + '</b></div>' +
           '<p class="sub">Plata se face pe factură, prin transfer bancar. Plata cu cardul vine în curând.</p><a class="bt bt-s" href="#/ajutor">Schimbă planul</a></section></div>'
-        : '<section class="cd" style="margin:0 0 16px"><h2>Alege un plan</h2><p class="sub">Încă nu ai un plan activ. Alege unul și te sunăm ca să-l pornim. Fără taxă de pornire.</p><div class="pl-row">' + ['basic', 'pro', 'ultra'].map(pc).join('') + '</div></section>') +
+        : '<section class="cd" style="margin:0 0 16px"><h2>Alege un plan</h2><p class="sub">Încă nu ai un plan activ. Alege unul și te sunăm ca să-l pornim.</p><div class="pl-row">' + ['basic', 'pro', 'ultra'].map(pc).join('') + '</div></section>') +
       payBox +
       '<section class="cd"><h2>Facturi</h2>' + (!can('admin') ? '<p class="empty">Facturile le văd doar administratorii firmei.</p>' : !inv || inv === 'err' ? waitBox(inv) : inv.length ? '<table class="tbl"><thead><tr><th>Număr</th><th class="hide-m">Data</th><th>Sumă</th><th>Stare</th></tr></thead><tbody>' +
         inv.map(function (f) { return '<tr><td>' + esc(f.number) + '</td><td class="hide-m">' + esc(new Date(f.issued_at).toLocaleDateString('ro-RO')) + '</td><td>' + (f.amount_cents / 100).toLocaleString('ro-RO') + ' ' + esc(f.currency) + '</td><td' + (f.status === 'paid' ? ' class="ok"' : '') + '>' + (stN[f.status] || esc(f.status)) + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="empty">Nicio factură încă.</p>') + '</section>';

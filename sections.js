@@ -39,11 +39,6 @@
     cu.addEventListener('pointerleave', function () { go.style.setProperty('--bx', '0px'); go.style.setProperty('--by', '0px'); });
   }
 
-  /* phones: the plans row starts centred on the recommended plan */
-  var pls = document.querySelector('.pls'), pro = pls && pls.querySelector('.pl-pro');
-  function centrePro() { if (!pls || !pro || pls.scrollWidth <= pls.clientWidth + 4) return; var l = pls.getBoundingClientRect(), r = pro.getBoundingClientRect(); pls.scrollLeft += (r.left + r.width / 2) - (l.left + l.width / 2); }
-  centrePro(); addEventListener('load', centrePro);
-
   /* questions open and close smoothly; one open at a time */
   var qs = [].slice.call(document.querySelectorAll('.fq-l details'));
   qs.forEach(function (d) {
@@ -61,24 +56,26 @@
   });
 })();
 
-/* plans: monthly / 6 months / yearly. Changes the price, what you save, and what the request form receives. */
+/* "Ce ai nevoie?": one choice, one answer. Picking a need swaps the little site, the price and the button. */
 (function () {
-  var sw = document.querySelector('.pl-sw'); if (!sw) return;
-  var bs = [].slice.call(sw.querySelectorAll('button')), ps = [].slice.call(document.querySelectorAll('.pl-p[data-p]')), still = matchMedia('(prefers-reduced-motion: reduce)').matches, run = 0;
-  var f = function (n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.'); }, T = { 1: ['pe lună', '/lună'], 6: ['la 6 luni', '/6 luni'], 12: ['pe an', '/an'] };
+  var nd = document.querySelector('.nd'); if (!nd) return;
+  var ts = [].slice.call(nd.querySelectorAll('[role=tab]')), ps = [].slice.call(nd.querySelectorAll('[role=tabpanel]')), ms = [].slice.call(nd.querySelectorAll('.nd-v .hz-m')), cur = 0, out = 0;
+  var still = matchMedia('(prefers-reduced-motion: reduce)').matches, num = function (n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.'); }, val = function (b) { return +(b.dataset.v || (b.dataset.v = b.textContent.replace(/\./g, ''))); }, run = 0;
   function set(k, focus) {
-    var per = +bs[k].dataset.per, me = ++run; sw.style.setProperty('--i', k);
-    bs.forEach(function (b, j) { b.setAttribute('aria-checked', j === k); b.tabIndex = j === k ? 0 : -1; }); if (focus) bs[k].focus();
-    ps.forEach(function (p) {
-      var a = p.dataset.p.split(',').map(Number), to = a[k], b = p.querySelector('b'), from = +b.textContent.replace(/\./g, ''), t0 = 0, c = p.parentNode;
-      p.querySelector('em').textContent = T[per][0];
-      c.querySelector('.pl-sv').innerHTML = per === 1 ? 'Plătești lună de lună' : '<b>Economisești ' + f(a[0] * per - to) + ' lei</b>cam ' + f(to / per) + ' lei pe lună';
-      c.querySelector('.pl-go').dataset.pre = p.dataset.plan + ' · ' + f(to) + ' lei' + T[per][1];
-      if (still || from === to) { b.textContent = f(to); return; }
-      requestAnimationFrame(function go(t) { if (me !== run) return; t0 = t0 || t; var q = Math.min(1, (t - t0) / 450); b.textContent = f(from + (to - from) * (1 - Math.pow(1 - q, 3))); if (q < 1) requestAnimationFrame(go); });
-    });
+    if (focus) ts[k].focus({ preventScroll: true });
+    if (k === cur) return;
+    var from = [].map.call(ps[cur].querySelectorAll('.nd-pr b'), val), old = ms[cur], me = ++run; cur = k;
+    ts.forEach(function (t, i) { t.setAttribute('aria-selected', i === k); t.tabIndex = i === k ? 0 : -1; });
+    ps.forEach(function (p, i) { p.hidden = i !== k; p.classList.toggle('on', i === k); });
+    clearTimeout(out); ms.forEach(function (m, i) { m.classList.remove('out'); m.classList.toggle('on', i === k); }); old.classList.add('out'); out = setTimeout(function () { old.classList.remove('out'); }, 700);
+    var bs = [].slice.call(ps[k].querySelectorAll('.nd-pr b')), to = bs.map(val), t0 = 0;
+    if (still) { bs.forEach(function (b, i) { b.textContent = num(to[i]); }); return; }
+    requestAnimationFrame(function go(t) { t0 = t0 || t; var q = me === run ? Math.min(1, (t - t0) / 500) : 1, e = 1 - Math.pow(1 - q, 3); bs.forEach(function (b, i) { b.textContent = num(from[i] + (to[i] - from[i]) * e); }); if (q < 1) requestAnimationFrame(go); });
   }
-  bs.forEach(function (b, k) { b.addEventListener('click', function () { set(k); }); b.addEventListener('keydown', function (e) { var d = /Right|Down/.test(e.key) ? 1 : /Left|Up/.test(e.key) ? -1 : 0; if (d) { e.preventDefault(); set((k + d + 3) % 3, true); } }); });
+  ts.forEach(function (t, k) {
+    t.addEventListener('click', function () { set(k); });
+    t.addEventListener('keydown', function (e) { var d = /Right|Down/.test(e.key) ? 1 : /Left|Up/.test(e.key) ? -1 : 0; if (d) { e.preventDefault(); set((k + d + ts.length) % ts.length, true); } });
+  });
 })();
 
 /* "the next one" and "three steps": play once when they come into view; a tap on the search card plays it again */
